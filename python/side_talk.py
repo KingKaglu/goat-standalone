@@ -1,24 +1,24 @@
 """Side talk: speech in the room that isn't meant for GOAT.
 
-2026-10-01 ~22:28: Giorgi took a call from his dad near the laptop. The ear
+2026-10-01 ~22:28: the user took a phone call near the laptop. The ear
 transcribed the call — "your mother is…", "I'm not going to get a job",
 "we gave you an opportunity to be responsible" — and every fragment went to
 the brain, cut the previous reply, and got one back ("Standing by." "Still
 standing by."). The brain had even said "that sounds like your call coming
 through the mic" — out loud.
 
-How GOAT handles it now:
+How Aeon handles it now:
 - Normal mode is unchanged: everything still reaches the brain, so nothing
-  he says to GOAT can be lost to a guess. The brain may answer a turn with
+  he says to Aeon can be lost to a guess. The brain may answer a turn with
   QUIET_TOKEN alone; that reply is never spoken or shown, and it switches
-  GOAT into side-talk mode. So does him announcing a call (enters_call).
+  Aeon into side-talk mode. So does him announcing a call (enters_call).
 - In side-talk mode a local gate decides, with no brain call and no cut of
-  the running turn: only speech ADDRESSED to GOAT gets through — its name,
+  the running turn: only speech ADDRESSED to Aeon gets through — its name,
   an instant command, a clear order to the computer. Anything else is
-  logged and ignored. Speaking to GOAT ends the mode; so does SIDE_QUIET_S
+  logged and ignored. Speaking to Aeon ends the mode; so does SIDE_QUIET_S
   without any side speech (the call is over).
 - looks_aside() only decides whether to play the "Okay." filler: a
-  statement with no question, order or GOAT cue gets no filler, so a quiet
+  statement with no question, order or Aeon cue gets no filler, so a quiet
   turn stays fully silent. It never drops a turn.
 """
 from __future__ import annotations
@@ -97,7 +97,7 @@ def enters_call(text: str) -> bool:
 
 
 def addressed(text: str, wake_re=None, reflex_match=None) -> bool:
-    """Does this sound like it's FOR GOAT? Used only in side-talk mode,
+    """Does this sound like it's FOR Aeon? Used only in side-talk mode,
     where a wrong "no" costs a repeat and a wrong "yes" costs one reply."""
     t = (text or "").strip()
     if not t:
@@ -122,7 +122,7 @@ def gate(text: str, busy: bool, wake_re=None, reflex_match=None) -> str:
     """Side-talk mode only. "pass": treat as his (and leave the mode);
     "probe": ask the brain, with a hint that it may be side talk (questions
     — calls have them too, but so does he); "ignore": drop it locally. A
-    probe never interrupts real work: when GOAT is busy it is dropped."""
+    probe never interrupts real work: when Aeon is busy it is dropped."""
     if addressed(text, wake_re, reflex_match):
         return "pass"
     if is_question(text) and not busy:
@@ -130,14 +130,14 @@ def gate(text: str, busy: bool, wake_re=None, reflex_match=None) -> str:
     return "ignore"
 
 
-PROBE_NOTE = ("[side-talk check — not necessarily for you: Giorgi seems to be "
+PROBE_NOTE = ("[side-talk check — not necessarily for you: the user seems to be "
               "on a call or talking to someone else in the room. If the line "
               "below is NOT addressed to you, reply with exactly " + QUIET_TOKEN +
               " and nothing else. If it is for you, answer normally.]\n")
 
 
 def looks_aside(text: str, wake_re=None) -> bool:
-    """A plain statement with no question, order or GOAT cue — the shape of
+    """A plain statement with no question, order or Aeon cue — the shape of
     someone else's conversation. Decides only the filler noise."""
     t = (text or "").strip()
     if not t:

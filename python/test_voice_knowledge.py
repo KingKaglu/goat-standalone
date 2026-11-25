@@ -1,9 +1,8 @@
-"""General-knowledge questions through GOAT's real Live voice path (his order
-2026-11-05): the voice must answer at once, itself, in 1-3 spoken sentences —
+"""General-knowledge questions through Aeon's real Live voice path: the voice must answer at once, itself, in 1-3 spoken sentences —
 no hand-off, no "let me check", no question back, no silence.
 
 Each question goes through task_router (a BIG route = a hand-off before the
-voice even hears it), then into a real Gemini Live session with GOAT's full
+voice even hears it), then into a real Gemini Live session with Aeon's full
 prompt, memory and tools, the same way goat_app sends a turn. Logged per
 question: time to first audio, tools called, the spoken transcript, and
 checks (answered itself, closing question, Georgian script in English, a
@@ -123,7 +122,7 @@ async def run(args):
             if not audio_t:
                 audio_t.append(time.monotonic() - t0)
 
-        parts = [{"text": tb.clock_note() + "\n\nGiorgi: " + q}]
+        parts = [{"text": tb.clock_note() + "\n\nUser: " + q}]
         try:
             res = await asyncio.wait_for(
                 live.reply(parts, words.append, lambda n, a: row["tools"].append(n), on_audio),

@@ -1,5 +1,5 @@
 // Aeon hands: what GNOME on Wayland won't let an ordinary app do.
-// Session bus: org.gnome.Shell /org/kingkaglu/AeonHands, iface org.kingkaglu.AeonHands
+// Session bus: org.gnome.Shell /org/aeonapp/AeonHands, iface org.aeonapp.AeonHands
 import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const IFACE = `
 <node>
-  <interface name="org.kingkaglu.AeonHands">
+  <interface name="org.aeonapp.AeonHands">
     <method name="List"><arg type="s" direction="out" name="json"/></method>
     <method name="Activate"><arg type="u" direction="in" name="id"/><arg type="b" direction="out" name="ok"/></method>
     <method name="State"><arg type="u" direction="in" name="id"/><arg type="s" direction="in" name="state"/><arg type="b" direction="out" name="ok"/></method>
@@ -96,7 +96,7 @@ class Hands {
 export default class AeonHandsExtension extends Extension {
     enable() {
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, new Hands());
-        this._dbus.export(Gio.DBus.session, '/org/kingkaglu/AeonHands');
+        this._dbus.export(Gio.DBus.session, '/org/aeonapp/AeonHands');
     }
 
     disable() {

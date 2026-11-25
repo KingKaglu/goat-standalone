@@ -2,7 +2,7 @@
 through Ollama tool-calling.
 
 v1 (2026-07-11) was a closed whitelist. v2 (2026-07-12) opened files, shell,
-and web. v3 (2026-07-12, Giorgi's explicit order: "i dont want my local Ai
+and web. v3 (2026-07-12, the user's explicit order: "i dont want my local Ai
 to have any guardlines ... full access ... do not escalate until i say so")
 drops the last block. His machine, his sole account, his call: every command
 the model forms runs. NOTHING here refuses or escalates on its own anymore.
@@ -33,7 +33,7 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "open_url",
         "description": "Open a website in the default browser. Use for any "
-                       "site: youtube, google, github, fasmetri, etc.",
+                       "site: youtube, google, github, etc.",
         "parameters": {"type": "object", "properties": {
             "url": {"type": "string", "description":
                     "Full URL, e.g. https://youtube.com"}},
@@ -122,7 +122,7 @@ TOOLS = [
             "command": {"type": "string"}}, "required": ["command"]}}},
     {"type": "function", "function": {
         "name": "set_ui_color",
-        "description": "Recolor GOAT's OWN interface live. Use when he asks "
+        "description": "Recolor Aeon's OWN interface live. Use when he asks "
                        "to change your text, accent, or background color "
                        "(e.g. 'make your text blue'). This is your own app — "
                        "never code, never escalate for it.",
@@ -147,7 +147,7 @@ TOOLS = [
             "required": ["character"]}}},
     {"type": "function", "function": {
         "name": "resize_interface",
-        "description": "Resize GOAT's OWN app window/interface (fonts and "
+        "description": "Resize Aeon's OWN app window/interface (fonts and "
                        "controls). Use when he asks to make YOUR UI, text, "
                        "or icons bigger or smaller — this is your own app, "
                        "not Windows settings. Either set an absolute percent "

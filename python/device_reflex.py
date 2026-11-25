@@ -21,7 +21,7 @@ Three pieces, all called from reflex.match():
   for alarm/timer/dial/settings/search/maps, global actions (home, back,
   lock, notifications), and volume/torch/media.
 - pc(): Windows settings flipped by registry / WinRT / ms-settings: URIs —
-  dark mode, Wi-Fi, Bluetooth, settings pages — plus "restart GOAT".
+  dark mode, Wi-Fi, Bluetooth, settings pages — plus "restart Aeon".
 
 Like reflex.py: a pattern that isn't sure returns None and the brain takes
 the turn. Each run returns a short result; "ERROR: …" is spoken as a failure.
@@ -130,7 +130,7 @@ def phone_call(cmd: dict, timeout: float = 12.0) -> str:
     err = str(res.get("error") or res)
     if err.startswith("unknown op"):
         # Volume/media/torch arrived with the 2026-10-19 build.
-        return "ERROR: phone app too old for this (install the new GOAT app)"
+        return "ERROR: phone app too old for this (install the new Aeon app)"
     return f"ERROR: phone: {err}"
 
 
@@ -242,7 +242,7 @@ def alarm_or_timer(t: str) -> "object | None":
         if hm is None:
             return None
         h, mi = hm
-        label = (m.group("label") or "GOAT").strip(" .,!?")
+        label = (m.group("label") or "Aeon").strip(" .,!?")
         clock = _intent("android.intent.action.SET_ALARM", extras={
             "android.intent.extra.alarm.HOUR": h,
             "android.intent.extra.alarm.MINUTES": mi,
@@ -250,7 +250,7 @@ def alarm_or_timer(t: str) -> "object | None":
             "android.intent.extra.alarm.SKIP_UI": True})
 
         def run(h=h, mi=mi, label=label, clock=clock):
-            # GOAT's own alarm clock (2026-11-02): listable and switchable
+            # Aeon's own alarm clock (2026-11-02): listable and switchable
             # off by command; an older phone app falls back to Samsung Clock.
             r = phone_call({"op": "alarm_set", "h": h, "m": mi, "label": label})
             return phone_call(clock) if "too old" in r else r
@@ -269,7 +269,7 @@ def alarm_or_timer(t: str) -> "object | None":
             "phone", f"timer {s}s",
             _run(_intent("android.intent.action.SET_TIMER", extras={
                 "android.intent.extra.alarm.LENGTH": s,
-                "android.intent.extra.alarm.MESSAGE": "GOAT",
+                "android.intent.extra.alarm.MESSAGE": "Aeon",
                 "android.intent.extra.alarm.SKIP_UI": True})),
             speak=f"Starting a {nice} timer on your phone.")
     m = _P_TORCH_RE.match(t)            # the laptop has no torch
@@ -322,7 +322,7 @@ _PHONE_APPS = {
     "ჯიმეილი": "Gmail", "mail": "Gmail", "email": "Gmail",
     "messages": "Messages", "sms": "Messages", "contacts": "Contacts",
     "camo": "Camo", "chat gpt": "ChatGPT", "chatgpt": "ChatGPT",
-    "claude": "Claude", "goat": "GOAT",
+    "claude": "Claude", "goat": "Aeon",
     "პარამეტრები": "settings", "სეთინგები": "settings",
 }
 _P_NOT_APP_RE = re.compile(
@@ -547,8 +547,8 @@ def _radio(kind: str, on: bool) -> str:
 
 def _restart_goat() -> str:
     """Same detached launch the brain's RESTART rule uses: through WMI, so the
-    helper is not in GOAT's kill-on-close job and survives the app dying.
-    restart-goat.ps1 runs the preflight itself and leaves GOAT alone on FAIL."""
+    helper is not in Aeon's kill-on-close job and survives the app dying.
+    restart-goat.ps1 runs the preflight itself and leaves Aeon alone on FAIL."""
     if sys.platform != "win32":   # outside aeon.service's cgroup, so it survives
         import plat_linux
         ok = plat_linux.ok(["systemd-run", "--user", "--collect", "--quiet",
@@ -560,7 +560,7 @@ def _restart_goat() -> str:
                f"Bypass -File {script}' }} | Out-Null; 'restart helper launched'")
 
 
-# GOAT quits itself (2026-10-29 01:01 "Okay, please shut down yourself" got "I
+# Aeon quits itself (2026-10-29 01:01 "Okay, please shut down yourself" got "I
 # cannot shut myself down"). goat_app sets the hook: the UI quits after the
 # goodbye line has played.
 QUIT_HOOK = None
@@ -634,17 +634,17 @@ _W_QUIT_RE = re.compile(
 
 
 def pc(t: str, raw: str = "") -> "object | None":
-    """Windows-side settings and GOAT's own restart. `t` is normalized."""
+    """Windows-side settings and Aeon's own restart. `t` is normalized."""
     import reflex
     t = re.sub(r"\s*,\s*", " ", t).strip()
     if _W_RESTART_RE.match(t):
-        # A bare "restart" is GOAT — every one in the transcript was. The
+        # A bare "restart" is Aeon — every one in the transcript was. The
         # machine itself ("restart the computer") never matches: a brain
         # confirms that one.
-        return reflex.Reflex("restart", "GOAT", _restart_goat,
+        return reflex.Reflex("restart", "Aeon", _restart_goat,
                              speak="Restarting. Back in a moment.")
     if _W_QUIT_RE.match(t):
-        return reflex.Reflex("quit", "GOAT", _quit_goat,
+        return reflex.Reflex("quit", "Aeon", _quit_goat,
                              speak="Shutting down. Call me when you need me.")
     m = _W_THEME_RE.match(t)
     if m:

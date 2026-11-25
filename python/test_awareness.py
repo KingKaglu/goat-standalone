@@ -1,4 +1,4 @@
-"""awareness.py: the stream GOAT keeps while he's silent, its measured self-
+"""awareness.py: the stream Aeon keeps while he's silent, its measured self-
 state, and the notes the brain gets. Offline, temp folder, no model.
 Run: py -3.13 test_awareness.py"""
 import os

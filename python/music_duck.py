@@ -1,6 +1,6 @@
-"""Music ducking: while GOAT speaks, other apps' audio drops to a fraction and
+"""Music ducking: while Aeon speaks, other apps' audio drops to a fraction and
 comes back when it stops. Per-app session volume (pycaw), never the master, so
-GOAT's own voice and his system volume are untouched. Every change is
+Aeon's own voice and his system volume are untouched. Every change is
 remembered and restored — on silence, on stop(), and at interpreter exit."""
 import atexit
 import os
@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-DUCK_TO = 0.25        # other apps play at 25% of their own level while GOAT talks
+DUCK_TO = 0.25        # other apps play at 25% of their own level while Aeon talks
 RELEASE_DELAY = 0.6   # stay ducked this long after speech ends (no pumping between sentences)
 POLL = 0.1
 

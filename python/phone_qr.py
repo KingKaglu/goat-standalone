@@ -11,13 +11,13 @@ harmless (2026-11-06 audit S3).
   py -3.13 phone_qr.py logout-all        end every browser login now
                                          (the bubble app keeps working: it uses
                                          the master token in .phone/token.txt)
-  py -3.13 phone_qr.py lan               which networks may reach GOAT
+  py -3.13 phone_qr.py lan               which networks may reach Aeon
   py -3.13 phone_qr.py trust-lan [NAME]  trust a Wi-Fi by name (default: the one
                                          this laptop is on now). Only for HOME
                                          networks; marking it Private in Windows
                                          does the same without a list.
   py -3.13 phone_qr.py untrust-lan NAME
-Tailscale always works. A live GOAT picks up a change within a minute.
+Tailscale always works. A live Aeon picks up a change within a minute.
 """
 import datetime
 import os

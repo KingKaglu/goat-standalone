@@ -1,4 +1,4 @@
-"""GOAT's own goals: a few things it is trying to get done, kept on a leash.
+"""Aeon's own goals: a few things it is trying to get done, kept on a leash.
 
 Chunk 2 of his 2026-11-16 order ("self-awareness even while I am not talking
 to you"; design: workspace/self-awareness/design.md). A goal is never a wish

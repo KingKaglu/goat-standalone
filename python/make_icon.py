@@ -5,7 +5,7 @@ brains), on a deep midnight squircle with a soft top sheen. Tiny sizes
 taskbar and tray. The mark itself is ui_qt.paint_goat_mark, so the icon, the
 rail and the bubble are still the same face.
 
-Run:  cd C:/Users/giorg/projects/goat-standalone-master/python && py -3.13 make_icon.py
+Run:  cd <AEON_HOME>/python && py -3.13 make_icon.py
 """
 import io
 import os

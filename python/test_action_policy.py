@@ -1,5 +1,4 @@
-"""Which shell actions need an explicit yes (his order 2026-11-01: only
-delete, format, force push, uninstall, sending messages/emails, payments)."""
+"""Which shell actions need an explicit yes."""
 from __future__ import annotations
 
 import base64
@@ -18,7 +17,7 @@ class ShellPolicyTests(unittest.TestCase):
             # delete
             "Remove-Item -Recurse .\\build",
             "cmd.exe /c del /f old.log",
-            "rm -rf C:\\Users\\giorg\\test",
+            "rm -rf <HOME>\\test",
             "rmdir /s /q test",
             "python -c \"import os; os.remove('file')\"",
             "py -c \"import shutil; shutil.rmtree('x')\"",

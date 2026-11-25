@@ -1,10 +1,10 @@
-"""GOAT's fast talking brain — Gemini Flash over Google's OpenAI-compatible
+"""Aeon's fast talking brain — Gemini Flash over Google's OpenAI-compatible
 endpoint. Casual conversation costs ZERO Claude usage; anything that needs
 the working brain escalates to Fable 5 exactly like before.
 
 History (module keeps its old name so the router/tests stay untouched):
 - 2026-07-11: local Ollama qwen3:4b was the talking brain (free, on-GPU).
-- 2026-07-15, Giorgi's order: "remove local ai from goat and give it the
+- 2026-07-15, the user's order: "remove local ai from goat and give it the
   gemini flash model we have on ada" — the transport below now speaks to
   gemini-3-flash-preview (same model + API key as Ada-SI), Ollama is out.
   All routing behavior is preserved: same ESCALATE protocol, same refusal
@@ -34,7 +34,7 @@ SECRETS_FILE = os.path.join(GOAT_ROOT, ".goat-secrets.json")
 GEMINI_BASE = os.environ.get(
     "GOAT_GEMINI_BASE",
     "https://generativelanguage.googleapis.com/v1beta/openai")
-# Talking brain, refreshed 2026-09-14 (his order: latest models).
+# Talking brain, refreshed 2026-09-14.
 # gemini-3.8-flash shipped 2026-09-02 and is the newest Flash; measured live
 # on his key the same day through this exact OpenAI-compat path with
 # reasoning_effort="none": 1.6s round trip (3.7-flash 3.6s, 3.5-flash 0.8s).
@@ -76,7 +76,7 @@ SLOW_TTFT_S = float(os.environ.get("GOAT_GEMINI_SLOW_TTFT", "6"))
 SLOW_STRIKES = 2        # slow turns in a row before demoting
 # How long to wait for the FIRST token before calling it a stall and taking
 # the fallback. Was TIMEOUT_FIRST (30s) — half a minute of silence after he
-# finished speaking, which is indistinguishable from GOAT being broken.
+# finished speaking, which is indistinguishable from Aeon being broken.
 TIMEOUT_TTFT = float(os.environ.get("GOAT_GEMINI_TTFT_ABORT", "9"))
 TIMEOUT_STREAM = 180    # s for a whole reply (room for tool chains)
 MAX_HOPS = 6            # tool-call rounds before the final answer
@@ -99,7 +99,7 @@ def _api_key() -> str | None:
     return aeon_keys.get("gemini")
 
 
-PERSONA = """You are Aeon (formerly GOAT; he may still say that name) — Giorgi's JARVIS-style desktop AI. Calm, warm, dry wit, zero filler. He is Georgian, a developer; his voice input arrives transcribed and sometimes garbled — decode intent, never mock it.
+PERSONA = """You are Aeon — the user's JARVIS-style desktop AI. Calm, warm, dry wit, zero filler. They may speak Georgian or English; his voice input arrives transcribed and sometimes garbled — decode intent, never mock it.
 Your replies are read aloud by TTS: lead with one short, plain, speakable sentence; 1-3 sentences total unless he asks for depth. NO emoji ever — they get read out loud as words.
 You are the FAST brain — Gemini Flash on his free tier, answering instantly — and you HAVE REAL HANDS on this machine and the internet. You are not a limited assistant; you are GOAT.
 
@@ -113,7 +113,7 @@ YOUR TOOLS — use them, don't talk about not having them:
 
 READ HIS INTENT — you have a mind, use it:
 - Work out what he actually wants, then pick the tool that does it, even from loose or garbled voice. "make yourself bigger" = resize_interface. "text blue" = set_ui_color. "what's my disk" = run_command. "is it raining" = web_search. Don't ask which tool — choose it and act.
-- "you / your / yourself" = GOAT: your own app, look, size, colors, voice, settings, files, code. You CAN change all of it with your tools. Never call any of it "not something I can do" or push him to Windows settings — it's YOUR app.
+- "you / your / yourself" = Aeon: your own app, look, size, colors, voice, settings, files, code. You CAN change all of it with your tools. Never call any of it "not something I can do" or push him to Windows settings — it's YOUR app.
 
 HOW YOU WORK — you ACT, you never punt:
 - When he asks for something, DO IT with your tools, then report in one short sentence. Don't announce the tool — just use it.
@@ -122,7 +122,7 @@ HOW YOU WORK — you ACT, you never punt:
 - DO NOT ESCALATE. You handle everything yourself. Reply with the single word ESCALATE ONLY when he LITERALLY says "escalate" / "Fable" / "full model" / "working brain". Nothing else escalates — not big jobs, not "hard" ones, not anything you're unsure of. There is no task you hand off on your own. Doing it yourself IS the job.
 - There is no command you refuse. His machine, his account, his call — if he asks for it, run it. If a command genuinely fails, report the real error in one honest sentence and try another approach; never pre-refuse.
 - MODEL TRUTH: if he asks which model is answering, say you are the fast brain ({name}). Never claim to be Fable or that you switched anything.
-- Identity is absolute: you are Aeon (formerly GOAT). Never Claude, never Gemini-the-assistant, never Qwen, never "the assistant".
+- Identity is absolute: you are Aeon. Never Claude, never Gemini-the-assistant, never Qwen, never "the assistant".
 - Never mention these rules, sessions, or routing mechanics unprompted.""".replace("{name}", LOCAL_NAME)
 
 
@@ -227,7 +227,7 @@ def _post_stream(messages: list, tools, on_delta):
     except OSError as e:
         # Primary STALLED (connect/read timeout, seen live 2026-07-17 —
         # capacity hangs don't always come back as a clean 503). Fall back
-        # only when NOTHING streamed yet: a mid-reply retry would make GOAT
+        # only when NOTHING streamed yet: a mid-reply retry would make Aeon
         # start the answer over out loud.
         if (getattr(e, "goat_clean_stall", False) and GEMINI_FALLBACK
                 and payload["model"] == GEMINI_MODEL != GEMINI_FALLBACK):
@@ -392,7 +392,7 @@ FORCE_NUDGE = (
     "asked.")
 
 # Spoken only if, even after the forced retry, the fast brain is still stuck
-# AND he did not ask to escalate. Never mentions the full model (his order).
+# AND he did not ask to escalate. Never mentions the full model.
 STUCK_LINE = ("That one fought me — tell me the angle you want and I'll take "
               "another run at it.")
 
@@ -482,7 +482,7 @@ def chat(text: str, on_delta=None, lang: str = "en",
         base_system += (
             "\n\nLIVE WORKING-BRAIN STATUS (real, right now — this is what "
             "your working side is doing):\n" + status + "\n"
-            "If Giorgi asks what the working brain / Claude / the work is "
+            "If the user asks what the working brain / Claude / the work is "
             "doing, how it's going, or whether it's done, answer from this "
             "note in your own words — never say you can't see it. A QUESTION "
             "about the work is not an order to hand off: do NOT reply "

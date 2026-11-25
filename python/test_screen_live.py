@@ -1,13 +1,13 @@
-"""Live proof that GOAT's hands actually reach another application.
+"""Live proof that Aeon's hands actually reach another application.
 
-test_screen.py deliberately fires nothing — it can run while Giorgi works. This
+test_screen.py deliberately fires nothing — it can run while the user works. This
 one is the opposite: it opens a small throwaway window of its own, then drives
 it with the real mouse and the real keyboard and checks that the window
 received exactly what was sent. Typing, chords, clicks, and scroll all have to
 survive the round trip through Windows' input queue, which is the only way to
 know the hands work rather than merely return without error.
 
-It is safe because it only ever targets its own window, and it puts GOAT's
+It is safe because it only ever targets its own window, and it puts Aeon's
 window back the way it found it. Do not run it while typing elsewhere — for
 the two seconds it runs, the keyboard belongs to it.
 
@@ -85,7 +85,7 @@ def check(name: str, cond: bool, detail: str = "") -> None:
 
 
 def main() -> int:
-    print("=== GOAT hands, live ===\n")
+    print("=== Aeon hands, live ===\n")
     tmp = os.path.join(tempfile.gettempdir(), "goat-hands-test.json")
     script = os.path.join(tempfile.gettempdir(), "goat-hands-target.py")
     for path in (tmp, script):
@@ -94,7 +94,7 @@ def main() -> int:
     with open(script, "w", encoding="utf-8") as fh:
         fh.write(TARGET)
 
-    # GOAT floats on top; a test window underneath would eat every click.
+    # Aeon floats on top; a test window underneath would eat every click.
     aside = screen_hands.stand_aside()
     proc = subprocess.Popen([sys.executable, script, tmp])
     try:

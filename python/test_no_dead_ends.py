@@ -1,4 +1,4 @@
-"""No dead ends (his order 2026-11-23): "when I tell my AI assistant to do
+"""No dead ends: "when I tell my AI assistant to do
 something it can go ahead, use its tools and do it, or if it doesn't have the
 tools, create them, download them and eventually finish them".
 
@@ -12,7 +12,7 @@ Covers:
 - the refusal and upsell patterns catch those real lines, not normal ones;
 - the voice and Claude's prompts carry the rules;
 - a refusal gets one retry that points at Claude building the tool;
-- still refusing after it, GOAT hands his words to Claude itself (a note
+- still refusing after it, Aeon hands his words to Claude itself (a note
   into the running job when Claude is busy; nothing when Claude is out);
 - Claude's paywall report is flagged so the voice never relays it, and an
   upsell the voice says anyway gets a retry.
@@ -138,16 +138,16 @@ async def scenarios():
           "installs or builds" in v.seen[-1] and "Never suggest he pay" in v.seen[-1])
     check("its hand-off reaches Claude", len(jobs(app)) == 1
           and "free local image generator" in jobs(app)[0])
-    check("GOAT doesn't hand it over a second time", len(jobs(app)) == 1)
+    check("Aeon doesn't hand it over a second time", len(jobs(app)) == 1)
 
-    # 2. still refuses after the retry: GOAT hands his words to Claude itself
+    # 2. still refuses after the retry: Aeon hands his words to Claude itself
     v = Voice(lambda text, n: (["I'm sorry, but Claude cannot generate images of you."], []))
     app = make_app(v)
     await app._talk(ask)
     await app._front_task
     await settle()
     q = jobs(app)
-    check("still refusing: GOAT hands it to Claude anyway", len(q) == 1, len(q))
+    check("still refusing: Aeon hands it to Claude anyway", len(q) == 1, len(q))
     check("the job carries his words and the build-the-tool order",
           q and ask in q[0] and "install or build a free one" in q[0]
           and "Never suggest he pay" in q[0], q[0][-400:] if q else "")
@@ -205,7 +205,7 @@ async def scenarios():
 
     # 6. Claude's paywall report: the voice is told not to relay it
     app = make_app(Voice(lambda text, n: (["Claude's set up image generation."], [])))
-    app._watch.start("Give GOAT image generation", "make images", "Opus 5.5", "deep")
+    app._watch.start("Give Aeon image generation", "make images", "Opus 5.5", "deep")
     app._watch.on_event("work_done", "")
     app._watch.job["report"] = ("Gemini's image models are blocked on the free key; added "
                                 "a free fallback. Want to add billing to his Gemini key?")
@@ -231,7 +231,7 @@ async def scenarios():
                                              "image generation.", "depth": "deep"})])
     v = Voice(s7)
     app = make_app(v)
-    app._watch.start("Give GOAT image generation", "make images", "Opus 5.5", "deep")
+    app._watch.start("Give Aeon image generation", "make images", "Opus 5.5", "deep")
     app._watch.job["report"] = "Blocked on the free key; needs billing."
     app._watch.job["t_end"] = app._watch.job["t0"] + 60
     app._front_start("", "event", {"kind": "done"})

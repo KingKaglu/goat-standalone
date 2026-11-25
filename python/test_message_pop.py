@@ -1,7 +1,7 @@
 """Tests for the message card that pops out beside the collapsed dot.
 
 UI_CONFIG is redirected to a temp file before any window exists — the real
-ui-config.json is Giorgi's live session (see test_bubble.py for the story).
+ui-config.json is the user's live session (see test_bubble.py for the story).
 
 Run: py -3.13 test_message_pop.py   (add --render to write a PNG to look at)
 """
@@ -106,7 +106,7 @@ clicked = []
 win.pop.clicked.connect(lambda: clicked.append(1))
 from PySide6.QtTest import QTest  # noqa: E402
 QTest.mouseClick(pop, Qt.LeftButton, pos=QPoint(10, 10)); app.processEvents()
-check("click opens GOAT", clicked and win.isVisible() and not win.bubble.isVisible())
+check("click opens Aeon", clicked and win.isVisible() and not win.bubble.isVisible())
 
 win.apply_theme("paper"); app.processEvents()
 check("theme reaches card", pop._t.get("bg_top") == ui_qt.THEMES["paper"]["bg_top"])

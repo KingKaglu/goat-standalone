@@ -35,8 +35,8 @@ for c in CALL:
           st.gate(c, False, g.WAKE_RE, rm) == "ignore")
     check(f"call fragment gets no filler: {c[:40]!r}", st.looks_aside(c, g.WAKE_RE))
 
-# Real orders and questions to GOAT must get through even mid-call.
-for s, want in [("Hey GOAT, what time is it?", "pass"), ("Good. Please restart yourself.", "pass"),
+# Real orders and questions to Aeon must get through even mid-call.
+for s, want in [("Hey Aeon, what time is it?", "pass"), ("Good. Please restart yourself.", "pass"),
                 ("Close this tab", "pass"), ("Did you push...", "pass"),
                 ("What's on my screen?", "pass"), ("Of course, save every update.", "pass"),
                 ("არა, არა Google-ი გახსენი", "pass"), ("Let's play some music.", "pass"),

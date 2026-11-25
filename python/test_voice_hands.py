@@ -47,7 +47,7 @@ open(os.path.join(desk, "upwork-profile.md"), "w", encoding="utf-8").write("Free
 open(os.path.join(tmp, "node_modules", "junk", "barbershop.md"), "w").write("x")
 open(os.path.join(desk, "setup.exe"), "wb").write(b"MZ")
 with zipfile.ZipFile(os.path.join(desk, "cv.docx"), "w") as z:
-    z.writestr("word/document.xml", "<w:document><w:p><w:t>Giorgi CV</w:t></w:p>"
+    z.writestr("word/document.xml", "<w:document><w:p><w:t>the user CV</w:t></w:p>"
                                     "<w:p><w:t>Python, voice AI</w:t></w:p></w:document>")
 open(os.path.join(desk, "chunk-SNB7PWCV.js"), "w").write("x")   # a bundle, not his CV
 page = os.path.join(desk, "page.html")
@@ -72,7 +72,7 @@ check("nothing found says so plainly", vh.find_files("zebra quantum").startswith
 r = vh.find_files("my cv")
 check("a short word is a whole word: his CV, not a bundle with CV in its name",
       "cv.docx" in r and "PWCV" not in r, r)
-check("reads a docx", "Giorgi CV" in vh.read_file(os.path.join(desk, "cv.docx")))
+check("reads a docx", "The user CV" in vh.read_file(os.path.join(desk, "cv.docx")))
 h = vh.read_file(page)
 check("reads html as text", "Hello & welcome" in h and "x=1" not in h, h)
 check("never opens a program", vh.open_path(os.path.join(desk, "setup.exe")).startswith("ERROR"))
@@ -96,7 +96,7 @@ r = vh.phone({"op": "screen"})
 check("phone screen is read back as text", "Mobile data" in r and "[button]" in r, r)
 vh.phone({"op": "alarm", "arg": "7:30", "arg2": "gym daily"})
 c = sent[-1]
-check("alarm 7:30 goes to GOAT's own alarm clock", c["op"] == "alarm_set" and c["h"] == 7
+check("alarm 7:30 goes to Aeon's own alarm clock", c["op"] == "alarm_set" and c["h"] == 7
       and c["m"] == 30 and c["label"] == "gym" and c["days"] == "daily", c)
 
 
@@ -119,9 +119,9 @@ check("old phone app: alarm_off says the APK is needed", "too old" in r, r)
 def alarms_app(cmd, timeout=25.0):
     sent.append(cmd)
     if cmd.get("op") == "alarms":
-        return {"ok": True, "alarms": [{"id": 1, "time": "10:00", "label": "GOAT", "repeat": "once",
+        return {"ok": True, "alarms": [{"id": 1, "time": "10:00", "label": "Aeon", "repeat": "once",
                                         "on": True, "next": "Mon 02.11 10:00"}],
-                "phone_next": "Mon 02.11 10:00", "phone_next_app": "com.kingkaglu.goat"}
+                "phone_next": "Mon 02.11 10:00", "phone_next_app": "com.example.aeon"}
     return {"ok": True}
 
 

@@ -1,11 +1,11 @@
-"""End-to-end voice commands: spoken audio -> GOAT's real ear -> reflex ->
+"""End-to-end voice commands: spoken audio -> Aeon's real ear -> reflex ->
 real action -> checked on the machine.
 
 No microphone: each phrase is spoken by edge-tts (the Georgian neural voice
-for Georgian), streamed block by block into the same realtime ear GOAT uses
+for Georgian), streamed block by block into the same realtime ear Aeon uses
 (`stt_realtime.Pair`, bilingual "auto"), and what it hears goes through
 `reflex.match` exactly as a live turn would. Every action is then verified
-against Windows itself, not against GOAT's own report.
+against Windows itself, not against Aeon's own report.
 
 Only harmless actions: a Notepad it starts itself, mute toggled and toggled
 back, Google in the browser. Needs the network and the ElevenLabs key.

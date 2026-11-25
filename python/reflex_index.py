@@ -1,5 +1,5 @@
 """Machine gazetteer for the reflex lane — every file, folder and installed
-app GOAT can open, resolved by NAME in microseconds.
+app Aeon can open, resolved by NAME in microseconds.
 
 Why this exists (2026-09-15, his complaint: "why did it take so long to just
 open a file?"). Asking for `gg` on the desktop used to cost a full cloud turn
@@ -9,7 +9,7 @@ double-click it. Twenty seconds for a double-click.
 
 Two root causes, both fixed here:
 
-1. GOAT had no idea what was on the disk. Every "open X" was a guess the
+1. Aeon had no idea what was on the disk. Every "open X" was a guess the
    model had to make, and a wrong guess became a visual search.
 2. His Desktop is ONEDRIVE-REDIRECTED — the real one is
    C:\\Users\\user\\OneDrive\\Desktop, while the prompt told the model

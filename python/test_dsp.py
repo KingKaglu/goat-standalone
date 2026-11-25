@@ -1,6 +1,6 @@
 """dsp.py must match scipy exactly — the voice may not change by a hair.
 
-Run:  py -3.13 test_dsp.py   (needs scipy, which GOAT itself no longer loads)
+Run:  py -3.13 test_dsp.py   (needs scipy, which Aeon itself no longer loads)
 """
 import io
 import os

@@ -1,6 +1,6 @@
 """Offscreen check: status lines must survive the 33ms hud_tick stomp.
 
-Run:  cd C:/Users/giorg/projects/goat-standalone-master/python && python test_statusword.py
+Run:  cd <AEON_HOME>/python && python test_statusword.py
 """
 import os
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -38,7 +38,7 @@ assert win.stateword.text() == "listening", win.stateword.text()
 print("[PASS] ticker reclaims after hold expires")
 
 # The out-of-usage word gets the long hold.
-win._on_event("limit", "Giorgi, we're out of Claude usage.")
+win._on_event("limit", "The user, we're out of Claude usage.")
 win.hud_tick(0.0, "idle", True)
 assert win.stateword.text() == "out of usage"
 print("[PASS] limit word holds")

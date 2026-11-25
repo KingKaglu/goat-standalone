@@ -1,4 +1,4 @@
-"""GOAT self-edit safety net — the rule that a change to GOAT's own code can
+"""Aeon self-edit safety net — the rule that a change to Aeon's own code can
 never brick GOAT.
 
 Three jobs, one file:
@@ -19,7 +19,7 @@ fails; after relaunch it watches the fresh instance and, if it dies at boot,
 restores the snapshot itself (in PowerShell — this file might be the thing
 that's broken) and relaunches.
 
-Run:  python C:/Users/giorg/projects/goat-standalone-master/python/self_check.py [preflight|snapshot|rollback]
+Run:  python <AEON_HOME>/python/self_check.py [preflight|snapshot|rollback]
 """
 import json
 import os
@@ -28,7 +28,7 @@ import shutil
 import subprocess
 import sys
 
-# 2026-10-17: GOAT runs on `py -3.13` (start-goat-app.vbs), but bare
+# 2026-10-17: Aeon runs on `py -3.13` (start-goat-app.vbs), but bare
 # "python" on PATH is 3.12, which lacks soundfile/PySide6/numpy — so a
 # preflight run as `python self_check.py` failed on a perfectly good build.
 # Always re-run under the SAME interpreter the app uses, whoever calls us.

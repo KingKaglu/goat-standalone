@@ -1,4 +1,4 @@
-"""Barge-in through the gaps between GOAT's spoken clauses.
+"""Barge-in through the gaps between Aeon's spoken clauses.
 
 His report 2026-10-24: "make sure I'm able to interrupt Gemini's talk". The
 voice streams clause by clause; between clauses the speaker buffer runs dry
@@ -84,7 +84,7 @@ check("talking over a clause-by-clause voice stops it", len(a.cuts) == 1, a.stat
 
 # 2. A quiet gap must not start a capture that leaves the voice playing.
 a = make_audio()
-feed(a, 3, False, True)          # GOAT talking, he silent
+feed(a, 3, False, True)          # Aeon talking, he silent
 feed(a, 4, True, False)          # 128 ms gap — he says one syllable
 check("a syllable in a clause gap doesn't start a capture",
       a._utt_chunks is None and not a.cuts, (a._utt_chunks is not None, a.cuts))
@@ -95,19 +95,19 @@ feed(a, 8, True, True)
 feed(a, 20, False, True)
 check("an 'mm-hm' over the voice keeps it talking", not a.cuts)
 
-# 4. Once GOAT has really finished (hold over), he starts a turn fast as before.
+# 4. Once Aeon has really finished (hold over), he starts a turn fast as before.
 a = make_audio()
 a._play_last_t = time.monotonic() - audio_io.SPEAKING_HOLD_S - 0.1
 feed(a, 3, True, False)
-check("after GOAT has finished, 3 chunks start his turn", a._utt_chunks is not None
+check("after Aeon has finished, 3 chunks start his turn", a._utt_chunks is not None
       and not a.cuts)
 
-# 5. He was already talking when GOAT started speaking over him.
+# 5. He was already talking when Aeon started speaking over him.
 a = make_audio()
 feed(a, 3, True, False)                       # his turn starts
 assert a._utt_chunks is not None
-feed(a, 20, True, True)                       # GOAT starts talking over him
-check("GOAT starting to talk over him gets cut too", len(a.cuts) == 1, a.status[-3:])
+feed(a, 20, True, True)                       # Aeon starts talking over him
+check("Aeon starting to talk over him gets cut too", len(a.cuts) == 1, a.status[-3:])
 
 # 6. A barge clears the hold: the follow-up capture isn't treated as playback.
 a = make_audio()

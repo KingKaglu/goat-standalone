@@ -1,4 +1,4 @@
-"""Georgian STT benchmark for GOAT: WER, CER and latency per engine.
+"""Georgian STT benchmark for Aeon: WER, CER and latency per engine.
 
     py -3.13 scripts/stt_bench.py <folder>                    # the current engine
     py -3.13 scripts/stt_bench.py <folder> --engines current,gemini-rest,onnx-ka
@@ -16,9 +16,9 @@
 Keep the folder out of git (e.g. workspace/stt-bench/, which is gitignored):
 the recordings are his voice.
 
-Nothing here changes the app. Engines reuse GOAT's own modules read-only
+Nothing here changes the app. Engines reuse Aeon's own modules read-only
 (python/stt_whisper.py, stt_live.py, stt_gladia.py), so "current" is the exact
-path a laptop turn takes in English mode. Local candidates need packages GOAT
+path a laptop turn takes in English mode. Local candidates need packages Aeon
 does not ship (see ENGINES); an engine whose package or key is missing is
 skipped with the reason, never faked. Cloud engines send the audio to that
 provider and may cost money: they only run when named in --engines.
@@ -294,9 +294,9 @@ def _goat():
 
 
 def _whisper():
-    """GOAT's whisper-server module. If GOAT isn't running, ensure_server()
+    """Aeon's whisper-server module. If Aeon isn't running, ensure_server()
     starts a server of our own: stop that one again when the benchmark ends
-    (shutdown() leaves a server GOAT itself started alone)."""
+    (shutdown() leaves a server Aeon itself started alone)."""
     _goat()
     import atexit
 
@@ -332,7 +332,7 @@ def _vocab() -> list:
 
 
 def eng_current():
-    """GOAT today, English mode, laptop batch path: Whisper large-v3-turbo
+    """Aeon today, English mode, laptop batch path: Whisper large-v3-turbo
     (GPU, auto-detect) -> Gemini Live transcript -> REST Gemini / Gladia."""
     stt_whisper = _whisper()
     return lambda a: (stt_whisper.transcribe_lang(a, SR, "en")[0] or "")
@@ -356,7 +356,7 @@ def eng_whisper_auto():
 
 
 def eng_gemini_live():
-    """Gemini Live inputAudioTranscription (GOAT's Georgian ear today)."""
+    """Gemini Live inputAudioTranscription (Aeon's Georgian ear today)."""
     _goat()
     import stt_live
     return lambda a: (stt_live.transcribe(a, SR) or "")
@@ -434,7 +434,7 @@ def eng_scribe_vocab():
 
 
 def eng_gladia():
-    """Gladia Solaria-1 pinned to Georgian (GOAT's last-resort ear). PAID."""
+    """Gladia Solaria-1 pinned to Georgian (Aeon's last-resort ear). PAID."""
     _goat()
     import stt_gladia
     key = stt_gladia._gladia_key()
@@ -454,7 +454,7 @@ def eng_onnx_ka():
 
 
 def _fastconformer(model_file: str):
-    """GOAT's own local Georgian ear (python/stt_fastconformer.py): the same
+    """Aeon's own local Georgian ear (python/stt_fastconformer.py): the same
     NVIDIA model on plain onnxruntime, no extra package. --ka-dir = the folder
     with model.onnx / model.int8.onnx and vocab.txt."""
     if ARGS is not None and ARGS.ka_dir:
@@ -484,7 +484,7 @@ def _fastconformer_why(model_file: str):
 
 def eng_fastconformer():
     """NVIDIA Georgian FastConformer (CTC head, full precision) on the CPU
-    through GOAT's stt_fastconformer: offline, no key."""
+    through Aeon's stt_fastconformer: offline, no key."""
     fc = _fastconformer("model.onnx")
     fc.warm()
     return lambda a: (fc.transcribe(a, SR) or "")
@@ -729,8 +729,8 @@ def table(sums: list, title: str) -> str:
 
 def selftest() -> int:
     cases = [
-        ("გამარჯობა გიორგი", "გამარჯობა გიორგი", 0, 0),
-        ("გამარჯობა, გიორგი!", "გამარჯობა გიორგი", 0, 0),          # punctuation ignored
+        ("გამარჯობა მეგობარო", "გამარჯობა მეგობარო", 0, 0),
+        ("გამარჯობა, მეგობარო!", "გამარჯობა მეგობარო", 0, 0),          # punctuation ignored
         ("Open Chrome", "open chrome", 0, 0),                      # case ignored
         ("გახსენი Chrome ახლა", "გახსენი ქრომი ახლა", 1, 6),        # 1 of 3 words
         ("ერთი ორი სამი", "ერთი სამი", 1, 3),                      # deletion
@@ -787,13 +787,13 @@ def main(argv: list) -> int:
     ap.add_argument("--fix-model", default="gemini-3.5-flash-lite")
     ap.add_argument("--onnx-model", default="OpenVoiceOS/stt_ka_fastconformer_hybrid_large_pc_onnx")
     ap.add_argument("--ka-dir", help="folder with the FastConformer model.onnx + vocab.txt "
-                                     "(default: <GOAT>/stt/fastconformer-ka)")
+                                     "(default: <Aeon>/stt/fastconformer-ka)")
     ap.add_argument("--nemo-model",default="nvidia/stt_ka_fastconformer_hybrid_large_pc")
     ap.add_argument("--hf-model", default="BuzzASR/georgian")
     ap.add_argument("--out", help="output folder (default <folder>/_bench)")
     ap.add_argument("--list", action="store_true", help="list engines and exit")
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--goat", help="GOAT checkout whose python/ modules, keys and models "
+    ap.add_argument("--goat", help="Aeon checkout whose python/ modules, keys and models "
                                    "to use (default: the one this script is in; a git "
                                    "worktree has no keys or models of its own)")
     ARGS = ap.parse_args(argv[1:])

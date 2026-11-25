@@ -1,14 +1,14 @@
 """Georgian ear on Gemini Live's own transcription (2026-10-25).
 
-His Georgian by voice failed all day: GOAT was in English mode, so it went
+His Georgian by voice failed all day: Aeon was in English mode, so it went
 through the English-pinned Whisper; Gladia (the old Georgian ear) takes 5-9
 s; ElevenLabs is out of credits. Gemini Live transcribes the audio it is
 given ("inputAudioTranscription"), and on his own Georgian recording that
-transcript was right where Gladia's was not ("გამარჯობა, გიორგი. ეს ჩემი
+transcript was right where Gladia's was not ("გამარჯობა, მეგობარო. ეს ჩემი
 ახალი ხმაა." vs "ეს ჩემია ხალიხმა"). Free on his key.
 
 transcribe(audio) -> text | None. Blocking: run it in a thread. One short
-session per utterance: the audio goes in between activityStart/End (GOAT's
+session per utterance: the audio goes in between activityStart/End (Aeon's
 own VAD already cut it), the transcript comes back, the session closes —
 nothing it might say is ever played.
 """

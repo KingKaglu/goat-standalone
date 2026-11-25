@@ -1,5 +1,4 @@
-"""Daily self-update (his order 2026-09-27: "check once in 24 hours, don't
-tell me about it — if there's an update, just update and tell me you did").
+"""Daily self-update.
 
 What gets checked, once per 24h, from the running app (goat_app._update_watch):
   engine  — claude-agent-sdk on Python 3.13. It bundles the Claude CLI I run
@@ -14,7 +13,7 @@ What gets checked, once per 24h, from the running app (goat_app._update_watch):
             (switching brains changes labels + billing, so that stays his call).
 
   python self_update.py check    -> run the check now (ignores the 24h clock)
-  python self_update.py install  -> restart-goat.ps1 only, while GOAT is down
+  python self_update.py install  -> restart-goat.ps1 only, while Aeon is down
   python self_update.py revert   -> restart-goat.ps1 watchdog: boot died after
                                     an install, put the previous engine back
 """
@@ -74,7 +73,7 @@ def _vtuple(v):
 
 
 def notify(line):
-    """Queue one line for GOAT to tell him on his next turn."""
+    """Queue one line for Aeon to tell him on his next turn."""
     with open(NOTICE, "a", encoding="utf-8") as f:
         f.write(line.strip() + "\n")
 
@@ -121,7 +120,7 @@ def has_windows_wheel(version):
     0.2.160 shipped with mac/linux wheels only, so pip built it from the
     sdist — a pure-Python build with NO bundled claude.exe. The SDK then fell
     back to npm's claude.CMD, which 0.2.160 refuses to run, the engine died on
-    connect and GOAT went deaf. No Windows wheel = not an update for this PC."""
+    connect and Aeon went deaf. No Windows wheel = not an update for this PC."""
     with urllib.request.urlopen(f"https://pypi.org/pypi/{SDK}/{version}/json",
                                 timeout=20) as r:
         files = json.load(r)["urls"]
@@ -155,7 +154,7 @@ def engine_works():
 
 def _pip_install(version):
     # --only-binary: never build from the sdist. A source build has no
-    # bundled claude.exe, and a GOAT without it cannot think or hear.
+    # bundled claude.exe, and a Aeon without it cannot think or hear.
     import shutil
     if _LINUX and shutil.which("uv"):
         return _run(["uv", "pip", "install", "--python", PY313,
@@ -182,7 +181,7 @@ def _check_cli():
 
 
 def _roster():
-    """Model ids GOAT is configured with, read from goat_app's source (no
+    """Model ids Aeon is configured with, read from goat_app's source (no
     import: that would drag in the whole app)."""
     with open(os.path.join(HERE, "goat_app.py"), encoding="utf-8") as f:
         src = f.read()
@@ -265,7 +264,7 @@ def check():
 
 
 def install():
-    """Only while GOAT is down (restart-goat.ps1): the bundled exe is free."""
+    """Only while Aeon is down (restart-goat.ps1): the bundled exe is free."""
     p = pending()
     if not p:
         return 0
@@ -278,7 +277,7 @@ def install():
         return 0
     if now != p["from"] or not engine_works():
         # Installed but can't run (or half-installed): put the old one back
-        # before GOAT relaunches on it.
+        # before Aeon relaunches on it.
         _pip_install(p["from"])
         now = sdk_installed()
     notify(f"Tried to update my engine to {p['to']} but it failed a "

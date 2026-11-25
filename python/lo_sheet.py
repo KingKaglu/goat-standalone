@@ -1,5 +1,5 @@
 """Read/write cells of a spreadsheet through LibreOffice (Linux stand-in for
-Excel COM). Runs under the SYSTEM python3 (python3-uno), not GOAT's venv:
+Excel COM). Runs under the SYSTEM python3 (python3-uno), not Aeon's venv:
 
   echo '{"path": "...ods", "sets": [{"sheet": "Nov 2026", "cell": "D29",
          "value": 0.5, "add": false}], "gets": [["Nov 2026", "I13"]]}' \

@@ -1,4 +1,4 @@
-"""Acceptance tests for the two-brain fix (his order 2026-11-01).
+"""Acceptance tests for the two-brain fix.
 
 1. "What's 2+2" -> direct answer, no handoff.
 2. "Find my largest files in Downloads" -> handoff < 300 ms, one-line reply,
@@ -73,11 +73,11 @@ async def main():
         if "[event] Claude FINISHED" in text:
             return (["Sir, Claude's done: the biggest is a 4 GB Windows ISO, then two "
                      "installers."], [])
-        if "[event] Claude asks Giorgi" in text:
+        if "[event] Claude asks the user" in text:
             return (["Sir, Claude needs you: should it include hidden files?"], [])
         if "[event] The watch thinks Claude may be stuck" in text:
             return (["Sir, Claude seems stuck listing a locked folder — keep going or stop?"], [])
-        if "Giorgi: What's it doing?" in text:
+        if "The user: What's it doing?" in text:
             step = "sorting" if "Sort-Object Length" in text else "?"
             return ([f"Sir, it's {step} your Downloads by size."], [])
         return (["Sir, okay."], [])
@@ -171,11 +171,11 @@ async def main():
     try:
         out = await g._close_guard_hook(
             {"tool_name": "PowerShell",
-             "tool_input": {"command": "Remove-Item -Recurse -Force C:\\Users\\giorg\\test"}},
+             "tool_input": {"command": "Remove-Item -Recurse -Force <HOME>\\test"}},
             "t1", None)
         free = await g._close_guard_hook(
             {"tool_name": "PowerShell",
-             "tool_input": {"command": "Get-ChildItem C:\\Users\\giorg\\test"}}, "t2", None)
+             "tool_input": {"command": "Get-ChildItem <HOME>\\test"}}, "t2", None)
     finally:
         close_guard.ask = real_ask
     denied = out.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"

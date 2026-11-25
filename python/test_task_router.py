@@ -1,4 +1,4 @@
-"""task_router: chat vs small vs big, and speed (his order 2026-11-01).
+"""task_router: chat vs small vs big, and speed.
 
 Run:  py -3.13 test_task_router.py
 """
@@ -42,7 +42,7 @@ BIG = [
     "check my disk space",
     "uninstall spotify",
 ]
-# General knowledge (his order 2026-11-05): always the voice, never Claude.
+# General knowledge: always the voice, never Claude.
 KNOWLEDGE = [
     "how many Georgian lari is 434 euros",
     "434 euros in lari",
@@ -180,7 +180,7 @@ class AuditRouterFixes(unittest.TestCase):
 
     def test_posting_a_short(self):
         # With a topic (or "the last clip") it's Claude's job with the post-short skill.
-        for s in ("post a new video about sharks", "Hey GOAT, post a short about black holes from this week",
+        for s in ("post a new video about sharks", "Hey Aeon, post a short about black holes from this week",
                   "can you post a video about Rome", "upload the last clip", "post the clip you already made"):
             r = tr.route(s)
             self.assertEqual((r["size"], r["why"]), (tr.BIG, "post a short"), s)

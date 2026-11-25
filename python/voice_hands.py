@@ -57,7 +57,7 @@ SKIP_DIRS = {
     "program files (x86)", "programdata", "msocache", ".self-backup",
     "riot games", "steamapps", "windowsapps", "recovery", "perflogs",
     ".android", ".nuget", ".dotnet", ".expo", ".u2net", ".ollama",
-    "android-tools", "clipforge-chrome-profile", "fasmetri-chrome-profile",
+    "android-tools", "clipforge-chrome-profile",
     ".qtwebengineprocess", "stt-debug", "tool-results",
 }
 # Program installs on D: — by full path, their names ("git", "dev") are his
@@ -130,7 +130,7 @@ def _build_index():
 
 
 def warm():
-    """Build the file index in the background (GOAT boot)."""
+    """Build the file index in the background (Aeon boot)."""
     def run():
         global _index, _index_t
         if _building.is_set():
@@ -429,35 +429,35 @@ def phone(args: dict) -> str:
         elif op == "torch":
             cmd = {"op": "torch", "on": a.lower() != "off"}
         elif op == "alarm":
-            # GOAT's own alarm clock in the phone app (2026-11-02): it can be
+            # Aeon's own alarm clock in the phone app (2026-11-02): it can be
             # listed and switched off by command later. arg2 may end in a
             # repeat word: "gym daily", "work weekdays".
             hh, _, mm = a.replace(".", ":").partition(":")
-            lab, days = b or "GOAT", ""
+            lab, days = b or "Aeon", ""
             rm = re.search(r"\s*\b(once|daily|every\s*day|weekdays|weekends)\s*$", lab, re.I)
             if rm:
-                lab, days = (lab[:rm.start()].strip() or "GOAT"), rm.group(1)
+                lab, days = (lab[:rm.start()].strip() or "Aeon"), rm.group(1)
             res = _phone_call({"op": "alarm_set", "h": int(hh), "m": int(mm or 0),
                                "label": lab, "days": days})
             if "unknown op" not in str(res.get("error") or ""):
                 if not res.get("ok", True):
                     return f"ERROR: {res.get('error')}"
                 al = res.get("alarm") or {}
-                return (f"alarm set in GOAT's phone alarm clock: {al.get('time')} "
+                return (f"alarm set in Aeon's phone alarm clock: {al.get('time')} "
                         f"({al.get('repeat')}), next ring {al.get('next')}, id {al.get('id')}"
                         + ("" if res.get("notifications", True) else
-                           " — GOAT's notifications are off on the phone, so it rings without Stop buttons"))
+                           " — Aeon's notifications are off on the phone, so it rings without Stop buttons"))
             # old phone app: Samsung Clock via intent (can't be turned off by command)
             cmd = _intent("android.intent.action.SET_ALARM", extras={
                 "android.intent.extra.alarm.HOUR": int(hh),
                 "android.intent.extra.alarm.MINUTES": int(mm or 0),
-                "android.intent.extra.alarm.MESSAGE": b or "GOAT",
+                "android.intent.extra.alarm.MESSAGE": b or "Aeon",
                 "android.intent.extra.alarm.SKIP_UI": True})
         elif op in ("alarms", "alarm_off", "alarm_on", "alarm_delete", "alarm_stop", "alarm_snooze"):
             cmd = {"op": op, "which": a or "next"}
             res = _phone_call(cmd)
             if "unknown op" in str(res.get("error") or ""):
-                return ("ERROR: the GOAT app on his phone is too old for alarm commands — "
+                return ("ERROR: the Aeon app on his phone is too old for alarm commands — "
                         "he needs the new APK (/goat.apk); alarms made in Samsung Clock "
                         "can't be listed or turned off by command at all")
             if not res.get("ok", True):
@@ -468,12 +468,12 @@ def phone(args: dict) -> str:
                         for x in res.get("alarms") or []]
                 tail = (f". Phone's next alarm from any app: {res['phone_next']} "
                         f"({res.get('phone_next_app')})" if res.get("phone_next") else "")
-                return ("GOAT alarms: " + ("; ".join(rows) or "none")) + tail
+                return ("Aeon alarms: " + ("; ".join(rows) or "none")) + tail
             return json.dumps(res, ensure_ascii=False)[:800]
         elif op == "timer":
             cmd = _intent("android.intent.action.SET_TIMER", extras={
                 "android.intent.extra.alarm.LENGTH": int(float(a)),
-                "android.intent.extra.alarm.MESSAGE": b or "GOAT",
+                "android.intent.extra.alarm.MESSAGE": b or "Aeon",
                 "android.intent.extra.alarm.SKIP_UI": True})
         elif op == "dial":
             cmd = _intent("android.intent.action.DIAL", "tel:" + a)
@@ -510,9 +510,9 @@ def phone(args: dict) -> str:
             res = _phone_call({"op": "volume", "action": "set", "percent": 100})
             if res.get("ok", True):
                 return ("media volume set to 100% — the alarm and ringer volume need "
-                        "the new GOAT phone app (/goat.apk), so they did NOT change")
+                        "the new Aeon phone app (/goat.apk), so they did NOT change")
     except urllib.error.URLError as e:
-        return f"ERROR: GOAT's phone link is down ({e.reason})"
+        return f"ERROR: Aeon's phone link is down ({e.reason})"
     except Exception as e:  # noqa: BLE001
         return f"ERROR: {type(e).__name__}: {e}"
     locked = bool(res.get("locked"))
@@ -574,7 +574,7 @@ def _claude_exe() -> str | None:
 
 
 def _sessions() -> list:
-    """Claude Code sessions he runs himself (GOAT's own worker excluded)."""
+    """Claude Code sessions he runs himself (Aeon's own worker excluded)."""
     exe = _claude_exe()
     if exe is None:
         return []
@@ -653,7 +653,7 @@ def terminal_claude(args: dict) -> str:
         if at:
             # "continue it when my usage resets" (2026-10-25 night: he set a
             # phone alarm for 01:45 to do it by hand — the voice said it
-            # couldn't). A timer in GOAT; it goes if GOAT is still running.
+            # couldn't). A timer in Aeon; it goes if Aeon is still running.
             m = re.match(r"^(\d{1,2})[:.](\d{2})$", at)
             if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
                 return "ERROR: at is a 24-hour time like 01:45"
@@ -666,8 +666,8 @@ def terminal_claude(args: dict) -> str:
             t.daemon = True
             t.start()
             _later.append((due, msg))
-            return (f"set: at {at} GOAT sends the terminal Claude: {msg[:120]} "
-                    f"(in {int((due - time.time()) // 60)} min; only while GOAT is running)")
+            return (f"set: at {at} Aeon sends the terminal Claude: {msg[:120]} "
+                    f"(in {int((due - time.time()) // 60)} min; only while Aeon is running)")
         return _resume(rows, msg)
     return "ERROR: action is status, continue or send"
 
@@ -714,8 +714,7 @@ def _history_files() -> list:
             os.path.join(local, "BraveSoftware", "Brave-Browser", "User Data", "*", "History"),
             # Opera keeps the profile itself in Roaming (and GX's extra ones under _side_profiles)
             os.path.join(roam, "Opera Software", "Opera*", "History"),
-            os.path.join(roam, "Opera Software", "Opera*", "_side_profiles", "*", "History"),
-            os.path.join(HOME, "fasmetri-chrome-profile", "*", "History")]
+            os.path.join(roam, "Opera Software", "Opera*", "_side_profiles", "*", "History"),]
     return [f for p in pats for f in glob.glob(p)]
 
 
@@ -776,7 +775,7 @@ def browser_history(args: dict) -> str:
 # ---------------------------------------------------------------------------
 # where he is (2026-10-25: "Do you see my location?" got "I do not")
 # ---------------------------------------------------------------------------
-# GOAT's phone app has no location access and Windows location is switched
+# Aeon's phone app has no location access and Windows location is switched
 # off on the laptop, so this is the laptop's internet connection, looked up
 # (ip-api.com, free, no key): the city, not the street. Phone and laptop
 # share his Wi-Fi in Essen, so it is where he is when he's home.
@@ -902,7 +901,7 @@ DECLS = [
                     "postcode area) — for 'where am I', 'near me', local hours.",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "terminal_claude",
-     "description": "The Claude Code sessions in his terminal (not GOAT's own Claude): "
+     "description": "The Claude Code sessions in his terminal (not Aeon's own Claude): "
                     "action 'status' says which are WORKING and on what; 'send' types "
                     "a message into one that has stopped (message = his words, or "
                     "'continue'), at once or at a time (at='HH:MM', e.g. when his "

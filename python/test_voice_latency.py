@@ -1,11 +1,11 @@
 """Voice-pipeline latency behaviour (2026-09-15, his sub-500ms goal).
 
 Simulation only — no microphone, no network, no model. Covers the four pieces
-that decide how fast GOAT feels, and the one that decides whether it is
+that decide how fast Aeon feels, and the one that decides whether it is
 POLITE: adaptive endpointing, the first-breath clause flush, the gap
 backchannel, and barge-in.
 
-Run:  cd C:/Users/giorg/projects/goat-standalone-master/python && python test_voice_latency.py
+Run:  cd <AEON_HOME>/python && python test_voice_latency.py
 """
 import asyncio
 import io
@@ -291,7 +291,7 @@ check("backchannel lines are in the TTS prewarm list, so they cost no network",
 
 
 # ---------------------------------------------------------------------------
-# 5. Barge-in: speaking over GOAT must stop it, and fast. The vote window is
+# 5. Barge-in: speaking over Aeon must stop it, and fast. The vote window is
 #    what turns "a noise happened" into "he is talking" — this pins how much
 #    speech that costs, so a future tweak can't quietly make it sluggish.
 # ---------------------------------------------------------------------------
@@ -470,7 +470,7 @@ check("a discarded blip does not teach the ear a level",
       a.ear_gain == 1.0, f"ear_gain={a.ear_gain}")
 
 # ---------------------------------------------------------------------------
-# 7. The quiet-mic guard: GOAT must never answer words it invented off a
+# 7. The quiet-mic guard: Aeon must never answer words it invented off a
 #    capture too quiet to read. "Rach Debar." is not something he said.
 # ---------------------------------------------------------------------------
 def guard_app(lang, peak, turn_lang="ka"):

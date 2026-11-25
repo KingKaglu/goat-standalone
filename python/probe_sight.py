@@ -1,6 +1,6 @@
 """Live probe: does the ONE brain answer "what's on my screen" from sight?
 
-Same options GOAT's brain runs with (persona, model, effort, tools), a
+Same options Aeon's brain runs with (persona, model, effort, tools), a
 throwaway session, one Georgian question and one English one. Costs a little
 Claude usage. Prints the answer and the time to first word.
     py -3.13 probe_sight.py

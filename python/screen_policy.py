@@ -1,11 +1,10 @@
-"""Where GOAT's screen hands stop and ask first.
+"""Where Aeon's screen hands stop and ask first.
 
-Giorgi's rule for the machine has been "full access" since 2026-07-10, and
+The user's rule for the machine has been "full access" since 2026-07-10, and
 nothing here walks that back: no action is forbidden. But a mouse is a blunter
 instrument than a shell command — a click at the wrong coordinate can send
 money, wipe an account, or post something in his name, and unlike `rm` there is
-no path to read back and sanity-check first. So screen actions get ONE gate
-(his order 2026-09-14, item 4): the irreversible and the outward-facing ones
+no path to read back and sanity-check first. So screen actions get ONE gate: the irreversible and the outward-facing ones
 need a yes before they fire; everything else just runs.
 
 Two independent triggers, because either alone has a blind spot:
@@ -16,7 +15,7 @@ Two independent triggers, because either alone has a blind spot:
   claims to be aimed at. This is the trigger that catches the case the model
   did not realize was dangerous.
 
-The lists are plain data on purpose: Giorgi can add a word without reading a
+The lists are plain data on purpose: the user can add a word without reading a
 line of logic.
 """
 from __future__ import annotations
@@ -125,7 +124,7 @@ def classify(action: str, args: dict, window_title: str = "",
         return AUTO, ""
 
     # Looking is always free. This is the half that must never be gated, or
-    # GOAT loses the ability to check what it just did.
+    # Aeon loses the ability to check what it just did.
     if action in ("screenshot", "cursor", "pixel", "windows", "monitors",
                   "foreground", "wait", "log", "move", "hide_self",
                   "show_self", "coords", "look", "find", "read", "changes",

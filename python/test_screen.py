@@ -1,6 +1,6 @@
-"""Tests for GOAT's screen organ — eyes, hands, browser grip, safety gate.
+"""Tests for Aeon's screen organ — eyes, hands, browser grip, safety gate.
 
-Written to be safe to run while Giorgi is using the machine: nothing here
+Written to be safe to run while the user is using the machine: nothing here
 clicks, types, or presses a key on the real desktop. The hands are exercised
 through the policy layer and through gated calls that are expected NOT to fire.
 The one thing that does touch the real machine is a screenshot, which is
@@ -123,9 +123,9 @@ def test_keys() -> None:
 
 
 def test_self_window() -> None:
-    """GOAT has to be able to find itself before it can step out of the way."""
+    """Aeon has to be able to find itself before it can step out of the way."""
     w = screen_hands.self_window()
-    check("GOAT's own window is findable", w is not None,
+    check("Aeon's own window is findable", w is not None,
           (w or {}).get("title", "not found"))
     if w:
         check("topmost state reads back",
@@ -137,7 +137,7 @@ def test_self_window() -> None:
             check("stand_aside drops always-on-top",
                   aside["aside"] and not screen_hands.is_topmost(main["hwnd"]))
         else:
-            # Collapsed to the dot (audit B6: this check failed whenever GOAT
+            # Collapsed to the dot (audit B6: this check failed whenever Aeon
             # was collapsed): the dot is hidden outright, by design.
             check("stand_aside hides the collapsed dot",
                   aside["aside"] and not screen_hands._user32.IsWindowVisible(w["hwnd"]))
@@ -262,7 +262,7 @@ async def test_tools() -> None:
     r = await computer({"action": "screenshot", "region": "not,a,region"})
     check("a malformed region is rejected cleanly", r.get("isError") is True)
 
-    # Standing aside and coming back must never be gated - they are how GOAT
+    # Standing aside and coming back must never be gated - they are how Aeon
     # gets out of the way of its own work.
     for act in ("hide_self", "show_self"):
         check(f"{act} is never gated",
@@ -289,7 +289,7 @@ async def test_tools() -> None:
 
 
 def test_confirm_hook() -> None:
-    """A live 'yes' from Giorgi must let the same call straight through."""
+    """A live 'yes' from the user must let the same call straight through."""
     asked = []
 
     def hook(action, reason, args):
@@ -353,12 +353,12 @@ def test_browser_module() -> None:
           screen_browser._url("data:text/html,x") == "data:text/html,x"
           and screen_browser._url("file:///c:/x") == "file:///c:/x"
           and screen_browser._url("example.com") == "https://example.com")
-    check("every browser GOAT knows has a path list",
+    check("every browser Aeon knows has a path list",
           all(paths for paths in screen_browser.BROWSERS.values()))
 
 
 def main() -> int:
-    print("=== GOAT screen organ ===\n")
+    print("=== Aeon screen organ ===\n")
     test_capture()
     test_grid_step()
     test_geometry()

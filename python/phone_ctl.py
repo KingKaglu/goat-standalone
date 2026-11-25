@@ -222,7 +222,7 @@ def media():
 
 
 # ---- windows ----
-_SKIP = {"Program Manager", "Windows Input Experience", "GOAT", "Aeon", "GOAT live"}
+_SKIP = {"Program Manager", "Windows Input Experience", "Aeon", "Aeon", "Aeon live"}
 _names: dict = {}
 
 

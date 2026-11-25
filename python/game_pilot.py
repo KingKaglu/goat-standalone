@@ -1,4 +1,4 @@
-"""Game autopilot: GOAT's reflexes for real-time play.
+"""Game autopilot: Aeon's reflexes for real-time play.
 
 The brain needs 2-5 s per look-think-act, so it can play a turn-based game
 (chess, cards, puzzles, strategy, menus) directly, but not anything that

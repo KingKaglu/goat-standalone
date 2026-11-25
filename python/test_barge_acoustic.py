@@ -1,10 +1,10 @@
-"""Barge-in through GOAT's REAL audio path, offline: WebRTC echo canceller +
+"""Barge-in through Aeon's REAL audio path, offline: WebRTC echo canceller +
 Silero VAD + the vote, fed 10 ms blocks with a simulated clock.
 
-GOAT's voice plays as clauses with streaming gaps between them (how the
+Aeon's voice plays as clauses with streaming gaps between them (how the
 voice speaks); the "mic" hears the room echo of it, and from 2.0 s on, a
-real recording of Giorgi talking over it. Checks: no self-interrupt on its
-own echo, and his voice stops GOAT — with SPEAKING_HOLD_S as shipped, and
+real recording of the user talking over it. Checks: no self-interrupt on its
+own echo, and his voice stops Aeon — with SPEAKING_HOLD_S as shipped, and
 (for contrast) with the hold off, which is how it behaved before
 2026-10-24.
 
@@ -73,7 +73,7 @@ def run(hold_s: float, him_at_s: float | None, gap_ms: int = 350, seconds: float
     a = DuplexAudio(on_interrupt=lambda pre: cuts.append(clock.t), on_status=status.append)
     a.warming_up = False
     voice = load16k(GOAT_VOICE)
-    # clause-sized pieces of GOAT's voice, ~0.6-0.9 s each
+    # clause-sized pieces of Aeon's voice, ~0.6-0.9 s each
     clauses, i = [], 0
     while i < len(voice):
         n = int(SAMPLE_RATE * (0.6 + 0.3 * (len(clauses) % 2)))
@@ -125,7 +125,7 @@ saved_hold = audio_io.SPEAKING_HOLD_S
 got = run(saved_hold, None)
 if got is not None:
     cut, st = got
-    check("GOAT never cuts itself off on its own echo (no one talking)", cut is None,
+    check("Aeon never cuts itself off on its own echo (no one talking)", cut is None,
           f"cut at {cut}s; {st[-3:]}")
     # His voice starting at 12 different moments, so some starts straddle a
     # clause gap — the case that failed before (2026-10-24 sweep through this
@@ -137,7 +137,7 @@ if got is not None:
         new.append(None if cut is None else round(cut - at, 2))
         cut, _ = run(0.0, at, seconds=at + 2.0)
         old.append(None if cut is None else round(cut - at, 2))
-    check("his voice stops GOAT at every start, through clause gaps, within 1.2 s",
+    check("his voice stops Aeon at every start, through clause gaps, within 1.2 s",
           all(d is not None and d < 1.2 for d in new), new)
     print(f"[info] same starts before the fix (no hold): {old}")
 audio_io.SPEAKING_HOLD_S = saved_hold

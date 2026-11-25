@@ -1,14 +1,14 @@
-"""Client for GOAT's own resident whisper.cpp server — model stays loaded,
+"""Client for Aeon's own resident whisper.cpp server — model stays loaded,
 transcription ~1s. Runs on its own port (3781) with its own upgrades, fully
 independent of the old Node app's instance on 3779.
 
-Accuracy stack (Giorgi's "learn how I actually talk" order, 2026-07-09):
+Accuracy stack (the user's "learn how I actually talk" order, 2026-07-09):
 1. Beam search (-bs 5) instead of near-greedy decoding.
 2. A vocabulary prompt biasing whisper toward the words he actually says —
    seed lexicon below + every correction already learned in stt-fixes.json,
    so each learned fix also sharpens raw recognition on the next utterance.
 3. stt-fixes.json corrections applied on every transcript (re-read each
-   call — GOAT's brain appends new patterns mid-session, they apply
+   call — Aeon's brain appends new patterns mid-session, they apply
    immediately, no restart). The junk-hallucination filter is ported from
    server.js verbatim.
 
@@ -42,7 +42,7 @@ else:   # Linux builds of whisper.cpp (setup-linux.sh): CPU and CUDA
 WHISPER_MODEL_SMALL = os.path.join(GOAT_ROOT, "stt", "ggml-small.en.bin")
 WHISPER_MODEL_BASE = os.path.join(GOAT_ROOT, "stt", "ggml-base.en.bin")
 # 8-bit quantized base.en (2026-10-01, RAM): measured on his own recordings
-# with GOAT's real server args — same word errors (17/92 vs cloud Scribe),
+# with Aeon's real server args — same word errors (17/92 vs cloud Scribe),
 # ~18% faster, 66 MB less resident (359 -> 293 MB). Used when present.
 WHISPER_MODEL_BASE_Q8 = os.path.join(GOAT_ROOT, "stt", "ggml-base.en-q8_0.bin")
 if os.path.exists(WHISPER_MODEL_BASE_Q8):
@@ -64,7 +64,7 @@ LANGUAGE = "en"  # set via set_language(); "ka" switches model + decode lang
 # and long sentences near-perfect where base.en garbled them. Georgian is
 # beyond it — forced "ka" gave "ეეეეეე" loops — so it is the ENGLISH ear;
 # Georgian stays with the cloud ear. The vocabulary prompt made it worse
-# ("How are you GOAT?" -> "Hóaí, Björn"), so the GPU ear sends none.
+# ("How are you Aeon?" -> "Hóaí, Björn"), so the GPU ear sends none.
 # Used when both files are present; GOAT_STT_GPU=off brings back the CPU ear.
 WHISPER_GPU_BIN = (os.path.join(GOAT_ROOT, "stt", "bin-cuda", "whisper-server.exe")
                    if sys.platform == "win32" else
@@ -80,9 +80,9 @@ FIXES_FILE = os.path.join(GOAT_ROOT, "stt-fixes.json")
 # The brain adds to this indirectly: every stt-fixes.json value is folded
 # into the prompt at server start.
 SEED_VOCAB = [
-    "GOAT", "Giorgi", "KingKaglu", "Claude", "Fable 5", "Sonnet", "Anthropic",
+    "Aeon", "The user", "", "Claude", "Fable 5", "Sonnet", "Anthropic",
     "Python", "whisper", "Piper", "Ava", "echo cancellation", "barge-in",
-    "restart GOAT", "workspace", "fullscreen", "design", "app", "model",
+    "restart Aeon", "workspace", "fullscreen", "design", "app", "model",
 ]
 
 
@@ -96,7 +96,7 @@ def _vocab_prompt() -> str:
                 words.append(v)
     except (OSError, json.JSONDecodeError):
         pass
-    return "Conversation with GOAT, a JARVIS-style assistant. Vocabulary: " + ", ".join(words) + "."
+    return "Conversation with Aeon, a JARVIS-style assistant. Vocabulary: " + ", ".join(words) + "."
 
 JUNK = re.compile(
     r"^(you|bye(\s*bye)?|thank you\.?|thanks?( for watching)?|and build\.?|a|the"
@@ -117,9 +117,9 @@ _http = httpx.Client(trust_env=False, timeout=30.0)
 
 
 def ensure_server() -> bool:
-    """Spawn GOAT's own whisper-server (port 3781) if it isn't up yet.
+    """Spawn Aeon's own whisper-server (port 3781) if it isn't up yet.
     Returns True when a server is reachable, False when hearing is dead —
-    the caller must SAY so, not just log it (a deaf GOAT looks alive)."""
+    the caller must SAY so, not just log it (a deaf Aeon looks alive)."""
     global _server_proc
     try:
         _http.get(f"http://127.0.0.1:{STT_PORT}/", timeout=1.0)
@@ -189,7 +189,7 @@ def _wait_up(seconds: float) -> bool:
 def set_language(lang: str) -> bool:
     """Switch decode language and restart OUR server on the right model.
     Blocking (model load ~5s) — call from a worker thread. If the server on
-    the port isn't ours it can't be restarted here; GOAT's own boot always
+    the port isn't ours it can't be restarted here; Aeon's own boot always
     owns it in practice."""
     global LANGUAGE
     if lang == LANGUAGE:
@@ -278,7 +278,7 @@ def note_chatting(seconds: float = 30.0):
 def transcribe(audio: np.ndarray, sample_rate: int = 16000):
     """float32 [-1,1] mono → text. '' means silence/junk (normal, stay
     quiet); None means the STT server is BROKEN (the caller should tell
-    Giorgi his hearing is down instead of silently eating his words).
+    The user his hearing is down instead of silently eating his words).
     Blocking — call from a worker thread, not the event loop."""
     if GPU:
         return transcribe_lang(audio, sample_rate, "en")[0]
@@ -330,7 +330,7 @@ def sticky_en() -> bool:
     return _sticky_n % STICKY_RECHECK != 0
 
 
-# Speech nearby in a language he doesn't use with GOAT (2026-10-25, Essen:
+# Speech nearby in a language he doesn't use with Aeon (2026-10-25, Essen:
 # the phone heard the Germans around him, and the English-pinned ear turned
 # "Was machst du da?" into "What's was marks to diga?" — fake English that
 # then reached the voice as his words). Whisper names German with certainty:
@@ -392,7 +392,7 @@ def transcribe_lang(audio: np.ndarray, sample_rate: int = 16000,
         # evening: pinned to English it came out as nonsense; Whisper scores
         # it 0.05-0.07 English). Up to NOISY_EN_MAX: not called English, but
         # with talk around him the English score climbs (his Georgian over
-        # GOAT's voice read 0.13-0.33 and came out "Kamarjova Giyogi"), so the
+        # Aeon's voice read 0.13-0.33 and came out "Kamarjova Giyogi"), so the
         # Live ear decides: Georgian letters = Georgian, else English after all.
         if p_en < NOISY_EN_MAX and EN_KA_CLOUD:
             noisy = p_en >= EN_PROB_MIN
@@ -484,7 +484,7 @@ LIVE_WAIT_S = 20.0   # a raced Live job never holds the turn longer (its own cap
 # numbers as words and knows no English. So Live stays the first Georgian
 # ear, and the local one is what answers when Live has nothing after
 # KA_LOCAL_AFTER_S or is unreachable: before REST Gemini and Gladia, and with
-# no network at all. On Giorgi's own turns Live took 0.9-4.0 s, median 1.7 s
+# no network at all. On the user's own turns Live took 0.9-4.0 s, median 1.7 s
 # (13 turns in metrics), and the old chain could keep him waiting 20 s for
 # Live alone.
 # GOAT_STT_KA_LOCAL: "fallback" (default), "first" (the local ear before
@@ -675,7 +675,7 @@ def _post(audio: np.ndarray, sample_rate: int, data: dict):
 # Listening while he talks (2026-10-25, his order: "the other one listens and
 # thinks at the same time ... when I am done giving the task I have the
 # answer immediately"). The local Whisper ear transcribes the utterance the moment he
-# pauses (GOAT's soft end, 200 ms into a silence) instead of after the turn
+# pauses (Aeon's soft end, 200 ms into a silence) instead of after the turn
 # is called (500 ms) — so the text is usually ready the instant the turn
 # ends, and the partial tells the endpointer whether the sentence sounds
 # finished ("...and I want to" waits the long hangover). It works with the
@@ -791,7 +791,7 @@ class Stream:
         if self._closed:
             return
         self._closed = True
-        # The newest soft commit already holds every voiced block: GOAT only
+        # The newest soft commit already holds every voiced block: Aeon only
         # calls the turn after a silence the soft commit fires inside of. A
         # turn without one (the 30 s cap) is transcribed whole.
         if self._latest is None:

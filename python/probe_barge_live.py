@@ -1,18 +1,18 @@
 """LIVE barge-in check on the real mic and speakers — bounded, ~40 s total.
 
-GOAT's voice (piper) plays clause by clause with streaming gaps, exactly as
-the voice speaks; a recording of Giorgi plays from the same speakers on a
-second stream, which GOAT's echo canceller does not know about — to GOAT it
-is a person in the room talking over it. Reports whether and how fast GOAT
+Aeon's voice (piper) plays clause by clause with streaming gaps, exactly as
+the voice speaks; a recording of the user plays from the same speakers on a
+second stream, which Aeon's echo canceller does not know about — to Aeon it
+is a person in the room talking over it. Reports whether and how fast Aeon
 stopped. Run 1 is a control (nobody talks: must NOT stop).
 
-Close GOAT first (it would answer the recording). Plays sound out loud.
+Close Aeon first (it would answer the recording). Plays sound out loud.
 Run: py -3.13 probe_barge_live.py   (a probe, not a test: it plays sound —
 never part of a test sweep)
 
 Measured 2026-10-24 night: control never cut itself off; with the hold
-~9/12 starts stopped GOAT in 1.2-1.4 s, without it 4/6. A voice played
-from GOAT's own speakers is mostly stripped as echo and sits at the
+~9/12 starts stopped Aeon in 1.2-1.4 s, without it 4/6. A voice played
+from Aeon's own speakers is mostly stripped as echo and sits at the
 detection edge, so this probe is pessimistic next to a real person.
 """
 from __future__ import annotations
@@ -42,17 +42,17 @@ def main():
         audio_io.SPEAKING_HOLD_S = float(os.environ["GOAT_TEST_HOLD"])
     # A person at the laptop is closer to the mic than its speakers are, and
     # louder than the echo (measured 2026-10-24: speaker->mic voice rms
-    # 0.0069 vs room 0.0010). GOAT plays ~10 dB under "him" to model that.
+    # 0.0069 vs room 0.0010). Aeon plays ~10 dB under "him" to model that.
     voice = [synth_to_16k(c) * GOAT_GAIN for c in CLAUSES]
     him, sr = sf.read(HIM, dtype="float32")
     him = (him if him.ndim == 1 else him[:, 0])[: int(sr * 4)]
     cuts = []
     a = DuplexAudio(on_interrupt=lambda pre: cuts.append(time.monotonic()))
-    # The "person" here comes out of the same speakers, and GOAT also cancels
+    # The "person" here comes out of the same speakers, and Aeon also cancels
     # whatever else the speakers play (videos, music) through the loopback
     # tap — so in every clause gap the recording would be erased as echo,
     # which a real voice in the room never is. Without the tap, the
-    # recording is what a person is to GOAT: sound it has no reference for.
+    # recording is what a person is to Aeon: sound it has no reference for.
     a.loopback.take = lambda n: None
     a.start()
     try:
@@ -75,7 +75,7 @@ def main():
                 a.queue_playback(clip)
                 while a.is_tts_playing and not cuts:
                     if him_at is not None and started is None and time.monotonic() - t0 >= him_at:
-                        sd.play(him, sr)               # "him", talking over GOAT
+                        sd.play(him, sr)               # "him", talking over Aeon
                         started = time.monotonic()
                     time.sleep(0.01)
                 end_gap = time.monotonic() + GAP_S     # next clause still synthesising

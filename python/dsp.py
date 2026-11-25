@@ -1,6 +1,6 @@
-"""The three bits of signal processing GOAT used scipy for, in plain numpy.
+"""The three bits of signal processing Aeon used scipy for, in plain numpy.
 
-2026-10-01, his order: "cut GOAT's RAM footprint … nothing may slow GOAT
+2026-10-01, his order: "cut Aeon's RAM footprint … nothing may slow Aeon
 down". `import scipy.signal` cost ~66 MB of resident memory (and, with
 scipy's own OpenBLAS, ~400 MB committed) for three small jobs:
 

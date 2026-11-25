@@ -87,10 +87,10 @@ def t_real():
     sandbox()
     vid = V.VoiceID()
     vid._ready()
-    # stt-debug is GOAT's rolling last-20 utterances, junk-dropped ones
+    # stt-debug is Aeon's rolling last-20 utterances, junk-dropped ones
     # included: a clip with too little speech has no print (embed -> None)
     # and used to crash _add. Only clips with his voice in them count.
-    # Clips GOAT itself dropped as junk may be noise or someone else: only
+    # Clips Aeon itself dropped as junk may be noise or someone else: only
     # the ones the hearing log marks "ok:" are known to be him talking.
     ok = set()
     try:
@@ -202,10 +202,10 @@ def t_veto_hook():
         return hits[:], d._utt_chunks is not None
 
     h, cap = run(lambda a: True, n=A.VOTE_WINDOW * 2)
-    check("veto: someone else doesn't stop GOAT", not h and not cap)
-    check("veto: and doesn't keep dimming GOAT's voice", d.duck_gain == 1.0)
+    check("veto: someone else doesn't stop Aeon", not h and not cap)
+    check("veto: and doesn't keep dimming Aeon's voice", d.duck_gain == 1.0)
     h, cap = run(lambda a: False)
-    check("no veto: barge-in stops GOAT", 1 in h and cap)
+    check("no veto: barge-in stops Aeon", 1 in h and cap)
     h, cap = run(None)
     check("no lock: barge-in as before", 1 in h and cap)
 
@@ -275,7 +275,7 @@ def t_engine():
 
     asyncio.run(main())
     check("cmd: 'learn my voice' starts enrollment",
-          app._voice_command("GOAT, learn my voice", "phone") and app.vid.started == "phone")
+          app._voice_command("Aeon, learn my voice", "phone") and app.vid.started == "phone")
     check("cmd: 'voice lock off'", app._voice_command("voice lock off", "laptop")
           and not app.vid.lock)
     check("cmd: 'turn on voice lock'", app._voice_command("turn on the voice lock", "laptop")

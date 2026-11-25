@@ -1,6 +1,6 @@
 """Which brain takes a turn — decided per turn, silently.
 
-His order 2026-10-01: "the speaking GOAT and simple tasks done by Sonnet 5.5,
+His order 2026-10-01: "the speaking Aeon and simple tasks done by Sonnet 5.5,
 the hard code or serious questions by the big one — it needs to happen
 naturally, without me noticing; the UI shows it."
 
@@ -17,7 +17,7 @@ planning, default to Sonnet at low effort when unsure, and never switch
 mid-turn". Tasks run on Sonnet again; only DEEP (code, planning, an
 explicit "hard", or the follow-up of a coding job) reaches Opus.
 
-Measured 2026-10-01 on a fork of his live session (42k context, GOAT's
+Measured 2026-10-01 on a fork of his live session (42k context, Aeon's
 persona and tools), first spoken text:
   opus 5.5 low:   3.55 / 0.80 / 1.78 / 0.86 s
   sonnet 5.5 low: 3.86 / 1.06 / 1.58 / 1.04 s   (deep turn on opus between)
@@ -52,13 +52,13 @@ _CODE_RE = re.compile(
     r"function|script|scripts|regex\w*|api|apis|endpoint\w*|database|sql|"
     r"backend|frontend|css|html|json|yaml|python|javascript|typescript|"
     r"rust|java|node|npm|pip|powershell|bash|stack\s*trace|traceback|"
-    r"exception|errors?|crash\w*|segfault|readme|fasmetri|"
+    r"exception|errors?|crash\w*|segfault|readme|"
     # Reviews of code or a bug (his order 2026-10-18: "when I tell you to
     # overview a code or bug, do it with the highest model").
     r"(?:code\s+)?review\w*|overview\w*|audit\w*|glitch\w*|bugfix\w*|broken|"
     r"(?:look|go)\s+(?:over|through|into)\s+(?:the|this|that|my|your|it|goat)|"
     r"(?:your|goat'?s|the\s+app'?s)\s+(?:own\s+)?(?:code|source|files)|"
-    # Installing is work; "installed" is a question ("which drive is GOAT
+    # Installing is work; "installed" is a question ("which drive is Aeon
     # installed on?" went to Opus xhigh, 8.7 s to first word, 2026-10-19).
     r"(?:un|re)?install(?:s|ing|er|ers|ation)?|config\w*|"
     r"(?:fix|build|rebuild|update|upgrade|patch|optimi[sz]e|migrate)\s+"
@@ -78,7 +78,7 @@ _SERIOUS_RE = re.compile(
     r"make\s+sure|important|consider\s+everything|"
     r"(?:high|big|good|smart|strong|great)est\s+(?:model|brain)|top\s+(?:model|brain)|"
     r"(?:higher|bigger|better|smarter|stronger)\s+(?:model|brain)|opus|escalate|"
-    # Complaints about how GOAT itself behaves are bug reports in plain
+    # Complaints about how Aeon itself behaves are bug reports in plain
     # speech (2026-10-18: "you stop but you're not hearing me" stayed on
     # Sonnet because no code word was in it).
     r"interrupt\w*|barge\w*|talk(?:ing)?\s+over|cut(?:s|ting)?\s+(?:you|me|in)\b|"

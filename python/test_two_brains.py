@@ -251,7 +251,7 @@ async def main():
 
     # ---- 1. the voice hands Claude a job; Claude works silently ----------
     def script1(text):
-        if "Giorgi: clean my downloads" in text:
+        if "The user: clean my downloads" in text:
             return (["Sir, handing that to Claude."],
                     [("hand_to_worker", {"task": "Delete installers older than 30 days "
                                                  "in Downloads.", "depth": "quick"})])
@@ -267,7 +267,7 @@ async def main():
     check("voice speaks its hand-off line", "Sir, handing that to Claude." in " ".join(app.tts.spoken),
           app.tts.spoken)
     check("Claude gets a job with his own words and the voice's task",
-          "[job from Aeon's voice" in q and 'Giorgi said: "clean my downloads"' in q
+          "[job from Aeon's voice" in q and 'the user said: "clean my downloads"' in q
           and "Delete installers older than 30 days" in q, q[-300:])
     check("the job runs on Opus 5.5 while Fable has no credits",
           app.busy and app._job_silent and (app.model == g.MODEL_FULL), (app.model, app.client.models))
@@ -410,7 +410,7 @@ async def main():
     await settle()
     q = app.client.queries[-1] if app.client.queries else ""
     check("busy Claude gets the new ask as a note into its job",
-          q.startswith("[note from Giorgi via the voice") and "bump the version" in q, q)
+          q.startswith("[note from the user via the voice") and "bump the version" in q, q)
     check("the note is shown and remembered by the watch",
           "work_add" in kinds(app) and app._watch.job["added"])
 
@@ -522,7 +522,7 @@ async def main():
     await settle()
     q = app.client.queries[-1] if app.client.queries else ""
     check("said 'passed to Claude' without the tool -> the note really goes",
-          q.startswith("[note from Giorgi via the voice") and "button blue" in q, q)
+          q.startswith("[note from the user via the voice") and "button blue" in q, q)
     check("claims are recognised (EN + KA), plain talk isn't",
           tb.CLAIM_RE.search("Sir, I'll tell Claude right away.")
           and tb.CLAIM_RE.search("Sir, Claude's on it.")
@@ -693,13 +693,13 @@ async def main():
     reflex.match = fake_match
     try:
         def script_do(text):
-            if "Giorgi: yo pop open spotify" in text:
+            if "The user: yo pop open spotify" in text:
                 return ([], [("do_now", {"command": "open spotify"})])
-            if "Giorgi: skip it" in text:
+            if "The user: skip it" in text:
                 return (["Sir, skipping."], [("do_now", {"command": "media next"})])
-            if "Giorgi: kill chrome" in text:
+            if "The user: kill chrome" in text:
                 return ([], [("do_now", {"command": "close chrome"})])
-            if "Giorgi: set up my vpn" in text:
+            if "The user: set up my vpn" in text:
                 return (["Sir, on it."], [("do_now", {"command": "configure the vpn"})])
             return (["Sir, noted."], [])
         t = FakeTalker(script_do)
@@ -749,12 +749,12 @@ async def main():
     mail_hands.open_draft = lambda to, su, body: (sent.append(("draft", to, su)), f"draft open to {to[0]}")[1]
     try:
         def script_mail(text):
-            if "Giorgi: email me" in text:
+            if "The user: email me" in text:
                 return ([], [("email", {"to": "me", "subject": "Call mom", "body": "Call mom at 6.",
                                         "send": True})])
-            if "Giorgi: email nika" in text:
+            if "The user: email nika" in text:
                 return ([], [("email", {"to": "nika", "subject": "Late", "body": "Running late."})])
-            if "Giorgi: email the landlord" in text:
+            if "The user: email the landlord" in text:
                 return ([], [("email", {"to": "landlord@example.com", "subject": "Rent",
                                         "body": "Paid.", "send": False})])
             return (["Sir, noted."], [])
@@ -834,12 +834,12 @@ async def main():
     await app._talk("open notepad")
     await app._front_task
     await settle()
-    check("Live's tool calls drive GOAT's hands", ran == ["open notepad"], ran)
+    check("Live's tool calls drive Aeon's hands", ran == ["open notepad"], ran)
     app.live.ok = False
     check("the card names whoever is answering",
           app._voice_label() == "Gemini 3.6 Flash")
 
-    # ---- 19b. no silent turns (his order 2026-11-05) -------------------------
+    # ---- 19b. no silent turns -------------------------
     # 02:12 "how many Georgia is 434 euros": the voice looked the rate up and
     # said NOTHING until he asked "are you okay?".
     real_exec = g.voice_hands.execute
@@ -914,7 +914,7 @@ async def main():
         return voice_id.Verdict(d, sc, 3.0, "phone")
     check("someone else, clearly, is dropped",
           not await app._voice_gate(verdict("not_me", -2.2), "because we have to move"))
-    check("...unless they say GOAT's name",
+    check("...unless they say Aeon's name",
           await app._voice_gate(verdict("not_me", -2.2), "Goat, what time is it"))
     check("a not-quite-sure 'not him' still passes",
           await app._voice_gate(verdict("not_me", 1.0), "open my notes"))

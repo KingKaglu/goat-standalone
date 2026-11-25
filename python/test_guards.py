@@ -48,7 +48,7 @@ def screen_gate():
 
 def job():
     r = {"task_summary": "delete the old backups", "needs_confirmation": True}
-    return "ask Giorgi to confirm" in task_router.job_text(r, "delete the old backups")
+    return "ask the user to confirm" in task_router.job_text(r, "delete the old backups")
 
 
 def main() -> int:

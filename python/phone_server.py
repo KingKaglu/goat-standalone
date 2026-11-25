@@ -1,5 +1,5 @@
-"""GOAT on the phone (2026-10-17, his order): the phone's browser talks to
-GOAT over the home Wi-Fi now, and over Tailscale later.
+"""Aeon on the phone (2026-10-17, his order): the phone's browser talks to
+Aeon over the home Wi-Fi now, and over Tailscale later.
 
 HTTPS is not optional. Phone browsers only give the microphone to secure
 pages, so a self-signed certificate is made for every address this laptop
@@ -9,11 +9,11 @@ triggers a new certificate on the next start.
 
 Nothing is opened to the internet: no router or UPnP changes, and any request
 that doesn't come from a private, loopback or Tailscale (100.64/10) address is
-refused before it reaches a handler. GOAT controls this whole laptop, so the
+refused before it reaches a handler. Aeon controls this whole laptop, so the
 page is also locked behind a login token (typed once on the page, or the ?k=
 link); after that a Secure HttpOnly cookie carries it.
 
-Everything runs on GOAT's own asyncio loop, and the brain doesn't know the
+Everything runs on Aeon's own asyncio loop, and the brain doesn't know the
 words came from the phone.
 Wire: phone -> one finished utterance per binary message (int16 16kHz mono;
 the phone does its own endpointing), or JSON {type: text|stop|live}.
@@ -21,7 +21,7 @@ laptop -> JSON {type: you|say|reply|status|turn_done|cancel}; each "say"
 with audio is followed by one binary message (int16 16kHz mono).
 
 The page also mirrors the laptop's work panel (2026-10-17, his order: "see
-as much as possible of the GOAT processes"): brain/effort per turn, the live
+as much as possible of the Aeon processes"): brain/effort per turn, the live
 work steps and thinking, context fill, plan usage, and every few seconds the
 laptop's vitals. A phone that connects mid-task gets a snapshot first.
 """
@@ -92,8 +92,8 @@ except ValueError:
 from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 SHOT = __import__("goat_paths").state("live-shot.png")       # screen_tools.SHOT_PATH
 VITALS_S = 3.0
-_SKIP_TITLES = {"Program Manager", "Windows Input Experience", "GOAT", "Aeon",
-                "GOAT live"}
+_SKIP_TITLES = {"Program Manager", "Windows Input Experience", "Aeon", "Aeon",
+                "Aeon live"}
 
 
 def allowed_remote(addr) -> bool:
@@ -535,7 +535,7 @@ def ensure_cert(ips: list) -> tuple:
     except Exception:  # noqa: BLE001 — missing/odd cert: make a fresh one
         pass
     k = ec.generate_private_key(ec.SECP256R1())
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "GOAT phone")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Aeon phone")])
     host = socket.gethostname().lower()
     sans = [x509.DNSName("localhost"), x509.DNSName(host),
             x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
@@ -560,7 +560,7 @@ def ensure_cert(ips: list) -> tuple:
     return crt, key
 
 
-FW_RULE = "GOAT phone 8797"
+FW_RULE = "Aeon phone 8797"
 
 
 def ensure_firewall(port: int):
@@ -691,7 +691,7 @@ def icon_png(size: int, maskable: bool = False) -> bytes:
     return out.getvalue()
 
 
-_SW = """// GOAT phone service worker: makes the page an installable app and shows
+_SW = """// Aeon phone service worker: makes the page an installable app and shows
 // a calm note instead of Chrome's dino when the laptop is out of reach.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
@@ -713,7 +713,7 @@ self.addEventListener("fetch", e => {
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<body style="margin:0;background:#0b0f14;color:#c9d1d9;font:16px system-ui;' +
     'display:grid;place-items:center;height:100vh;text-align:center">' +
-    '<div>GOAT is out of reach.<br><small style="color:#8b949e">Check Wi-Fi or ' +
+    '<div>Aeon is out of reach.<br><small style="color:#8b949e">Check Wi-Fi or ' +
     'Tailscale, then pull down to retry.</small></div>',
     {headers: {"Content-Type": "text/html; charset=utf-8"}})));
 });
@@ -739,7 +739,7 @@ def _write_pref(v: str):
 
 
 def _read_plan():
-    """Last plan-usage reading GOAT saved (goat_app._pull_plan_usage)."""
+    """Last plan-usage reading Aeon saved (goat_app._pull_plan_usage)."""
     try:
         with open(os.path.join(ROOT, ".plan_usage.json"), encoding="utf-8") as f:
             d = json.load(f)
@@ -906,7 +906,7 @@ def _do_pointer_linux(a: str, d: dict):
 
 _LOGIN = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GOAT</title><style>
+<title>Aeon</title><style>
 html,body{margin:0;height:100%;background:#0e0e0f;color:#eceae4;
 font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{display:flex;align-items:center;justify-content:center}
@@ -919,14 +919,14 @@ button{background:#f0b429;border:none;color:#1a1405;border-radius:12px;
 padding:14px;font-size:17px}
 p{color:#ff7a6b;text-align:center;min-height:20px;margin:0}
 </style></head><body><form method="post" action="/login">
-<h1>GOAT</h1><input name="k" placeholder="login token" autocomplete="off"
+<h1>Aeon</h1><input name="k" placeholder="login token" autocomplete="off"
 autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
 <button>Log in</button><p>%MSG%</p></form></body></html>"""
 
 
 def _page_ver() -> str:
     """Changes whenever phone.html does. An open page that reconnects to a
-    newer GOAT reloads itself — before this, fixes to the page never reached
+    newer Aeon reloads itself — before this, fixes to the page never reached
     a phone that stayed open (the bubble app keeps its page alive)."""
     try:
         return str(int(os.path.getmtime(PAGE)))
@@ -1058,7 +1058,7 @@ class PhoneServer:
 
     async def _ts_loop(self):
         """Pick up (and keep renewing) the real Tailscale certificate. Runs in
-        the background so a slow first issue never delays GOAT's boot."""
+        the background so a slow first issue never delays Aeon's boot."""
         announced = None
         while True:
             try:
@@ -1394,7 +1394,7 @@ class PhoneServer:
         # now instead of holding a voice command for the full 20 s.
         if time.monotonic() - getattr(self, "_hands_seen", -1e9) > 40:
             return web.json_response(
-                {"ok": False, "error": "phone offline (GOAT app not connected)"})
+                {"ok": False, "error": "phone offline (Aeon app not connected)"})
         cmd["id"] = secrets.token_hex(6)
         fut = asyncio.get_running_loop().create_future()
         self.__dict__.setdefault("_hw", {})[cmd["id"]] = fut
@@ -1481,7 +1481,7 @@ class PhoneServer:
         return web.Response(text=svg, content_type="image/svg+xml")
 
     async def _upload(self, request):
-        """Photos/files from the phone go straight to GOAT as an order."""
+        """Photos/files from the phone go straight to Aeon as an order."""
         from aiohttp import web
         if not self._authed(request):
             return web.Response(status=403)
@@ -1573,7 +1573,7 @@ class PhoneServer:
                 continue
             try:
                 v = await asyncio.to_thread(self._vitals)
-            except Exception:  # noqa: BLE001 — the phone must never break GOAT
+            except Exception:  # noqa: BLE001 — the phone must never break Aeon
                 continue
             self.state["vitals"] = v
             self._post([json.dumps({"type": "vitals", "now": time.time(),
@@ -1627,7 +1627,7 @@ class PhoneServer:
             pass
         return out
 
-    # ---- phone -> GOAT ----
+    # ---- phone -> Aeon ----
     # ---- streaming ear for phone audio ------------------------------------
     # The phone used to send a clip only after 0.7 s of his silence, and the
     # batch ear then spent ~1.1 s on it. Now the page/bubble also stream the
@@ -2175,7 +2175,7 @@ class PhoneServer:
     def _phone_speaks(self) -> bool:
         """Replies are voiced on ONE device: the phone while its mic is live
         or when he last spoke/typed there (and it's still connected);
-        otherwise the laptop. Never both (his order 2026-10-17). The Control
+        otherwise the laptop. Never both. The Control
         tab can pin it to one device."""
         if not self.clients:
             # just restarted and the phone hasn't reconnected yet: keep the
@@ -2228,7 +2228,7 @@ class PhoneServer:
                    default=None)
         return [best[0]] if best else []
 
-    # ---- GOAT -> phone ----
+    # ---- Aeon -> phone ----
     def _post(self, items):
         for st in list(self.clients.values()):
             for item in items:
@@ -2252,7 +2252,7 @@ class PhoneServer:
                 self._chatlog.append([str(data)[:300], ""])
             try:
                 self._mirror(kind, str(data))
-            except Exception:  # noqa: BLE001 — the phone must never break GOAT
+            except Exception:  # noqa: BLE001 — the phone must never break Aeon
                 pass
             if not self.clients:
                 return
@@ -2266,7 +2266,7 @@ class PhoneServer:
                 elif kind == "status":
                     self._send(json.dumps({"type": "status",
                                            "text": str(data)[:140]}))
-            except Exception:  # noqa: BLE001 — the phone must never break GOAT
+            except Exception:  # noqa: BLE001 — the phone must never break Aeon
                 pass
 
         self.app.emit = emit
@@ -2324,7 +2324,7 @@ class PhoneServer:
             msg = {"type": "work", "ev": "fail" if kind == "work_fail"
                    else "done", "text": data[:200], "t": now}
             if t is not None and now - t.get("t", now) > 15:
-                self.notify("GOAT failed" if kind == "work_fail" else "GOAT is done",
+                self.notify("Aeon failed" if kind == "work_fail" else "Aeon is done",
                             (t.get("text") or data)[:140], "task")
         elif kind == "work_ctx":
             used, _, trim = data.partition("|")
@@ -2343,7 +2343,7 @@ class PhoneServer:
             msg = {"type": "claude", "state": data}
         elif kind == "limit":
             msg = {"type": "notice", "text": data[:300]}
-            self.notify("GOAT hit the usage limit", data[:140], "limit")
+            self.notify("Aeon hit the usage limit", data[:140], "limit")
         elif kind == "latency":
             st["latency"] = data
             msg = {"type": "latency", "ms": data}

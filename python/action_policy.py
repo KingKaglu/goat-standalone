@@ -1,4 +1,4 @@
-"""Which shell commands from GOAT's working brain need Giorgi's yes first.
+"""Which shell commands from Aeon's working brain need the user's yes first.
 
 This is a second enforcement layer in front of the SDK's bypass-permissions
 mode; the approval token is bound separately to the exact command.
@@ -8,13 +8,13 @@ access for the brain. Ask for confirmation ONLY for destructive actions:
 delete, format, force push, uninstall, sending messages/emails, payments."
 The earlier list also gated moves, copies, renames, file writes, redirects,
 process kills, nested shells, plain git push, deploys and every POST request,
-which stopped routine jobs for a yes (2026-10-26: "GOAT's Claude looked
+which stopped routine jobs for a yes (2026-10-26: "Aeon's Claude looked
 stuck" waiting on approvals). Those now run freely.
 
 Kept beyond his list, on purpose:
 - discarding uncommitted git work (reset --hard, clean -f, restore) — it is
   a delete of his work;
-- shutting down / restarting the PC — it kills GOAT and every open job;
+- shutting down / restarting the PC — it kills Aeon and every open job;
 - encoded or decode-and-run payloads — the gate can't see what they do, so
   it can't tell whether they delete anything.
 Payments happen on web pages; screen_policy.py gates those clicks.

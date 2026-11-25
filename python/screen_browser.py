@@ -1,15 +1,15 @@
-"""GOAT's grip on the browser — tabs as objects, not as pixels.
+"""Aeon's grip on the browser — tabs as objects, not as pixels.
 
 Clicking a tab strip by coordinate works right up until the strip scrolls, the
 favicons shift, or there are twenty tabs. The browser already exposes the real
 thing over the Chrome DevTools Protocol: a list of tabs with titles and URLs,
 and verbs to open, close, focus, navigate and run JavaScript in any of them.
-That is what this module speaks (Giorgi's order 2026-09-14, item 3).
+That is what this module speaks.
 
 Two layers, because his everyday browser is not debuggable:
 
 1. CDP (this file's main body). Chrome 136+ refuses --remote-debugging-port on
-   the DEFAULT profile — a deliberate cookie-theft mitigation — so GOAT drives
+   the DEFAULT profile — a deliberate cookie-theft mitigation — so Aeon drives
    its own profile directory instead. `launch` starts it, and everything after
    that is structured: tabs(), open_tab(), close_tab(), activate_tab(),
    navigate(), eval_js(), page_text(). Signed-in sessions in that profile
@@ -118,7 +118,7 @@ def _port() -> int:
     if not d["running"]:
         raise BrowserError(
             "no browser is listening for DevTools. Run the browser action "
-            "'launch' first (it starts Chrome/Brave/Edge on GOAT's own profile "
+            "'launch' first (it starts Chrome/Brave/Edge on Aeon's own profile "
             "at port %d); his everyday window cannot be attached to, because "
             "Chrome refuses remote debugging on the default profile." % GOAT_PORT)
     return d["port"]
@@ -359,13 +359,13 @@ def _exe(browser: str) -> str:
     found = shutil.which(browser)
     if found:
         return found
-    raise BrowserError(f"{browser} is not installed where GOAT expected it")
+    raise BrowserError(f"{browser} is not installed where Aeon expected it")
 
 
 def launch(browser: str = "chrome", port: int = GOAT_PORT,
            url: str = "about:blank", profile: str | None = None,
            wait: float = 12.0) -> dict:
-    """Start a debuggable browser on GOAT's own profile and wait for the port.
+    """Start a debuggable browser on Aeon's own profile and wait for the port.
 
     Already running? Reuse it — relaunching would orphan the first instance's
     tabs and leave two browsers fighting over the profile lock.
@@ -470,7 +470,7 @@ def _cli(argv: list[str]) -> int:
         except Exception:  # noqa: BLE001 - piped output is fine as is
             pass
     p = argparse.ArgumentParser(prog="screen_browser",
-                                description="GOAT browser control over CDP")
+                                description="Aeon browser control over CDP")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     sub.add_parser("tabs")

@@ -1,4 +1,4 @@
-"""GOAT's reflex lane — the commands that must feel INSTANT.
+"""Aeon's reflex lane — the commands that must feel INSTANT.
 
 His complaint, 2026-09-15: "it takes long to do my commands, for example to
 open a file on my PC or open Google — I want it to feel instant."
@@ -82,14 +82,12 @@ SITES = {
     "stackoverflow": "https://stackoverflow.com",
     "vercel": "https://vercel.com/dashboard",
     "supabase": "https://supabase.com/dashboard",
-    "fasmetri": "https://fasmetri.vercel.app",
     # Georgian spellings of the same handful.
     "გუგლი": "https://www.google.com", "გუგლ": "https://www.google.com",
     "იუთუბი": "https://www.youtube.com", "იუტუბი": "https://www.youtube.com",
     "ფეისბუქი": "https://www.facebook.com", "ფეისბუქ": "https://www.facebook.com",
     "ინსტაგრამი": "https://www.instagram.com",
     "ფოსტა": "https://mail.google.com", "ჯიმეილი": "https://mail.google.com",
-    "ფასმეტრი": "https://fasmetri.vercel.app",
 }
 
 # ---- verbs ---------------------------------------------------------------
@@ -204,7 +202,7 @@ def _set_effort(level: str) -> str:
 
 
 class Reflex:
-    """One matched command: what to run, and what GOAT says while it runs."""
+    """One matched command: what to run, and what Aeon says while it runs."""
 
     __slots__ = ("kind", "detail", "run", "speak")
 
@@ -218,7 +216,7 @@ class Reflex:
         return f"<Reflex {self.kind}: {self.detail}>"
 
 
-# ---- answers GOAT can give without anyone's help --------------------------
+# ---- answers Aeon can give without anyone's help --------------------------
 def _clock(lang: str) -> str:
     now = datetime.datetime.now()
     if lang == "ka":
@@ -277,7 +275,7 @@ def _window(action: str, target: str = "") -> str:
     if target:
         # A NAMED window that isn't there is a failure, never "use the front
         # one": "დახურე სტიმი" found no window titled სტიმი, closed whatever
-        # was in front (his terminal, or GOAT itself), then said it closed
+        # was in front (his terminal, or Aeon itself), then said it closed
         # Steam. Seen 2026-09-18.
         try:
             import screen_hands
@@ -287,7 +285,7 @@ def _window(action: str, target: str = "") -> str:
             return f"ERROR: no window matching {target!r} ({e})"
     if not hwnd:
         # "close this" means what he is looking at — the topmost window that
-        # is NOT GOAT. The old GetForegroundWindow() was GOAT itself whenever
+        # is NOT GOAT. The old GetForegroundWindow() was Aeon itself whenever
         # he had just been talking to it, and WM_CLOSE would have quit GOAT.
         try:
             import fast_hands
@@ -613,7 +611,7 @@ def resolve_target(raw: str, lang: str = "en") -> Reflex | None:
 
     # 4. The disk: his files, folders, and every installed app's shortcut.
     #    lookup_live re-scans Desktop/Downloads on a miss, so something he
-    #    saved or downloaded since GOAT booted still opens.
+    #    saved or downloaded since Aeon booted still opens.
     hit = reflex_index.lookup_live(name, prefer=where, want_dir=want_dir)
     if hit:
         display, path, is_dir, source = hit
@@ -760,7 +758,7 @@ _BATT_RE = re.compile(
 # the tab, click this, click that". Those went to the brain — think, press
 # ctrl+w, screenshot, press, screenshot — five model round trips around 42ms
 # of keystrokes. Here they are one Win32 call aimed at the window he means
-# (fast_hands.target_window: the topmost real window that is not GOAT).
+# (fast_hands.target_window: the topmost real window that is not Aeon).
 
 _NUM = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5,
         "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "couple": 2,
@@ -1060,7 +1058,7 @@ def match(text: str, lang: str = "en") -> Reflex | None:
     # went to the brain — the anchored patterns below sank on one "please".
     # Phone orders go to the phone's own command channel, never to taps.
     import device_reflex
-    # "shut down GOAT": normalize drops the name as a vocative, so ask first
+    # "shut down Aeon": normalize drops the name as a vocative, so ask first
     q = re.sub(r"^(?:(?:ok(?:ay)?|please|hey|now)\W+)+|\W+please\W*$", "", t,
                flags=re.IGNORECASE)
     if device_reflex._W_QUIT_RE.match(q) and re.search(r"goat|გოატ", q, re.IGNORECASE):

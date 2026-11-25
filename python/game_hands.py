@@ -10,12 +10,12 @@ absolute jump of the cursor does nothing to an FPS camera). So:
   * the mouse can move relatively (camera/aim) as well as absolutely;
   * a tiny sequence language lets one call do "w:800 space a+d:300 lclick".
 
-Rule 1 — HE OUTRANKS GOAT. While GOAT plays, a low-level hook watches for
+Rule 1 — HE OUTRANKS GOAT. While Aeon plays, a low-level hook watches for
 input that did NOT come from SendInput (the injected flag). The moment he
-touches the keyboard or moves the mouse, everything GOAT holds is released
+touches the keyboard or moves the mouse, everything Aeon holds is released
 and the play stops.
 
-Rule 2 — NO ONLINE CHEATING. GOAT won't drive a game protected by
+Rule 2 — NO ONLINE CHEATING. Aeon won't drive a game protected by
 anti-cheat (BattlEye, Easy Anti-Cheat, Vanguard, FACEIT, ...): automated
 input there is cheating on real players and gets HIS account banned.
 Single-player, offline and browser games are fair game.
@@ -134,7 +134,7 @@ def mouse_rel(dx: int, dy: int, ms: int = 60):
 
 
 def release_all() -> list:
-    """Let go of everything GOAT is holding. Always safe to call."""
+    """Let go of everything Aeon is holding. Always safe to call."""
     with _hold_lock:
         keys, buttons = list(_held_keys), list(_held_buttons)
     for k in keys:
@@ -277,7 +277,7 @@ if _WIN:
 
 class HumanWatch:
     """Fires `on_human` once when he types or moves the mouse himself.
-    Injected events (GOAT's own SendInput) carry a flag and are ignored."""
+    Injected events (Aeon's own SendInput) carry a flag and are ignored."""
 
     MOVE_PX = 30          # a nudge of the desk isn't an intention
 
@@ -289,7 +289,7 @@ class HumanWatch:
         self._ready = threading.Event()
         self._start_pt = None
         self._ok = False
-        self.injected = 0     # GOAT's own events the hook saw (and ignored)
+        self.injected = 0     # Aeon's own events the hook saw (and ignored)
 
     def start(self) -> bool:
         threading.Thread(target=self._loop, daemon=True,
@@ -458,7 +458,7 @@ ONLINE_GAMES = (
 
 
 def anticheat_block(win: dict | None) -> str | None:
-    """Why GOAT must not drive this window, or None if it may."""
+    """Why Aeon must not drive this window, or None if it may."""
     import psutil
     if not win:
         return None

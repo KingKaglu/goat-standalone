@@ -1,19 +1,19 @@
-"""GOAT's voice on Gemini Live: one open session that hears his words and
+"""Aeon's voice on Gemini Live: one open session that hears his words and
 answers in its own voice, ~0.5 s after the text reaches it.
 
 Why (2026-10-25, his order: "the talking should feel more human to human —
 when I am done giving the task I have the answer immediately"). The REST
-voice measured 5-9 s from his last word to GOAT's first one that morning:
+voice measured 5-9 s from his last word to Aeon's first one that morning:
 endpoint 0.5 s + ear 1.0-1.5 s + Gemini's first token 1.5-6 s + edge-tts's
 first clause. Gemini Live on his key, same day: first audio 0.47-0.64 s after
 a text turn, tool calls in 0.47 s, a new turn interrupting the one still
-playing — and his Georgian recording heard as "გამარჯობა, გიორგი. ეს ჩემი
+playing — and his Georgian recording heard as "გამარჯობა, მეგობარო. ეს ჩემი
 ახალი ხმაა." and answered in Georgian. It is also free, where the REST
 voice's free tier is 20 requests a day per model and ran out by 11:10.
 
-GOAT's own ears, gates and hands stay exactly as they were: the turn's TEXT
+Aeon's own ears, gates and hands stay exactly as they were: the turn's TEXT
 (the same message talk_brain would get — clock, desktop, Claude's job, his
-words) goes into the session, and the session's audio goes into GOAT's own
+words) goes into the session, and the session's audio goes into Aeon's own
 player, so the word-by-word reveal, the phone, barge-in and the latency
 ledger all keep working. Function calls are the same TOOLS. When Live can't
 answer, the app falls back to the REST voice (and that to Claude), as before.
@@ -59,8 +59,8 @@ TOOL_TAIL_S = 2.0
 TOOL_RUN_S = 30.0          # one of the voice's own hands may take this long
 DOWN_S = 120.0             # after a failure, the REST voice answers this long
 SEED_TURNS = 12            # history messages replayed into a fresh session
-OUT_RATE = 24000           # Live speaks 24 kHz PCM16; GOAT plays 16 kHz
-# Live thinks before it speaks unless told not to: with GOAT's full prompt
+OUT_RATE = 24000           # Live speaks 24 kHz PCM16; Aeon plays 16 kHz
+# Live thinks before it speaks unless told not to: with Aeon's full prompt
 # (persona + 14k of memory) its first sound came 2.0-3.1 s after the text;
 # with thinkingBudget 0, 0.37-0.47 s — and it still routed every test order
 # right (notepad -> do_now, builds/folders -> Claude, email -> email, chat
@@ -143,7 +143,7 @@ class LiveTalk:
         # async (name, args) -> str | None. A string is the real result of
         # one of the voice's own hands (voice_hands: files, phone, terminal
         # Claude) and goes back to Google, which then SAYS it. None = an
-        # action GOAT runs on its own ("started").
+        # action Aeon runs on its own ("started").
         self.tool_runner = None
         self.dropped = 0              # late pieces that belonged to no turn
         self._lock = asyncio.Lock()
@@ -181,7 +181,7 @@ class LiveTalk:
             # measured 2026-10-25. The voice's web_search hand does it.)
             "tools": talk_brain.TOOLS,
             "outputAudioTranscription": {},
-            # text in, so no voice detection on Google's side: GOAT's own
+            # text in, so no voice detection on Google's side: Aeon's own
             # (echo-proof) ears decide when he spoke
             "realtimeInputConfig": {"automaticActivityDetection": {"disabled": True}},
             "contextWindowCompression": {"slidingWindow": {}},
@@ -359,7 +359,7 @@ class LiveTalk:
                 except Exception as e:  # noqa: BLE001
                     result = f"ERROR: {type(e).__name__}: {e}"
             if result is None:
-                # an action GOAT runs itself and reports on in its own lines
+                # an action Aeon runs itself and reports on in its own lines
                 resp = {"result": "started", "scheduling": "SILENT"}
             else:
                 # 2026-10-25 night it opened its follow-up by saying its

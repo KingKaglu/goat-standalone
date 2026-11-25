@@ -3,12 +3,12 @@
 Model: nvidia/stt_ka_fastconformer_hybrid_large_pc (CC-BY-4.0, 115 M
 parameters, Georgian only, writes punctuation), its CTC head exported to ONNX
 (OpenVoiceOS/stt_ka_fastconformer_hybrid_large_pc_onnx). Runs on the CPU with
-the onnxruntime GOAT already ships for Silero VAD: no new package, no network,
+the onnxruntime Aeon already ships for Silero VAD: no new package, no network,
 no key. The audio front end below is NeMo's mel spectrogram written in numpy.
 
 Files (not in git; see GOAT_STT_KA_DIR):
-    <GOAT>/stt/fastconformer-ka/model.onnx   (or model.int8.onnx)
-    <GOAT>/stt/fastconformer-ka/vocab.txt
+    <Aeon>/stt/fastconformer-ka/model.onnx   (or model.int8.onnx)
+    <Aeon>/stt/fastconformer-ka/vocab.txt
 
     transcribe(audio, 16000) -> text, "" for silence, None when it can't run
                                 or is not sure it heard speech (see MIN_CONF)

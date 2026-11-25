@@ -2,7 +2,7 @@
 
 His goal, 2026-09-15: "use streaming architectures ... target sub-500ms
 latency". The batch ear could never get there, and the measurement says why.
-GOAT used to wait for the whole utterance, then upload the whole WAV, then
+Aeon used to wait for the whole utterance, then upload the whole WAV, then
 wait for the whole answer. Measured that day on his own captured audio:
 
     batch ElevenLabs scribe      1089-2594 ms   after he stopped speaking
@@ -31,10 +31,10 @@ TWO THINGS LEARNED THE HARD WAY, both encoded below:
    module opens one pinned ear per language and lets the alphabet decide
    which transcript is usable.
 
-2. **GOAT's own VAD owns the turn, not the server's.** With
+2. **Aeon's own VAD owns the turn, not the server's.** With
    `commit_strategy=vad` the server split one sentence into several committed
    fragments on its own schedule. `manual` puts the boundary exactly where
-   GOAT already decided the utterance ended, which is the same boundary the
+   Aeon already decided the utterance ended, which is the same boundary the
    rest of the app reasons about.
 
 Failure is always survivable: anything that goes wrong here returns None and
@@ -96,7 +96,7 @@ LANG3 = {"ka": "kat", "en": "eng"}
 
 _down_until = [0.0]      # back off after a failure instead of retrying hot
 _down_reason = ""
-# Out of credits survives a restart (2026-10-25: GOAT restarts many times a
+# Out of credits survives a restart (2026-10-25: Aeon restarts many times a
 # day, and the first phone turn after each one waited on a doomed ElevenLabs
 # connection — "insufficient_funds" — before the batch ear: 8.5 s to his
 # answer). Wall-clock epoch on disk, monotonic in memory.
@@ -210,7 +210,7 @@ def _mark_down(why: str = ""):
 class Session:
     """One utterance, streamed as it is spoken.
 
-    Lives on GOAT's asyncio loop; `feed()` is called from the audio callback
+    Lives on Aeon's asyncio loop; `feed()` is called from the audio callback
     thread and must never block it — it only hands the block across.
     """
 
@@ -229,7 +229,7 @@ class Session:
         self._closed = False
         self.t_first_partial = 0.0
         self.t_commit_sent = 0.0
-        # Speculative commit bookkeeping. GOAT's VAD waits out a silence
+        # Speculative commit bookkeeping. Aeon's VAD waits out a silence
         # hangover before it will declare the turn over, and until now the
         # ear sat idle through all of it and only then began finalising —
         # two waits in a row for one pause. A soft commit starts the
@@ -321,7 +321,7 @@ class Session:
             "sample_rate": self.rate}))
 
     async def _pump(self, ws):
-        """Audio blocks out as they arrive; commits where GOAT's VAD says."""
+        """Audio blocks out as they arrive; commits where Aeon's VAD says."""
         while True:
             item = await self.q.get()
             if item is None:
@@ -334,7 +334,7 @@ class Session:
                 "message_type": "input_audio_chunk",
                 "audio_base_64": base64.b64encode(pcm.tobytes()).decode(),
                 "sample_rate": self.rate}))
-        # Final commit at the boundary GOAT's VAD actually chose, rather than
+        # Final commit at the boundary Aeon's VAD actually chose, rather than
         # one the server invents. If a soft commit already carried the whole
         # sentence this one just closes an empty segment, which costs nothing.
         self._final = True
@@ -424,7 +424,7 @@ def start(lang: str, loop, sample_rate: int = 16000) -> Session | None:
 class Pair:
     """Two pinned ears for bilingual "auto", answered by the alphabet.
 
-    This is the same rule GOAT already uses to decide the language of a turn
+    This is the same rule Aeon already uses to decide the language of a turn
     (an alphabet is a fact; a confidence score is an opinion), just applied
     one stage earlier. The Georgian ear returns Mkhedruli or nothing; if it
     returns Georgian letters, he spoke Georgian.
@@ -510,7 +510,7 @@ def start_threadsafe(lang: str, loop, sample_rate: int = 16000):
 
 # MTAVRULI (U+1C90-U+1CBF) is Georgian's all-caps form. The realtime model
 # capitalises the first letter of a sentence with it, which is not how the
-# language is written in running text — and GOAT's own persona forbids it in
+# language is written in running text — and Aeon's own persona forbids it in
 # replies. Fold it back to Mkhedruli so the transcript reads like Georgian.
 _MTAVRULI_SHIFT = 0x1C90 - 0x10D0
 

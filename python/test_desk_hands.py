@@ -73,14 +73,14 @@ with open(tx, "w", encoding="utf-8") as f:
 dh.TRANSCRIPT = tx
 lines = dh.chat_lines(datetime.date(2026, 10, 28), datetime.date(2026, 10, 28), tx)
 text = "\n".join(lines)
-check("the chat log keeps his words and mine", "Giorgi: set an alarm" in text
-      and "GOAT: Sir, done." in text, text[:200])
+check("the chat log keeps his words and mine", "The user: set an alarm" in text
+      and "Aeon: Sir, done." in text, text[:200])
 check("the 20-minute limit spam folds into one line",
       text.count("[event: Claude's job failed]") == 1 and "the same 38 more" in text, text)
 check("days outside the range stay out", "old" not in text)
 r = vh.execute("save_chat_log", {"from": "2026-10-28", "to": "2026-10-28", "open": False})
 check("save_chat_log writes a file", r.split(": ", 1)[-1].startswith("wrote")
-      and os.path.exists(os.path.join(tmp, "GOAT chat 2026-10-28.txt")), r)
+      and os.path.exists(os.path.join(tmp, "Aeon chat 2026-10-28.txt")), r)
 
 # ---- hours ------------------------------------------------------------------------
 check("hours: '10' '8:30' '7.5' '8h 15m' 'seven and a half'-ish",
@@ -112,10 +112,10 @@ for said in ("Could you please open my email?", "open my inbox", "open email"):
     rx = reflex.match(said)
     check(f"{said!r} opens Gmail", rx is not None and "mail.google.com" in rx.detail,
           repr(rx))
-for said in ("Okay, please shut down yourself.", "shut down GOAT", "turn yourself off"):
+for said in ("Okay, please shut down yourself.", "shut down Aeon", "turn yourself off"):
     rx = reflex.match(said)
-    check(f"{said!r} quits GOAT", rx is not None and rx.kind == "quit", repr(rx))
-check("'shut down the computer' is not GOAT quitting",
+    check(f"{said!r} quits Aeon", rx is not None and rx.kind == "quit", repr(rx))
+check("'shut down the computer' is not Aeon quitting",
       getattr(reflex.match("shut down the computer"), "kind", "") != "quit")
 
 # ---- name-only mode ---------------------------------------------------------------
@@ -130,7 +130,7 @@ check("'you can talk freely again' turns it off",
 app = g.GoatApp.__new__(g.GoatApp)
 app.name_only, app._exchanges, app._last_exchange = True, [("hi", "Sir, hello.")], time.monotonic()
 check("name-only: no name -> ignored", app._name_gate("What do we do now, sorry?"))
-check("name-only: my name -> heard", not app._name_gate("GOAT, what do we do now?"))
+check("name-only: my name -> heard", not app._name_gate("Aeon, what do we do now?"))
 app._exchanges = [("x", "Sir, shall I send it?")]
 check("name-only: his answer to my question -> heard", not app._name_gate("yes"))
 app._last_exchange -= 60
@@ -161,7 +161,7 @@ app.turn_lang = "en"
 ans = app._meter_answer("So I can see cloud usage is up, right?")
 check("a usage question is answered from the meter, not sent to Claude",
       "12%" in ans and "21:00" in ans and "3%" in ans, ans)
-for job in ("Take a look at how GOAT spends my usage",
+for job in ("Take a look at how Aeon spends my usage",
             "why did the usage go up 12% on start",
             "fix the usage limit loop in Claude"):
     check(f"a usage JOB still goes to Claude: {job[:30]!r}", app._meter_answer(job) == "")

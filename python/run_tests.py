@@ -1,10 +1,10 @@
-"""One command for GOAT's offline test suites.
+"""One command for Aeon's offline test suites.
 
     py -3.13 run_tests.py            # the default set: no audio, no network,
                                      # no API cost, no windows, no input
     py -3.13 run_tests.py --qt       # + the Qt window tests (open windows)
     py -3.13 run_tests.py --slow     # + test_dsp (~4 min)
-    py -3.13 run_tests.py --live     # + test_screen (moves GOAT's live window)
+    py -3.13 run_tests.py --live     # + test_screen (moves Aeon's live window)
     py -3.13 run_tests.py name ...   # only these (e.g. phone_server reflex)
 
 Each suite runs as its own process (they are scripts, not pytest), with a
@@ -72,7 +72,7 @@ DEFAULT = [
 QT = ["test_bubble", "test_island", "test_presence", "test_palette", "test_scroll",
       "test_statusword", "test_message_pop", "test_home_desk"]
 SLOW = ["test_dsp"]            # ~230 s of filter maths
-# Moves GOAT's own live window (stand_aside / hide_self), so opt-in.
+# Moves Aeon's own live window (stand_aside / hide_self), so opt-in.
 LIVE = ["test_screen"]
 TIMEOUT_S = 240
 

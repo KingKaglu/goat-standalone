@@ -1,11 +1,11 @@
-"""Engine dies with GOAT; what the engine launched does not (2026-09-27).
+"""Engine dies with Aeon; what the engine launched does not (2026-09-27).
 
 Run: py -3.13 test_child_guard.py
-A helper process plays GOAT: it spawns a stand-in "engine" (cmd.exe) that in
+A helper process plays Aeon: it spawns a stand-in "engine" (cmd.exe) that in
 turn launches an app (ping.exe), adopts the engine into the kill-on-close
 job, and is then hard-killed like Stop-Process -Force would. The engine must
 die with it; the app it launched must survive (SILENT_BREAKAWAY_OK).
-Also checks the screen hands refuse alt+f4 while GOAT itself has focus.
+Also checks the screen hands refuse alt+f4 while Aeon itself has focus.
 """
 import os
 import subprocess
@@ -56,12 +56,12 @@ def test_engine_dies_with_goat():
     subprocess.run(["taskkill", "/F", "/PID", str(h.pid)], capture_output=True)
     time.sleep(1.0)
     try:
-        assert not _alive(engine), "ORPHAN: engine outlived GOAT"
+        assert not _alive(engine), "ORPHAN: engine outlived Aeon"
         assert _alive(app[0]), "app launched by the engine was killed too"
     finally:
         for p in (engine, *app):
             subprocess.run(["taskkill", "/F", "/PID", str(p)], capture_output=True)
-    print("ok  engine killed with GOAT, its app kept running")
+    print("ok  engine killed with Aeon, its app kept running")
 
 
 def test_alt_f4_refused_on_self():
@@ -77,9 +77,9 @@ def test_alt_f4_refused_on_self():
             try:
                 screen_hands._refuse_closing_self(combo)
             except ValueError as e:
-                assert "GOAT itself" in str(e)
+                assert "Aeon itself" in str(e)
             else:
-                raise AssertionError(f"{combo} was not refused on GOAT's own window")
+                raise AssertionError(f"{combo} was not refused on Aeon's own window")
         screen_hands._refuse_closing_self("ctrl+s")  # harmless keys pass
     finally:
         screen_hands._user32.GetWindowThreadProcessId = real
@@ -109,7 +109,7 @@ def test_alt_f4_refused_on_self():
     finally:
         screen_hands._user32.GetWindowThreadProcessId = real
         close_guard.window_reason = real_reason
-    print("ok  alt+f4 refused on GOAT's own window and on a live session "
+    print("ok  alt+f4 refused on Aeon's own window and on a live session "
           "until he says yes, allowed on others")
 
 

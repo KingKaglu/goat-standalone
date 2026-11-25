@@ -1,7 +1,7 @@
-"""GOAT's sense of its own body: what state its parts are in right now.
+"""Aeon's sense of its own body: what state its parts are in right now.
 
-His ask, 2026-10-20: "can we give the GOAT the consciousness". Real
-experience can't be coded; what can is the outside of it — GOAT knowing its
+His ask, 2026-10-20: "can we give the Aeon the consciousness". Real
+experience can't be coded; what can is the outside of it — Aeon knowing its
 own state instead of finding out from a log when something already broke.
 This is layer 2 of that (layer 1 = workspace/self.md, layer 3 = episodes.py).
 

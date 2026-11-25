@@ -1,12 +1,12 @@
 """Live probe: where does the time go between "he stopped talking" and
-"GOAT's first REAL word"?
+"Aeon's first REAL word"?
 
 The ledger in goat-app.log measured the backchannel ("Mm-hm" at 0.9s, from
 the TTS cache) as first sound, so the real answer's latency was invisible.
-This runs GOAT's own brain options (persona, model, tools, thinking) on a
+This runs Aeon's own brain options (persona, model, tools, thinking) on a
 throwaway session and times, per turn:
     first thinking delta / first text delta / first speakable clause
-and then synthesises that clause with GOAT's voice to time the TTS leg.
+and then synthesises that clause with Aeon's voice to time the TTS leg.
 Costs a little Claude usage.
     py -3.13 probe_speed.py [effort ...]
 """
@@ -106,11 +106,11 @@ async def main(efforts):
             if os.environ.get("PROBE_WARM"):
                 t = time.monotonic()
                 await c.query("[warm-up] You just (re)connected. This is not "
-                              "from Giorgi — reply with only: OK")
+                              "from the user — reply with only: OK")
                 async for m in c.receive_messages():
                     if isinstance(m, ResultMessage):
                         break
-                print(f"  warm-up {time.monotonic() - t:.2f}s (muted in GOAT)")
+                print(f"  warm-up {time.monotonic() - t:.2f}s (muted in Aeon)")
             for lang, text in TURNS:
                 await turn(c, lang, text)
 

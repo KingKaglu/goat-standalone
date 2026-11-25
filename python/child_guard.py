@@ -1,24 +1,24 @@
-"""Tie GOAT's engine processes to GOAT's own life (2026-09-27).
+"""Tie Aeon's engine processes to Aeon's own life (2026-09-27).
 
-The crash this exists for: GOAT restarted itself, restart-goat.ps1 killed
+The crash this exists for: Aeon restarted itself, restart-goat.ps1 killed
 python.exe, but the engine it had spawned (the SDK's bundled claude.exe)
 survived as an orphan. That orphan still held the handle to goat-app.log it
 inherited through the launcher's `>> goat-app.log` redirect, so the launcher's
 log rotation hit "Permission denied", the VBScript died before it ever started
-GOAT, the watchdog read that as a boot crash and rolled back innocent code, and
-the relaunch died on the same lock. GOAT stayed down.
+Aeon, the watchdog read that as a boot crash and rolled back innocent code, and
+the relaunch died on the same lock. Aeon stayed down.
 
-The fix at the root: every claude.exe GOAT spawns is put into a Windows Job
+The fix at the root: every claude.exe Aeon spawns is put into a Windows Job
 Object created with KILL_ON_JOB_CLOSE. Only this process holds the job handle,
 so the moment python.exe dies for ANY reason (clean exit, Stop-Process, an
 access violation inside Qt) the OS closes the handle and kills the engine with
-it. Nothing of GOAT's can outlive GOAT.
+it. Nothing of Aeon's can outlive GOAT.
 
 SILENT_BREAKAWAY_OK keeps the job to exactly the processes we adopt: whatever
-the engine launches for Giorgi (Chrome, Spotify, a build) is NOT in the job and
-keeps running when GOAT restarts.
+the engine launches for the user (Chrome, Spotify, a build) is NOT in the job and
+keeps running when Aeon restarts.
 
-The SDK spawns the engine itself and GOAT reconnects it in several places, so
+The SDK spawns the engine itself and Aeon reconnects it in several places, so
 instead of hooking each spawn a daemon thread adopts new direct children every
 couple of seconds. A Toolhelp snapshot costs well under a millisecond.
 Windows-only; every failure is swallowed — this must never be able to stop GOAT.
@@ -30,8 +30,8 @@ import threading
 import time
 from ctypes import wintypes
 
-# The engine, and (2026-10-01, RAM) GOAT's helper servers: a whisper-server
-# spawned the night before was still holding 325 MB long after its GOAT died.
+# The engine, and (2026-10-01, RAM) Aeon's helper servers: a whisper-server
+# spawned the night before was still holding 325 MB long after its Aeon died.
 ENGINE_NAMES = {"claude.exe", "whisper-server.exe", "piper.exe"}
 # Every scan walks the whole process table through ctypes — ~1% of a core
 # at a 2s poll, all day, for an engine that only appears on (re)connect.
@@ -163,7 +163,7 @@ def adopt_once(k=None) -> list[int]:
     it, assigning claude.exe failed with ERROR_ACCESS_DENIED — the engine
     sits in a job of its own, and Windows only nests jobs in a strict tree.
     A job per process can never conflict with another adoption. All the
-    handles live in GOAT, so when GOAT dies every one of them closes."""
+    handles live in Aeon, so when Aeon dies every one of them closes."""
     k = k or _k32()
     newly = []
     for pid in engine_children(k):
@@ -202,9 +202,9 @@ def _loop():
     while True:
         try:
             for pid in adopt_once(k):
-                print(f"[guard] pid {pid} (engine/helper) bound to GOAT's life",
+                print(f"[guard] pid {pid} (engine/helper) bound to Aeon's life",
                       flush=True)
-        except Exception:  # noqa: BLE001 — a guard must never take GOAT down
+        except Exception:  # noqa: BLE001 — a guard must never take Aeon down
             pass
         fast = time.monotonic() < _fast_until
         _wake.wait(FAST_POLL_S if fast else POLL_S)
@@ -225,7 +225,7 @@ def _reap_linux() -> None:
                     c.terminate()
             except psutil.Error:
                 pass
-    except Exception:  # noqa: BLE001 — a guard must never take GOAT down
+    except Exception:  # noqa: BLE001 — a guard must never take Aeon down
         pass
 
 

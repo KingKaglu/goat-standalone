@@ -1,6 +1,6 @@
-"""GOAT's face: a native, frameless, fullscreen Qt window. No browser.
+"""Aeon's face: a native, frameless, fullscreen Qt window. No browser.
 
-Run:  cd C:/Users/giorg/projects/goat-standalone-master/python && python ui_qt.py
+Run:  cd <AEON_HOME>/python && python ui_qt.py
 
 Design (v7 — "Goat, your personal assistant", 2026-09-30, from his concept):
 - Three columns on a midnight room: a left rail (goat mark, pages, a live
@@ -8,7 +8,7 @@ Design (v7 — "Goat, your personal assistant", 2026-09-30, from his concept):
   actions, recent exchanges, the composer), and a right rail (search, the
   brain in use, tools / live activity, system switches, today).
 - Built from what the older faces taught, not from the mockup's fiction:
-  every card is a real GOAT capability (sight, hands, reflexes, web, skills,
+  every card is a real Aeon capability (sight, hands, reflexes, web, skills,
   memory.md) — no invented models or features. The spoken reply still
   reveals word-for-word with the voice; the work log (steps, thinking,
   context meter) lives in the right rail's Activity card; collapse still
@@ -25,12 +25,12 @@ language of a beautiful instrument sitting in a dark room:
 - Warm near-black. One accent (amber). Paper-white type. No boxes, no
   borders, no panels, no glow-for-glow's-sake.
 - ONE living element: a thin horizontal string of light stretched across
-  the screen. It is GOAT's presence. Flat and breathing when idle; ripples
-  with Giorgi's voice while listening; rolls in slow smooth waves while
-  GOAT speaks (driven by the real speaker envelope); shivers finely while
+  the screen. It is Aeon's presence. Flat and breathing when idle; ripples
+  with the user's voice while listening; rolls in slow smooth waves while
+  Aeon speaks (driven by the real speaker envelope); shivers finely while
   thinking.
 - Below the string, the conversation is pure typography: his words small
-  and quiet in amber-gray, GOAT's answer in large light editorial type.
+  and quiet in amber-gray, Aeon's answer in large light editorial type.
   Older exchanges dim and stack upward like a page you can scroll.
 - Tool use is a single quiet gray line ("· read — STATE.md"), not chips.
 - Voice-first, typing first-class: a bare underline field sits quietly at
@@ -67,8 +67,8 @@ import time
 
 # Before numpy loads (2026-10-01, RAM): OpenBLAS reserves a work buffer per
 # CPU thread at import — ~360 MB committed in this process for matrix math
-# GOAT never does (audio blocks are tiny; the VAD runs in onnxruntime).
-# One thread: same speed for GOAT's work, measured.
+# Aeon never does (audio blocks are tiny; the VAD runs in onnxruntime).
+# One thread: same speed for Aeon's work, measured.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import numpy as np  # noqa: E402
@@ -140,17 +140,17 @@ UI_CONFIG = os.path.join(GOAT_ROOT, "ui-config.json")
 # Same instrument, different rooms. Each theme keeps the design law:
 # one accent, quiet type, no boxes. Values are the full palette a theme
 # needs — nothing is derived at runtime so each can be hand-tuned.
-# Brightened 2026-07-11 (Giorgi: "UI colours look little dark") — dark
+# Brightened 2026-07-11 (the user: "UI colours look little dark") — dark
 # themes lifted a full step: backgrounds up from near-black, dim/faint
 # raised so secondary text is READABLE, not archaeological.
 THEMES = {
-    # v10 (his order 2026-11-16: "this UI/UX for GOAT, rename it Aeon"): the
+    # v10: the
     # Aeon mockup. Near-black instrument, one lime accent, a particle sphere
     # for the presence, glass panes over a faded grid. "sphere" swaps the
     # ring-on-a-string for the 3D point sphere (Presence), "grid" paints the
     # faded grid (Backdrop), "aurora_k" turns the aurora down to a whisper.
     # "work" (Claude's light) is the mockup's ice blue.
-    # v11 (his order 2026-11-22: "more AI than a normal desktop app"): the
+    # v11: the
     # presence mockup. Same instrument, but the sphere's light follows the
     # state (lime voice, ice-blue listening/work, violet thinking), tools
     # orbit it as satellites, a dot field replaces the grid, and an
@@ -180,7 +180,7 @@ THEMES = {
         "aurora": ("#c8ff4d", "#7fd4ff", "#c8ff4d", "#7fd4ff"),
         "aurora_k": 0.16,
     },
-    # v9 (his order 2026-11-12: "a glassy UI"): frosted panes over slow
+    # v9: frosted panes over slow
     # coloured light. "glass" turns the surfaces into light panes (build_style)
     # and the room into an aurora (Backdrop), so the panes have something to
     # catch. Every other theme stays exactly as it was.
@@ -207,7 +207,7 @@ THEMES = {
         "glow": "#6a4d63", "ok": "#4fd18b", "danger": "#ff6b5e",
         "work": "#f2b36b",
     },
-    # The HUD (his order 2026-09-26: "the whole interface, like JARVIS").
+    # The HUD.
     # "hud" switches on the painted layer — arc reactor, grid, corner
     # brackets — so every other theme stays exactly the instrument it was.
     "jarvis": {         # deep-space navy, arc-reactor cyan
@@ -285,12 +285,12 @@ for _n in THEMES:
     THEMES[_n] = _complete_theme(THEMES[_n])
 
 
-# Reply type sizes (px) for the line GOAT is saying now. v8 (2026-10-24):
+# Reply type sizes (px) for the line Aeon is saying now. v8 (2026-10-24):
 # the current reply is the hero again (27), older replies drop to 0.78x in
 # Light, so the newest line reads first.
 TEXT_SIZES = {"small": 24, "normal": 27, "large": 31}
 REPLY_OLD_K = 0.78
-# Manual brain roster (his order 2026-07-17): three independent roles he sets
+# Manual brain roster: three independent roles he sets
 # by hand from the drawer — no auto-routing, no escalation. Values are the
 # display names the engine (goat_app) understands directly.
 #   working brain  — the one brain (2026-09-23: the talking brain is gone);
@@ -300,27 +300,27 @@ REPLY_OLD_K = 0.78
 # Fable 5. Opus 5 leads because Fable bills from a credit bucket his account
 # doesn't have (measured) — picking Fable still works, the engine just falls
 # back to Opus 5 instead of dead-ending the work lane.
-# 2026-09-25: Opus 5.5 replaces Opus 5 as the default (his order).
+# 2026-09-25: Opus 5.5 replaces Opus 5 as the default.
 WORK_OPTS = ["opus 5.5", "fable 5.1"]
 # Old names, so a saved config from before the refresh lands on the model
 # that replaced its pick instead of being silently reset.
 WORK_OPTS_RENAMED = {"fable 5": "fable 5.1", "opus 5": "opus 5.5",
                      "opus 4.8": "opus 5.5", "opus 4.6": "opus 5.5",
                      "sonnet 4.6": "opus 5.5"}
-# Thinking depth on the work lane (his order 2026-09-14: "highest thinking").
+# Thinking depth on the work lane.
 # Same ladder the API exposes; "max" is the top and the default.
 EFFORT_OPTS = ["low", "medium", "high", "xhigh", "max"]
 # Global interface zoom — one factor scales EVERY font/padding in the app.
 # Drawer offers presets; voice can set any value in [MIN,MAX] via set_ui_scale.
 UI_SCALES = {"100%": 1.0, "125%": 1.25, "150%": 1.5, "175%": 1.75, "200%": 2.0}
 UI_SCALE_MIN, UI_SCALE_MAX = 0.7, 2.5
-# GOAT's speaker level (multiplier on the synthesized voice only).
+# Aeon's speaker level (multiplier on the synthesized voice only).
 VOICE_LEVELS = {"quiet": 0.6, "normal": 1.0, "loud": 1.4}
-# Who GOAT sounds like — the voices themselves live in tts_edge.CHARACTERS.
+# Who Aeon sounds like — the voices themselves live in tts_edge.CHARACTERS.
 VOICE_CHARACTERS = ["goat", "ultron"]
 
 # "ორივე" (both) = the bilingual ear: scribe auto-detects each utterance
-# and GOAT answers in whatever language that utterance was in.
+# and Aeon answers in whatever language that utterance was in.
 LANGS = {"english": "en", "ქართული": "ka", "ორივე": "auto"}
 
 # Friendly UI-part name → palette key(s) the color tool can override.
@@ -396,12 +396,12 @@ def save_ui_config(cfg: dict):
         pass  # preferences — never worth an error
 
 
-# Sizes bumped 2026-07-11, then made globally scalable 2026-07-12 (Giorgi:
-# "increase the icon/UI sizes by 50%" — GOAT resizes its OWN interface).
+# Sizes bumped 2026-07-11, then made globally scalable 2026-07-12 (the user:
+# "increase the icon/UI sizes by 50%" — Aeon resizes its OWN interface).
 # Every px passes through _s(scale): one control zooms the whole app.
 #
-# 2026-07-20 "instrument, refined" (Giorgi picked direction A):
-#   voice  — Segoe UI Variable Display for GOAT's spoken lines (Georgian
+# 2026-07-20 "instrument, refined" (the user picked direction A):
+#   voice  — Segoe UI Variable Display for Aeon's spoken lines (Georgian
 #            glyphs fall through to plain Segoe UI automatically),
 #   machine — Cascadia Mono for everything the MACHINE says about itself
 #            (clock, state, steps, models, shortcuts, meters),
@@ -1191,7 +1191,7 @@ def _ease_k(dt: float, dur: float) -> float:
 
 
 class Presence(QWidget):
-    """GOAT's presence, v8 (design.md, 2026-10-24): the string and the sphere
+    """Aeon's presence, v8 (design.md, 2026-10-24): the string and the sphere
     become one form, a ring of light threaded on a string. The voice is the
     ring; Claude is a small warm light that orbits it only while a work turn
     runs.
@@ -2254,7 +2254,7 @@ class ChatBubble(QLabel):
 
 
 class SettingsPage(QWidget):
-    """Every switch GOAT and the UI expose, as a page of cards (v7). Was the
+    """Every switch Aeon and the UI expose, as a page of cards (v7). Was the
     slide-in drawer; the switches, their order and their handlers are the
     same, so the voice-driven setters (set_*_opt) are untouched."""
 
@@ -2402,7 +2402,7 @@ class SettingsPage(QWidget):
         state["mic"] = "muted" if (goat and goat.mic_muted) else "live"
         vid = getattr(goat, "vid", None) if goat else None
         state["voice_lock"] = ("on" if vid is not None and vid.locked else "off")
-        # 2026-11-22 (his order: "whatever the UI says must actually happen"):
+        # 2026-11-22:
         # Fable 5.1 picked but not runnable on his account = Opus 5.5 does the
         # work, so Opus is what lights, and Fable says why it isn't running.
         # His pick stays saved: when Fable becomes usable it lights again.
@@ -2716,7 +2716,7 @@ class VoiceWave(QWidget):
 class CtxMeter(QWidget):
     """How full the working brain's session is, against the trim line.
 
-    GOAT has always known this number — it decides when the session gets
+    Aeon has always known this number — it decides when the session gets
     compacted or rotated — but it lived only in the log. On the panel it
     answers the question he actually asks ("is it about to forget?") without
     him having to ask it. One hairline track, one accent fill, no chrome.
@@ -2956,7 +2956,7 @@ class SlideHost(QWidget):
 class WorkColumn(QWidget):
     """v8 (design.md, mockups B and D): Claude's work column. It slides in on
     the right while Claude works and leaves a little after it's done, so the
-    rest of the time GOAT has the room to itself. Top to bottom: who and how
+    rest of the time Aeon has the room to itself. Top to bottom: who and how
     long, the job as a title, brain · thinking · context, the hand-off (what
     he said when the voice passed the job over), the job's thread of steps
     with the live thought under the current one, a "needs you" card when
@@ -3531,13 +3531,13 @@ def pin_topmost(w: QWidget):
 
 
 class Bubble(QWidget):
-    """GOAT collapsed to a single dot — the messenger-bubble mode.
+    """Aeon collapsed to a single dot — the messenger-bubble mode.
 
     Minimizing a voice assistant to the taskbar hides the one thing that
     matters about it: whether it is listening, thinking, or talking. This keeps
     that visible in sixty-odd pixels — a round, always-on-top widget that sits
     in a corner, breathes with the live state, marks a reply he has not seen,
-    and opens the full window again on a click (his order, 2026-09-14).
+    and opens the full window again on a click.
 
     Frameless and translucent, because a circle inside a grey square frame is
     not a bubble. Qt.Tool as well, so collapsing never leaves a second taskbar
@@ -3593,7 +3593,7 @@ class Bubble(QWidget):
         self.update()
 
     def set_level(self, level: float):
-        """Live audio level (his mic / GOAT's voice) — the sphere's swell."""
+        """Live audio level (his mic / Aeon's voice) — the sphere's swell."""
         self._level = level
 
     def set_state(self, state: str):
@@ -3777,8 +3777,7 @@ class Bubble(QWidget):
 
 
 class Island(QWidget):
-    """v11 collapsed form (his order 2026-11-23: "more usable shrinking than a
-    bubble, at the top of my desktop"): Aeon folds into a capsule pinned to
+    """v11 collapsed form: Aeon folds into a capsule pinned to
     the top centre of the screen, and the capsule is the conversation.
 
       rest       a slim pill: the mini sphere and a word (here, asleep…)
@@ -4340,8 +4339,8 @@ class Island(QWidget):
 
 
 class MessagePop(QWidget):
-    """What GOAT is saying, popped out beside the collapsed dot — the way a
-    Messenger chat head shows the incoming message (his order, 2026-09-25).
+    """What Aeon is saying, popped out beside the collapsed dot — the way a
+    Messenger chat head shows the incoming message.
 
     The dot alone only says "a reply arrived"; this says what it was, without
     opening the window. It follows the voice word for word (fed from
@@ -4505,7 +4504,7 @@ SELF_MD = os.path.join(GOAT_ROOT, "workspace", "self.md")
 # the same memory files the brain uses, so the desk never invents anything.
 _DESK_SMALL = {"on", "in", "of", "to", "the", "and", "for", "a", "an", "at",
                "by", "with", "from", "or"}
-_DESK_ACRONYMS = {"GOAT", "APK", "RAM", "CPU", "GPU", "USB", "ADB", "API",
+_DESK_ACRONYMS = {"Aeon", "APK", "RAM", "CPU", "GPU", "USB", "ADB", "API",
                   "URL", "PDF", "TTS", "STT", "AEC", "UI", "AI", "FB", "IG",
                   "OK", "PC", "TV", "EUR", "USD", "VPN", "DNS", "SSD"}
 _DESK_CACHE: dict = {}
@@ -4515,13 +4514,13 @@ _CAPS_LEAD = re.compile(r"^((?:[A-Z][A-Z0-9+&'/-]*|\d[\w.]*|v\d+|\+)"
 _LONG_PAREN = re.compile(r"\s*\([^()]{14,}\)")
 _SENTENCE_END = re.compile(r"(?<=[a-z0-9)\]])\.(?:\s|$)|;\s")
 # Windows that are never "what he's on" for the ambient line.
-_AMBIENT_SKIP = {"Program Manager", "Windows Input Experience", "GOAT", "Aeon",
-                 "GOAT live", ""}
+_AMBIENT_SKIP = {"Program Manager", "Windows Input Experience", "Aeon", "Aeon",
+                 "Aeon live", ""}
 
 
 def _desk_words(s: str) -> str:
     """Shouted memory headings read as a sentence: 'FABLE 5 ON CREDITS' ->
-    'Fable 5 on credits'. Acronyms (APK, RAM, AI, GOAT) stay."""
+    'Fable 5 on credits'. Acronyms (APK, RAM, AI, Aeon) stay."""
     out = []
     for w in s.split():
         core = w.strip("()[],.:;+-/")
@@ -4582,7 +4581,7 @@ def _md_section(text: str, head: str) -> list:
 
 
 def _first_sentence(s: str) -> str:
-    s = re.sub(r"^\s*\([^()]*\)\s*:?", "", s)     # "(his order): \u2026"
+    s = re.sub(r"^\s*\([^()]*\)\s*:?", "", s)     # ": \u2026"
     s = _LONG_PAREN.sub("", s).strip(" :;,.(\u2014-")
     return _SENTENCE_END.split(s, maxsplit=1)[0].strip()
 
@@ -4638,7 +4637,7 @@ def desk_days(text: str | None = None, n: int = 4) -> list:
 # Which icon a past exchange wears in the Recent list — a glance-level hint,
 # nothing rides on it. First match wins; English and Georgian stems.
 TOPIC_ICONS = [
-    (("fasmetri", "site", "vercel", "website", "browser", "chrome", "brave",
+    (("site", "vercel", "website", "browser", "chrome", "brave",
       "საიტ"), "globe"),
     (("code", "bug", "python", "react", "script", "git", "error", "commit",
       "deploy", "კოდ"), "code"),
@@ -4652,7 +4651,7 @@ TOPIC_ICONS = [
     (("file", "folder", "photo", "picture", "image", "pdf", "ფაილ", "სურათ"), "folder"),
 ]
 
-# Real things GOAT can do — the Tools page and the rail's Tools card. Each
+# Real things Aeon can do — the Tools page and the rail's Tools card. Each
 # example is a phrase that actually works today (reflexes or the brain).
 CAPABILITIES = [
     ("eye", "Sight", "Sees your screen: the front window, every open app and "
@@ -4745,15 +4744,15 @@ def _read_skills() -> list:
     return out
 
 
-LIVE_TITLE = "GOAT live"   # screen_hands / live_view skip a window by this title
+LIVE_TITLE = "Aeon live"   # screen_hands / live_view skip a window by this title
 
 
 class LiveWindow(QWidget):
-    """What the working brain is doing, while GOAT's own window is away.
+    """What the working brain is doing, while Aeon's own window is away.
 
     His ask, 2026-10-16: "when I give it a task I want to SEE what the model is
     doing — I don't think we have a section or a window for that." The
-    Activity card exists, but screen work minimizes GOAT (stand_aside), so the
+    Activity card exists, but screen work minimizes Aeon (stand_aside), so the
     card vanishes exactly when there is most to watch.
 
     This floats bottom-right while a work turn runs and the main window is
@@ -4761,7 +4760,7 @@ class LiveWindow(QWidget):
     the step in progress, its thinking, and the steps before.
 
     It must never get in the brain's way, so it is
-      - click-through for GOAT's own mouse (screen_hands._live_glass): a
+      - click-through for Aeon's own mouse (screen_hands._live_glass): a
         click aimed at the app underneath lands there, not here. His mouse
         can drag it anywhere; double-click puts it back in the corner;
       - left out of every screen capture (WDA_EXCLUDEFROMCAPTURE): the
@@ -4783,7 +4782,7 @@ class LiveWindow(QWidget):
 
     def __init__(self, theme: dict):
         # Not WindowTransparentForInput any more: he drags it (2026-10-17).
-        # screen_hands._live_glass makes it click-through for GOAT's own mouse.
+        # screen_hands._live_glass makes it click-through for Aeon's own mouse.
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
                          | Qt.Tool)
         self.setWindowTitle(LIVE_TITLE)
@@ -5296,7 +5295,7 @@ class GoatWindow(QWidget):
         return sc
 
     def _build_home(self) -> QWidget:
-        """v8 Home (design.md, mockup A): GOAT in the middle of the room.
+        """v8 Home (design.md, mockup A): Aeon in the middle of the room.
         Greeting, the presence, the brains line and the ambient line, then
         his desk: Open (memory.md), Recent days (self.md), Ask me. While he
         searches (Ctrl F) the results take the desk's place."""
@@ -6669,7 +6668,7 @@ class GoatWindow(QWidget):
     # ---- window controls ----
     # ---- collapsed bubble ----
     def collapse(self):
-        """Put the window away and leave GOAT on screen as a dot."""
+        """Put the window away and leave Aeon on screen as a dot."""
         if self.bubble.isVisible():
             return
         self._save_geometry()          # remember the box before it goes
@@ -6913,7 +6912,7 @@ class GoatWindow(QWidget):
         elif self.input.hasFocus():
             self.input.clearFocus()
         elif self.goat and self.goat.tts.speaking():
-            # Keyboard barge-in: esc shuts GOAT up mid-sentence.
+            # Keyboard barge-in: esc shuts Aeon up mid-sentence.
             self.goat.tts.cancel()
             self._on_event("status", "quieted")
         elif self._page not in ("home", "chat"):
@@ -6938,7 +6937,7 @@ class GoatWindow(QWidget):
     # ---- theme / appearance ----
     def apply_theme(self, name: str):
         base = THEMES.get(name) or THEMES["midnight"]
-        # Live per-part color overrides GOAT set (e.g. text→blue) ride on top
+        # Live per-part color overrides Aeon set (e.g. text→blue) ride on top
         # of whatever theme is active.
         t = {**base, **(self.cfg.get("colors") or {})}
         self._theme_name = name
@@ -7113,7 +7112,7 @@ class GoatWindow(QWidget):
         self.set_ui_scale(UI_SCALES.get(label, 1.0))
 
     def set_ui_color(self, part: str, color: str) -> bool:
-        """Live recolor of one UI part (GOAT changing its own look). Returns
+        """Live recolor of one UI part (Aeon changing its own look). Returns
         False for an unrecognized color/part so the tool can tell him."""
         keys = COLOR_PARTS.get(part)
         if not keys:
@@ -7138,7 +7137,7 @@ class GoatWindow(QWidget):
         self._on_event("status", "colors reset to theme")
 
     def set_ui_scale(self, factor: float, relative: bool = False):
-        """Live global UI zoom — from settings OR from GOAT itself (voice:
+        """Live global UI zoom — from settings OR from Aeon itself (voice:
         'make your interface 50% bigger'). Clamped, applied, saved."""
         cur = float(self.cfg.get("scale", 1.0))
         target = cur * factor if relative else factor
@@ -7163,7 +7162,7 @@ class GoatWindow(QWidget):
         self._save()
 
     def set_character_opt(self, name: str):
-        """Who GOAT sounds like. The sentence already in the air belongs to
+        """Who Aeon sounds like. The sentence already in the air belongs to
         the old voice, so it gets cut rather than finished in two voices."""
         import tts_edge
         if not tts_edge.set_character(name):
@@ -7387,7 +7386,7 @@ class GoatWindow(QWidget):
     # drag-to-edge, Snap Layouts, half-and-half with Chrome) a window whose
     # STYLE says it has a sizing frame and a maximize box. Qt's frameless
     # window is a bare WS_POPUP, so Windows refused (2026-09-26: "I can't
-    # have half GOAT and half Chrome"). Add the styles back; WM_NCCALCSIZE
+    # have half Aeon and half Chrome"). Add the styles back; WM_NCCALCSIZE
     # below keeps the drawn frame at zero so the look doesn't change.
     _SNAP_STYLE = (0x00C00000     # WS_CAPTION
                    | 0x00040000   # WS_THICKFRAME
@@ -7480,7 +7479,7 @@ class GoatWindow(QWidget):
             x, y, w, h = (int(n) for n in geom)
             w, h = max(720, w), max(520, h)
             # Clamp onto a currently-connected screen so a remembered box from
-            # an unplugged monitor can't strand GOAT off-screen.
+            # an unplugged monitor can't strand Aeon off-screen.
             area = self.screen().availableGeometry() if self.screen() else None
             if area:
                 x = min(max(x, area.left()), area.right() - 120)
@@ -8041,7 +8040,7 @@ class GoatWindow(QWidget):
                 self._claude_reset = reset.strip()
             self._refresh_side()
         elif kind == "ui_scale":
-            # GOAT resizing its own interface. Payload: "<factor>" absolute,
+            # Aeon resizing its own interface. Payload: "<factor>" absolute,
             # or "*<factor>" relative (e.g. "*1.5" = 50% bigger).
             try:
                 if data.startswith("*"):
@@ -8053,7 +8052,7 @@ class GoatWindow(QWidget):
         elif kind == "ui_character":
             self.set_character_opt(data.strip())
         elif kind == "ui_color":
-            # "part|color" — GOAT recoloring its own interface.
+            # "part|color" — Aeon recoloring its own interface.
             part, _, color = data.partition("|")
             self.set_ui_color(part.strip(), color.strip())
         elif kind == "usage":
@@ -8086,7 +8085,7 @@ class GoatWindow(QWidget):
             self._status_hold = time.time() + 15.0
             self.proactive(data, "usage limit", "danger", key="limit")
         elif kind == "card":
-            # v8 (e): the engine's quiet notes (watchers, a thought GOAT
+            # v8 (e): the engine's quiet notes (watchers, a thought Aeon
             # spoke first). data = JSON {text, kicker?, tone?, page?}.
             try:
                 c = json.loads(data) if data.lstrip().startswith("{") else {"text": data}
@@ -8245,7 +8244,7 @@ class GoatWindow(QWidget):
 
 
 def main():
-    # Hard-crash capture (2026-09-15). GOAT died at 01:56:55 that morning with
+    # Hard-crash capture (2026-09-15). Aeon died at 01:56:55 that morning with
     # no trace of why: Windows logged "python.exe faulting module
     # shiboken6.abi3.dll, exception 0xc0000005" (an access violation inside
     # PySide6's binding layer), goat-app.log was EMPTY, and no Python
@@ -8256,7 +8255,7 @@ def main():
     # Kept permanently: it costs nothing until something goes very wrong.
     # The launcher's `>>` redirect makes stdout strict cp1252: one arrow or
     # Georgian letter in a print() raised and killed the engine at boot
-    # (2026-10-24). A log line may lose a glyph; GOAT may not die of it.
+    # (2026-10-24). A log line may lose a glyph; Aeon may not die of it.
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(errors="replace")
@@ -8276,7 +8275,7 @@ def main():
     except Exception:  # noqa: BLE001 — never let instrumentation stop the app
         pass
 
-    # Engine dies with GOAT, always (2026-09-27): an orphaned claude.exe kept
+    # Engine dies with Aeon, always (2026-09-27): an orphaned claude.exe kept
     # goat-app.log locked after a self-restart and the relaunch never came
     # up. See child_guard.py.
     try:
@@ -8287,17 +8286,17 @@ def main():
 
     # Own taskbar identity (otherwise Windows groups us under "Python").
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("KingKaglu.GOAT")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Aeon.Desktop")
     except Exception:  # noqa: BLE001
         pass
 
     _sweep_inbox()
     # Qt walks every installed font at startup and DirectWrite can't open
     # the two DOS bitmap fonts (8514oem, Fixedsys) — two warnings at the top
-    # of every log, about fonts GOAT never uses.
+    # of every log, about fonts Aeon never uses.
     os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.fonts.warning=false")
-    # Keep the laptop awake while GOAT runs (his order 2026-10-18) so the
-    # phone can always reach it. Screen may still turn off; ends when GOAT
+    # Keep the laptop awake while Aeon runs so the
+    # phone can always reach it. Screen may still turn off; ends when Aeon
     # exits. ES_CONTINUOUS | ES_SYSTEM_REQUIRED, on the main thread.
     try:
         if sys.platform == "win32":

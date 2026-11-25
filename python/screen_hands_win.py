@@ -1,10 +1,10 @@
-"""GOAT's eyes and hands on the screen itself.
+"""Aeon's eyes and hands on the screen itself.
 
-Until now GOAT drove the machine through the terminal: shell commands, file
+Until now Aeon drove the machine through the terminal: shell commands, file
 writes, `start` to open an app. That covers anything with a CLI and nothing
 else. Everything that only exists as pixels — a settings toggle, a web app, a
-dialog, a game, a program with no flags — was out of reach, and GOAT had to
-say so out loud (2026-09-14, Giorgi: "make sure to achieve this").
+dialog, a game, a program with no flags — was out of reach, and Aeon had to
+say so out loud (2026-09-14, the user: "make sure to achieve this").
 
 This module is the missing organ: it SEES the screen (real screenshots handed
 to the model as images) and it MOVES the real mouse and keyboard through Win32
@@ -306,13 +306,13 @@ def capture(region: tuple[int, int, int, int] | None = None,
 # --------------------------------------------------------------------------
 
 WS_EX_TRANSPARENT, WS_EX_LAYERED = 0x00000020, 0x00080000
-LIVE_TITLE = "GOAT live"   # ui_qt.LiveWindow
+LIVE_TITLE = "Aeon live"   # ui_qt.LiveWindow
 
 
 @contextlib.contextmanager
 def _live_glass():
     """The live card is draggable for him (2026-10-17), so it takes clicks.
-    For GOAT's own mouse it must be glass, or a click aimed at the app under
+    For Aeon's own mouse it must be glass, or a click aimed at the app under
     it lands on the card. Click-through only for the length of the action."""
     hwnd = _user32.FindWindowW(None, LIVE_TITLE)
     old = _user32.GetWindowLongW(hwnd, GWL_EXSTYLE) if hwnd else None
@@ -460,10 +460,10 @@ def _key_up(vk: int) -> _INPUT:
 
 
 # Chords that close the focused window. 2026-09-27 00:44: asked to "close the
-# picture", GOAT sent alt+f4 (confirmed, per the policy gate) while its OWN
+# picture", Aeon sent alt+f4 (confirmed, per the policy gate) while its OWN
 # window had focus, and closed itself mid-conversation. The confirm gate asks
 # "should this fire?"; it can't know WHAT has focus. This check can, and no
-# confirmation overrides it: GOAT must never be able to close GOAT.
+# confirmation overrides it: Aeon must never be able to close GOAT.
 _CLOSE_CHORDS = ({"alt", "f4"}, {"ctrl", "f4"})
 
 
@@ -479,8 +479,8 @@ def _refuse_closing_self(combo: str) -> None:
             f"refused {hits[0]}: couldn't verify the foreground window")
     if pid.value == os.getpid():
         raise ValueError(
-            f"refused {hits[0]}: GOAT's own window has focus, so it would close "
-            "GOAT itself. Close the target by process instead (Stop-Process / "
+            f"refused {hits[0]}: Aeon's own window has focus, so it would close "
+            "Aeon itself. Close the target by process instead (Stop-Process / "
             "taskkill), or focus the target window first and check with "
             "foreground before pressing it.")
     # A terminal, a Claude session or unsaved work in front: his yes first
@@ -712,31 +712,31 @@ def foreground() -> dict | None:
 
 
 # --------------------------------------------------------------------------
-# Getting out of GOAT's own way
+# Getting out of Aeon's own way
 # --------------------------------------------------------------------------
 
 HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
 SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE = 0x0002, 0x0001, 0x0010
 GWL_EXSTYLE, WS_EX_TOPMOST = -20, 0x00000008
 
-_aside: dict | None = None  # what to put back when GOAT steps back in
+_aside: dict | None = None  # what to put back when Aeon steps back in
 
 
 def self_window() -> dict | None:
-    """GOAT's own window.
+    """Aeon's own window.
 
     Inside the app this is a window owned by this very process; from the CLI
-    there is no such window, so fall back to the title. Either way GOAT has to
+    there is no such window, so fall back to the title. Either way Aeon has to
     be able to find itself before it can step aside.
     """
     own = os.getpid()
     named = None
     for w in windows():
-        if w["title"] == "GOAT live":
-            continue    # the Live window (ui_qt.LiveWindow) is not GOAT itself
+        if w["title"] == "Aeon live":
+            continue    # the Live window (ui_qt.LiveWindow) is not Aeon itself
         if w["pid"] == own:
             return w
-        if w["title"].strip() in ("GOAT", "Aeon") and named is None:
+        if w["title"].strip() in ("Aeon", "Aeon") and named is None:
             named = w
     return named
 
@@ -755,9 +755,9 @@ SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
 
 
 def _own_windows(pid: int) -> tuple[dict | None, list[dict]]:
-    """GOAT's visible windows split into (main window, floating extras).
+    """Aeon's visible windows split into (main window, floating extras).
 
-    Collapsed, GOAT is not a window at all but a dot and its message card —
+    Collapsed, Aeon is not a window at all but a dot and its message card —
     both Qt.Tool windows. Minimizing the dot like a window turned it into a
     half-cut caption stub on the desktop and left the card stranded on its
     own across the screen (his report, 2026-09-26)."""
@@ -765,7 +765,7 @@ def _own_windows(pid: int) -> tuple[dict | None, list[dict]]:
     for w in windows(all_windows=True):
         if w["pid"] != pid or w["width"] <= 0 or w["height"] <= 0:
             continue
-        if w["title"] == "GOAT live":
+        if w["title"] == "Aeon live":
             # ui_qt.LiveWindow: glass to our clicks (_live_glass), invisible
             # to capture, and
             # it is how he watches the work — it stays up (2026-10-16).
@@ -778,12 +778,12 @@ def _own_windows(pid: int) -> tuple[dict | None, list[dict]]:
 
 
 def stand_aside(minimize: bool = True) -> dict:
-    """Clear GOAT's window out of the way of whatever it is about to drive.
+    """Clear Aeon's window out of the way of whatever it is about to drive.
 
-    GOAT floats always-on-top. That is right for a companion and fatal for a
-    hand: a click aimed at an app underneath lands on GOAT instead, and the
-    screenshot shows GOAT rather than the thing being worked on (measured
-    2026-09-14 — a click at (308,108) meant for a browser field hit GOAT's
+    Aeon floats always-on-top. That is right for a companion and fatal for a
+    hand: a click aimed at an app underneath lands on Aeon instead, and the
+    screenshot shows Aeon rather than the thing being worked on (measured
+    2026-09-14 — a click at (308,108) meant for a browser field hit Aeon's
     panel and typed into nothing). Dropping topmost is the part that matters;
     minimizing also frees the pixels. The collapsed dot and its card are
     hidden outright instead — they are not windows to minimize.
@@ -791,7 +791,7 @@ def stand_aside(minimize: bool = True) -> dict:
     global _aside
     w = self_window()
     if not w:
-        return {"aside": False, "reason": "GOAT's own window was not found"}
+        return {"aside": False, "reason": "Aeon's own window was not found"}
     main, floats = _own_windows(w["pid"])
     if _aside is None:
         _aside = {"hwnd": main["hwnd"] if main else None,
@@ -812,7 +812,7 @@ def stand_aside(minimize: bool = True) -> dict:
 
 
 def step_back_in() -> dict:
-    """Undo stand_aside — exactly as GOAT was, on-top state included."""
+    """Undo stand_aside — exactly as Aeon was, on-top state included."""
     global _aside
     want = _aside or {"topmost": True, "minimized": False, "hidden": []}
     for h in want.get("hidden", []):
@@ -823,7 +823,7 @@ def step_back_in() -> dict:
     main, _ = _own_windows(w["pid"]) if w else (None, [])
     hwnd = want.get("hwnd") or (main["hwnd"] if main else None)
     if not hwnd and not want.get("hidden"):
-        return {"restored": False, "reason": "GOAT's own window was not found"}
+        return {"restored": False, "reason": "Aeon's own window was not found"}
     if hwnd and not want.get("minimized"):
         _user32.ShowWindow(hwnd, SW_RESTORE)
     if hwnd:
@@ -853,7 +853,7 @@ def _cli(argv: list[str]) -> int:
             pass
     import json
     p = argparse.ArgumentParser(prog="screen_hands",
-                                description="GOAT screen eyes and hands")
+                                description="Aeon screen eyes and hands")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("shot", help="capture a screenshot to a file")
@@ -895,9 +895,9 @@ def _cli(argv: list[str]) -> int:
     sub.add_parser("monitors")
     sub.add_parser("windows")
     sub.add_parser("foreground")
-    ap = sub.add_parser("aside", help="move GOAT's own window out of the way")
+    ap = sub.add_parser("aside", help="move Aeon's own window out of the way")
     ap.add_argument("--no-minimize", action="store_true")
-    sub.add_parser("back", help="put GOAT's own window back")
+    sub.add_parser("back", help="put Aeon's own window back")
     f = sub.add_parser("focus")
     f.add_argument("target")
     ws = sub.add_parser("window")

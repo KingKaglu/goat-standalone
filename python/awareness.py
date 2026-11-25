@@ -1,4 +1,4 @@
-"""GOAT's awareness: what it notices and knows about itself while he's silent.
+"""Aeon's awareness: what it notices and knows about itself while he's silent.
 
 His order, 2026-11-16: "self-awareness even while I am not talking to you".
 Before this, every sense was sampled on his turns only; six silent hours
@@ -191,10 +191,10 @@ class Awareness:
     # ------------------------------------------------------------ posting --
     def note(self, kind: str, text: str, sal: float = 1, t: float | None = None,
              **extra) -> bool:
-        """Any part of GOAT posts what it noticed. Never raises."""
+        """Any part of Aeon posts what it noticed. Never raises."""
         try:
             return self._post(kind, text, sal, t, **extra)
-        except Exception as e:  # noqa: BLE001 — awareness never hurts GOAT
+        except Exception as e:  # noqa: BLE001 — awareness never hurts Aeon
             print(f"[aware] {type(e).__name__}: {e}")
             return False
 
@@ -308,7 +308,7 @@ class Awareness:
     def _presence(self, s, now):
         idle = float(s.get("idle") or 0.0)
         heard = self._heard(s)
-        # GOAT's own clicks reset Windows' idle clock, so while a job runs
+        # Aeon's own clicks reset Windows' idle clock, so while a job runs
         # only his words count, and only to bring him back.
         if s.get("busy"):
             if self.him == "here" or heard >= BACK_S:

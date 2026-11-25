@@ -1,5 +1,5 @@
 {
-  "uuid": "aeon-hands@kingkaglu",
+  "uuid": "aeon-hands@aeon-app",
   "name": "Aeon hands",
   "description": "Lets Aeon (the local assistant) list, raise, maximize and close windows and place the pointer exactly, over a session D-Bus interface. Wayland gives other apps no way to do this.",
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],

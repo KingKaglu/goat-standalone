@@ -1,4 +1,4 @@
-"""Voice ID: does this utterance sound like Giorgi? (2026-10-18, his order:
+"""Voice ID: does this utterance sound like the user? (2026-10-18, his order:
 "recognize only my voice ... as perfect as it gets").
 
 Two speaker-embedding models (WeSpeaker ResNet34-LM and 3D-Speaker CAM++,
@@ -201,8 +201,8 @@ def bands(speech_s: float, borrowed: bool = False) -> tuple[float, float]:
 
 def allow(v: Verdict, active: bool, addressed: bool) -> bool:
     """Does this turn get through the lock? `active` = he's mid-conversation
-    (GOAT busy or speaking, or he was verified moments ago); `addressed` =
-    the transcript says GOAT's name. A clear "not him" never passes; an
+    (Aeon busy or speaking, or he was verified moments ago); `addressed` =
+    the transcript says Aeon's name. A clear "not him" never passes; an
     unsure one passes only inside a live exchange or when called by name."""
     if v.decision in ("me", "unknown"):
         return True
@@ -401,8 +401,8 @@ class VoiceID:
                 self._save_prints()
 
     def clearly_not_him(self, audio: np.ndarray, source: str = "laptop") -> bool:
-        """For barge-in while GOAT is talking: only a confident "someone
-        else" may keep the voice going. GOAT's own residual echo is mixed in
+        """For barge-in while Aeon is talking: only a confident "someone
+        else" may keep the voice going. Aeon's own residual echo is mixed in
         there, so unsure means let him interrupt."""
         if not (self.locked and self.available() and self._centroids(source)[0]):
             return False
@@ -499,7 +499,7 @@ _inst: VoiceID | None = None
 
 def get() -> VoiceID | None:
     """The shared instance, or None when the models or cohort are missing
-    (GOAT then hears everyone, exactly as before)."""
+    (Aeon then hears everyone, exactly as before)."""
     global _inst
     if _inst is None:
         v = VoiceID()

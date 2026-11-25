@@ -2,7 +2,7 @@
 
 That day claude-agent-sdk 0.2.160 shipped with no win_amd64 wheel; pip built
 it from the sdist (no bundled claude.exe), the SDK fell back to npm's
-claude.CMD, refused it, the engine died on connect and GOAT heard nothing.
+claude.CMD, refused it, the engine died on connect and Aeon heard nothing.
 
 No pip, no network: PyPI, pip and the engine self-test are all stubs, and the
 state files live in a temp dir.

@@ -3,7 +3,7 @@ directly, no STT/Claude/TTS pipeline wired up yet (on purpose, per the
 incremental-build instruction).
 
 Test checklist:
-  (a) At full/boosted speaker volume, say nothing — GOAT should never
+  (a) At full/boosted speaker volume, say nothing — Aeon should never
       interrupt itself.
   (b) Talk over it at normal conversational volume — it should stop within
       ~300ms, no yelling required.

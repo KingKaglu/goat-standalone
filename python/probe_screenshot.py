@@ -2,7 +2,7 @@
 
 2026-09-23 the first screenshot after the one-brain switch crashed the SDK
 reader ("JSON message exceeded maximum buffer size of 1048576 bytes"). This
-runs the brain with GOAT's screen tools and the raised buffer, asks for a
+runs the brain with Aeon's screen tools and the raised buffer, asks for a
 screenshot, and checks the turn completes with an answer.
     py -3.13 probe_screenshot.py
 """

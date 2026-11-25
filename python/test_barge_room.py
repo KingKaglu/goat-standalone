@@ -1,11 +1,11 @@
-"""Barge-in against HIS real room: 10 minutes recorded 2026-10-25 while GOAT
+"""Barge-in against HIS real room: 10 minutes recorded 2026-10-25 while Aeon
 talked (left = laptop mic, right = what the speakers played), replayed through
-GOAT's real path — DuplexAudio's callback with the speaker track as GOAT's
+Aeon's real path — DuplexAudio's callback with the speaker track as Aeon's
 own playback, WebRTC AEC, Silero VAD, the gates and the vote — on a
 simulated clock.
 
 Checks that the lower while-talking gate (PLAY_FLOOR_MARGIN / PLAY_GATE_MIN)
-never lets GOAT's own echo stop it, in the real echo of his real speakers.
+never lets Aeon's own echo stop it, in the real echo of his real speakers.
 No microphone or speakers are used. Skips when the recording is absent
 (python/stt-debug is not in git). Run: py -3.13 test_barge_room.py
 """
@@ -22,7 +22,7 @@ from audio_io import BLOCK_SAMPLES, DuplexAudio
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOM = os.path.join(HERE, "stt-debug", "room-duplex-20261025.flac")
-# Moments he really spoke (heard on the cleaned track): GOAT may stop there.
+# Moments he really spoke (heard on the cleaned track): Aeon may stop there.
 HIM_AT = [(272.8, 275.0)]
 
 PASS = FAIL = 0
@@ -59,7 +59,7 @@ def replay(seconds: float | None = None):
     # The echo is already IN the recording at full volume, so ducking here
     # would shrink the canceller's reference but not the echo — a mismatch no
     # live room has. Ducking is checked in test_barge_acoustic, whose echo is
-    # made from what GOAT actually played.
+    # made from what Aeon actually played.
     saved_duck, audio_io.DUCK_GAIN = audio_io.DUCK_GAIN, 1.0
     cuts, ducks = [], []
     a = DuplexAudio(on_interrupt=lambda pre: cuts.append(clock.t - 1000.0),
@@ -72,7 +72,7 @@ def replay(seconds: float | None = None):
             clock.t = 1000.0 + i / sr
             blk = spk[i:i + BLOCK_SAMPLES]
             if float(np.abs(blk).max()) > 1e-4:
-                a.queue_playback(blk.copy())   # GOAT's own voice, block by block
+                a.queue_playback(blk.copy())   # Aeon's own voice, block by block
             a._callback(mic[i:i + BLOCK_SAMPLES].reshape(-1, 1), out,
                         BLOCK_SAMPLES, None, None)
             while not a._cleaned_q.empty():
@@ -110,7 +110,7 @@ extra = [c for c in own_cuts(cuts)
          if not any(abs(c - b) <= 1.0 for b in own_cuts(base))]
 check("the lower while-talking gate adds no self-interrupt in his room (10 min)",
       not extra, f"new self-cuts at {extra}")
-check("he still stops GOAT where he really spoke over it",
+check("he still stops Aeon where he really spoke over it",
       any(a <= c <= b for c in cuts for a, b in HIM_AT))
 print(f"[info] old gate: {[round(c, 1) for c in base]}; "
       f"shipped: {[round(c, 1) for c in cuts]}, {len(ducks)} duck(s)")

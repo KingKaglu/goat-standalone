@@ -34,7 +34,7 @@ CASES = [
     ("GG.", br.TALK),
     ("What's the capital of Australia?", br.TALK),
     ("No, no, no need to check.", br.TALK),
-    # unsure / advice / long rambles -> Sonnet, low (his order 2026-10-17)
+    # unsure / advice / long rambles -> Sonnet, low
     ("Should I take the job offer or stay where I am?", br.DEEP),
     ("Overview a code for bugs.", br.DEEP),
     ("Can you review the phone app?", br.DEEP),
@@ -50,7 +50,7 @@ CASES = [
     ("კაი, კამერა გახსენი ახლა", br.TASK),
     ("კარგი, შეგიძლია Google გამიხსნა?", br.TASK),
     # "installed" is a question, not install work (2026-10-19)
-    ("Could you please tell me what drive the GOAT application is installed on?", br.TALK),
+    ("Could you please tell me what drive the Aeon application is installed on?", br.TALK),
     ("Is Spotify installed?", br.TALK),
     ("What's the capital of Australia, and why isn't it Sydney?", br.TALK),
     ("Why isn't it working?", br.DEEP),

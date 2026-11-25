@@ -18,7 +18,7 @@ VAD_CHUNK = 512              # Silero's expected chunk size at 16kHz (~32ms)
 
 VOTE_WINDOW = 20            # ~640ms of chunk history (chunk ~32ms) considered for
                              # both votes below (10 -> 20 on 2026-10-17: his order,
-                             # 500ms of speech minimum before GOAT stops, so a
+                             # 500ms of speech minimum before Aeon stops, so a
                              # "mm-hmm" or "and" no longer cuts the voice off)
 BARGE_NEEDED = 16            # voiced (16/20, ~510ms) within VOTE_WINDOW confirms a
                              # real interrupt while playing — tolerates brief VAD
@@ -26,31 +26,31 @@ BARGE_NEEDED = 16            # voiced (16/20, ~510ms) within VOTE_WINDOW confirm
                              # any-single-quiet-chunk hard reset, which kept wiping
                              # out early progress and made the first ~1s of an
                              # interrupt attempt feel like it wasn't registering
-# GOAT counts as still talking for this long after its buffer runs dry.
+# Aeon counts as still talking for this long after its buffer runs dry.
 # 2026-10-24, his report "I can't interrupt Gemini": the voice streams clause
 # by clause, the buffer empties for a few hundred ms between clauses, and
 # every gap (a) wiped the barge vote and (b) let the 3-of-4 quiet vote start
 # a capture WITHOUT stopping playback — the next clause then played right
-# over him. Through a gap he is talking over GOAT, so the barge rules apply.
+# over him. Through a gap he is talking over Aeon, so the barge rules apply.
 SPEAKING_HOLD_S = 0.9
 QUIET_WINDOW = 4             # ~128ms window for plain speech detection when
                              # nothing is playing
 QUIET_NEEDED = 3
 PREROLL_MS = 300
 # Duck harder when he may be cutting in (0.5 -> 0.3, 2026-10-25). His room,
-# recorded: GOAT's echo reaches the laptop mic ~12 dB LOUDER than his own
+# recorded: Aeon's echo reaches the laptop mic ~12 dB LOUDER than his own
 # voice, and in double-talk the canceller suppresses him with it. -10 dB
-# brings the two level, so his words get through to the vote — and GOAT
+# brings the two level, so his words get through to the vote — and Aeon
 # audibly backs off the way a person does when someone starts talking.
 # 2026-11-02: 0.3 -> 0.2 (-14 dB). Ducking is also what lets him through the
-# canceller: AEC3 suppresses the mic hardest while GOAT's echo is loud, and
+# canceller: AEC3 suppresses the mic hardest while Aeon's echo is loud, and
 # erased his voice outright in loud passages (test_barge_doubletalk.py).
 DUCK_GAIN = 0.2
 DUCK_NEEDED = 2              # voiced chunks of the last 3 before ducking: one
                              # stray chunk (22 ducks / 10 min in his room)
                              # shouldn't dip the voice
 VETO_NO_DUCK_S = 1.0         # after the voice lock vetoes a barge-in, someone
-                             # else's chatter doesn't keep halving GOAT's voice
+                             # else's chatter doesn't keep halving Aeon's voice
 VAD_THRESHOLD = 0.35   # 2026-10-18: lowered from 0.5, he talks quietly
 UTT_SILENCE_STOP_MS = 500    # quiet that ends a turn whose sentence SOUNDS
                              # FINISHED (or when nothing has been heard yet)
@@ -62,7 +62,7 @@ UTT_SILENCE_STOP_MS = 500    # quiet that ends a turn whose sentence SOUNDS
 # callback is `sentence_state`; without it (batch ear) everything is 500ms.
 UTT_SILENCE_STOP_OPEN_MS = 1200
 # When to tell the streaming ear "he may be finished, start wrapping up".
-# The hangover is a wait GOAT needs for turn-taking; the ear used to sit
+# The hangover is a wait Aeon needs for turn-taking; the ear used to sit
 # through all of it and only then begin finalising, so one pause cost two
 # waits end to end. Committing part-way in overlaps them. If he was only
 # drawing breath, the rest of the sentence still arrives and is joined on.
@@ -70,7 +70,7 @@ UTT_SOFT_COMMIT_MS = 200
 UTT_MIN_VOICED_MS = 250      # discard blips shorter than this (coughs, clicks) —
                              # the STT junk filter catches what slips through
 UTT_MAX_MS = 30000           # hard cap so a stuck-open capture can't grow forever
-# Makeup gain for the EARS ONLY (2026-09-15 night, his report: "GOAT cannot
+# Makeup gain for the EARS ONLY (2026-09-15 night, his report: "Aeon cannot
 # hear me in Georgian"). His capture endpoint had been knocked down to 66%:
 # speech arrived at -20 to -26 dBFS where the night before it was -1 to -6,
 # and at that level both ears failed the same way — the Georgian one returned
@@ -102,7 +102,7 @@ EAR_PEAK_CEILING = 0.95      # never let makeup gain drive a sample into the rai
 EAR_TARGET_PEAK = 0.5        # where his good captures sat (-6 dBFS)
 EAR_GAIN_MAX = 12.0
 EAR_GAIN_MIN = 0.2           # can attenuate a hot mic, not just lift a quiet one
-EAR_QUIET_PEAK = 0.12        # below this, say so on the status line: a GOAT
+EAR_QUIET_PEAK = 0.12        # below this, say so on the status line: a Aeon
                              # that cannot hear must look like one
 EAR_CLIP_FRACTION = 0.005    # >0.5% of samples at full scale = clipped at the
                              # source, which no amount of gain can undo
@@ -111,7 +111,7 @@ NOISE_FLOOR_MARGIN = 3.0    # cleaned-block RMS must clear floor*margin to count
                              # real speech — Silero alone judges speech SHAPE, not
                              # loudness, so quiet but speech-shaped residual echo
                              # (imperfect AEC cancellation) still scores as "voiced"
-# While GOAT talks the bar is lower (2026-10-25, his report "I couldn't
+# While Aeon talks the bar is lower (2026-10-25, his report "I couldn't
 # interrupt"). The canceller ducks HIS voice too when both talk at once: his
 # barge-ins reached the VAD at rms 0.0009-0.0017 against a room-floor gate of
 # 0.0014-0.0021, so most of his voiced chunks were thrown out as "residual
@@ -119,36 +119,36 @@ NOISE_FLOOR_MARGIN = 3.0    # cleaned-block RMS must clear floor*margin to count
 # (mic + speaker) and replayed through this same canceller: residual echo sits
 # at ~0.0001 rms; its speech-shaped bursts reach 0.01, his ducked voice
 # 0.001 — loudness can't tell them apart, the VAD and the half-second vote
-# do. Replayed through GOAT's own path (test_barge_room.py), 2x the floor
+# do. Replayed through Aeon's own path (test_barge_room.py), 2x the floor
 # with a 0.0008 minimum added no self-interrupt over the old 3x gate; 1.5x /
 # 0.0005 added one. So: 2x.
 PLAY_FLOOR_MARGIN = 2.0
 PLAY_GATE_MIN = 0.0008
-# Linux (2026-11-22, his USB headset, PipeWire): GOAT's own voice leaking from
+# Linux (2026-11-22, his USB headset, PipeWire): Aeon's own voice leaking from
 # the ear cups reached the canceller's output at rms 0.003-0.012 with only
 # 0-3 dB taken off (logged with every "confirmed interrupt"), against a
 # headset-quiet room floor of ~0.0003 - so the 0.0008 laptop gate let echo
-# confirm barge-ins and GOAT cut its own answers off ("A little what?"). His
+# confirm barge-ins and Aeon cut its own answers off ("A little what?"). His
 # real barge-in in the same log: rms 0.058. 0.004 sits between the two.
 # GOAT_PLAY_GATE_MIN tunes it on any system.
 if sys.platform != "win32":
     PLAY_GATE_MIN = 0.004
 PLAY_GATE_MIN = float(os.environ.get("GOAT_PLAY_GATE_MIN", PLAY_GATE_MIN))
-# Once GOAT has ducked for a possible interrupt (2026-11-02, his report "I
-# can't cut GOAT off on the laptop"). Root cause, measured offline through
+# Once Aeon has ducked for a possible interrupt (2026-11-02, his report "I
+# can't cut Aeon off on the laptop"). Root cause, measured offline through
 # this same canceller (test_barge_doubletalk.py): his own voice is ~88% voiced
 # chunks clean, but in double-talk AEC3's suppressor + noise suppression leave
 # only ~43% of his chunks voiced (and some of those under PLAY_GATE_MIN: live
 # log "p=0.80 rms=0.0006 <= 0.0008"). The 16-of-20 confirm vote asks for 80%,
-# so he had to talk 2-3 s over GOAT, or it never stopped. Ducked, GOAT's echo
+# so he had to talk 2-3 s over Aeon, or it never stopped. Ducked, Aeon's echo
 # is DUCK_GAIN quieter and so is its residual, so (a) the loudness floor
 # scales with the duck, and (b) the confirm vote drops to DUCKED_NEEDED.
 # Before the duck nothing changes: 2 of 3 voiced chunks still have to come
 # first. Replayed against his real room echo (recorded 2026-11-02, 41 s at
-# full volume) with GOAT held ducked the whole time: no self-interrupt.
+# full volume) with Aeon held ducked the whole time: no self-interrupt.
 DUCKED_NEEDED = 10           # of VOTE_WINDOW (~320 ms voiced in ~640 ms; through the
                              # canceller that is ~0.6 s of his real speech, so an
-                             # 'mm-hm' still doesn't cut GOAT, his 2026-10-17 order)
+                             # 'mm-hm' still doesn't cut Aeon, his 2026-10-17 order)
 
 
 def _wasapi_devices():
@@ -167,7 +167,7 @@ def _wasapi_devices():
 def _linux_devices():
     """Linux (2026-11-22 port): PortAudio's ALSA "pipewire" (or "pulse")
     device. It follows the desktop's default mic and speaker — the ones in
-    GNOME Settings > Sound, so switching there switches GOAT — and resamples
+    GNOME Settings > Sound, so switching there switches Aeon — and resamples
     to our 16 kHz. GOAT_AUDIO_DEVICE=<name part> pins another one."""
     want = os.environ.get("GOAT_AUDIO_DEVICE", "").strip().lower()
     names = [d["name"].lower() for d in sd.query_devices()]
@@ -182,7 +182,7 @@ def _linux_devices():
 class SileroVAD:
     """Silero VAD run straight on onnxruntime (2026-09-27). The silero_vad
     package imports torch even for its ONNX model, and torch alone was
-    ~300MB of GOAT's RAM plus ~1.4s of boot. Same model weights: on four
+    ~300MB of Aeon's RAM plus ~1.4s of boot. Same model weights: on four
     recorded clips its probabilities matched the torch JIT build exactly,
     at ~0.13ms per chunk vs ~0.3-0.6ms."""
 
@@ -246,10 +246,10 @@ class LoopbackTap:
     """Everything the speakers play, as heard by Windows (WASAPI loopback).
 
     2026-09-28, his report: "you've been hearing the music I've been
-    playing". The canceller's reference was only GOAT's own voice, so music
+    playing". The canceller's reference was only Aeon's own voice, so music
     from Brave reached the mic as raw, un-cancelled sound — vocals and all —
     and kept tripping speech detection and cutting him off mid-sentence.
-    Feeding this tap to AEC3 while GOAT is silent lets it cancel whatever
+    Feeding this tap to AEC3 while Aeon is silent lets it cancel whatever
     else is playing.
 
     Kept deliberately shallow: a reference that lags the echo is useless to
@@ -263,7 +263,7 @@ class LoopbackTap:
         self._buf = np.zeros(0, dtype=np.float32)
         self._lock = threading.Lock()
         self._running = False
-        self.level = 0.0       # smoothed RMS of what's playing (not GOAT)
+        self.level = 0.0       # smoothed RMS of what's playing (not Aeon)
         self.healthy = False
         self.reopens = 0
 
@@ -278,7 +278,7 @@ class LoopbackTap:
         import warnings
         try:
             import soundcard as sc
-        except Exception as e:  # noqa: BLE001 — without it GOAT still hears,
+        except Exception as e:  # noqa: BLE001 — without it Aeon still hears,
             # just without music cancellation, exactly as before this existed
             print(f"[loopback] unavailable: {e!r}")
             return
@@ -297,7 +297,7 @@ class LoopbackTap:
                     print(f"[loopback] tapping {spk.name}")
                     # soundcard's record(numframes=…) waits for packets by
                     # polling WASAPI with ~0.75ms sleeps and a GetDevicePeriod
-                    # COM call per pass: this thread was HALF of GOAT's idle
+                    # COM call per pass: this thread was HALF of Aeon's idle
                     # CPU (py-spy, 2026-10-01). Waiting 3ms between checks
                     # ourselves costs a third as much and delivers the same
                     # frames; a reference at most 3ms later stays well ahead
@@ -340,7 +340,7 @@ class LoopbackTap:
 
 
 class DuplexAudio:
-    """Owns the one shared duplex stream: every frame GOAT plays and every
+    """Owns the one shared duplex stream: every frame Aeon plays and every
     frame the mic hears pass through here, time-aligned by construction
     (same callback, same block) — that's what makes the echo reference real
     instead of predicted.
@@ -355,7 +355,7 @@ class DuplexAudio:
     def __init__(self, on_interrupt=None, on_status=None, on_utterance=None):
         self.aec = WebRtcCanceller()
         self.loopback = LoopbackTap()
-        self.music_on = False  # other audio playing while GOAT is silent
+        self.music_on = False  # other audio playing while Aeon is silent
         self._playback_buf = np.zeros(0, dtype=np.float32)
         self._playback_lock = threading.Lock()
         self.is_tts_playing = False
@@ -382,7 +382,7 @@ class DuplexAudio:
         # sound like a finished sentence? False buys the long hangover.
         self.sentence_state = None
         # (audio) -> True when the voice lock is sure a barge-in is somebody
-        # else (voice_id.clearly_not_him); GOAT then keeps talking. Runs on
+        # else (voice_id.clearly_not_him); Aeon then keeps talking. Runs on
         # the VAD thread, not the audio callback, so ~40ms is affordable.
         self.voice_veto = None
         self._recent = deque(maxlen=120)   # last 1.2s of cleaned mic, for it
@@ -458,8 +458,8 @@ class DuplexAudio:
         self._stream.close()
         self._cleaned_q.put(None)
 
-    # Deaf after sleep (2026-09-27): the laptop slept at 21:18 with GOAT up,
-    # woke at 23:52, and GOAT never heard another word — "hello GOAT" got no
+    # Deaf after sleep (2026-09-27): the laptop slept at 21:18 with Aeon up,
+    # woke at 23:52, and Aeon never heard another word — "hello Aeon" got no
     # reply and he had to relaunch me by hand. Resume invalidates the WASAPI
     # endpoint; PortAudio just stops calling back, raises nothing, and the
     # duplex stream sits dead forever. The callback fires every 10ms even in
@@ -530,7 +530,7 @@ class DuplexAudio:
         with self._playback_lock:
             self._playback_buf = np.zeros(0, dtype=np.float32)
             self.is_tts_playing = False
-            self._play_last_t = 0.0   # cut off: GOAT is silent now, no hold
+            self._play_last_t = 0.0   # cut off: Aeon is silent now, no hold
             self.duck_gain = 1.0
             self._duck_active = False
 
@@ -553,23 +553,23 @@ class DuplexAudio:
                 outdata[:, 0] = block
 
             mic_block = indata[:, 0].copy()
-            # While GOAT talks, its own block stays the reference — that path
+            # While Aeon talks, its own block stays the reference — that path
             # is exact and its barge-in tuning was earned. Otherwise the
             # loopback tap is the reference, so music and videos cancel too.
-            # Always drained, so it is fresh the moment GOAT goes quiet.
+            # Always drained, so it is fresh the moment Aeon goes quiet.
             tap = self.loopback.take(frames)
             ref = tap if (tap is not None and not self.is_tts_playing) else block
             cleaned = self.aec.process_block(ref, mic_block)
             self.music_on = (not self.is_tts_playing
                              and self.loopback.level > MUSIC_LEVEL)
             raw_rms = float(np.sqrt(np.mean(mic_block.astype(np.float64) ** 2)))
-            # Output level, for the UI only (orb pulses with GOAT's own voice).
+            # Output level, for the UI only (orb pulses with Aeon's own voice).
             out_rms = float(np.sqrt(np.mean(block.astype(np.float64) ** 2)))
             self.out_level = self.out_level * 0.6 + out_rms * 0.4
             self._cleaned_q.put((cleaned, self.is_tts_playing, raw_rms))
         except Exception as e:  # noqa: BLE001 — an exception escaping this
             # callback makes PortAudio ABORT the stream: one bad block would
-            # leave GOAT deaf and mute for the night. Emit silence for this
+            # leave Aeon deaf and mute for the night. Emit silence for this
             # 10ms block and keep the stream alive.
             outdata.fill(0)
             self._cb_errors += 1
@@ -617,7 +617,7 @@ class DuplexAudio:
 
             # Noise floor only adapts on genuinely quiet ground truth (not
             # playing, not already flagged voiced) — same reasoning as the
-            # browser fix: don't let GOAT's own residual bleed teach itself
+            # browser fix: don't let Aeon's own residual bleed teach itself
             # that bleed is "normal room noise."
             if not was_playing and prob < VAD_THRESHOLD:
                 self._noise_floor = (
@@ -718,7 +718,7 @@ class DuplexAudio:
                 except Exception:  # noqa: BLE001 — audio callback deadline
                     pass
             if was_playing and vote >= needed and not self._vetoed():
-                # He was already talking and GOAT started (or went on)
+                # He was already talking and Aeon started (or went on)
                 # speaking over him: the same half-second rule stops it.
                 self._vote_hist.clear()
                 self._status("confirmed interrupt — stopping playback" + self._evidence())
@@ -729,7 +729,7 @@ class DuplexAudio:
         elif vote >= needed:
             self._vote_hist.clear()
             if was_playing and self._vetoed():
-                # Somebody else talking over GOAT: keep the voice going. If it
+                # Somebody else talking over Aeon: keep the voice going. If it
                 # was him after all, the next vote re-checks fresh audio.
                 self._duck_active = False
                 self.duck_gain = 1.0
@@ -805,7 +805,7 @@ class DuplexAudio:
                                               0.5 * self.ear_gain + 0.5 * gain))
         clipped = float(np.mean(np.abs(audio) >= 0.99))
         if clipped > EAR_CLIP_FRACTION:
-            # clipped BEFORE GOAT ever saw it — the only cure is a lower
+            # clipped BEFORE Aeon ever saw it — the only cure is a lower
             # Windows mic level, so say so instead of pretending gain helps
             self._status(f"mic is too hot — {clipped * 100:.1f}% of that "
                          f"clipped; lower the input level")

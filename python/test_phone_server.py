@@ -159,7 +159,7 @@ async def main():
                   app.phone_live and app.tts.local_mute)
             await ws.send_str(json.dumps({"type": "text", "text": "hello goat"}))
             m = await recv(ws, "you")
-            check("typed text reaches GOAT and echoes",
+            check("typed text reaches Aeon and echoes",
                   app.texts == ["hello goat"] and m == {"type": "you", "text": "hello goat"})
             pcm = (np.sin(np.arange(16000) / 5) * 8000).astype("<i2").tobytes()
             await ws.send_bytes(pcm)
@@ -196,10 +196,10 @@ async def main():
             app.tts.on_sentence("Hi there.", np.zeros(800, dtype=np.float32) + 0.25)
             m = await recv(ws, "say")
             b = await recv(ws, "-")
-            check("GOAT's sentence arrives as text then audio",
+            check("Aeon's sentence arrives as text then audio",
                   m["type"] == "say" and m["text"] == "Hi there."
                   and len(b.data) == 1600)
-            # One device speaks, never both (his order 2026-10-17).
+            # One device speaks, never both.
             await ws.send_str(json.dumps({"type": "live", "on": False}))
             await asyncio.sleep(0.1)
             check("mic off, last input phone -> laptop stays silent",

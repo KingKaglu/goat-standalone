@@ -45,7 +45,7 @@ def main():
     screen_hands.dpi_init()
     eyes = live_eyes.LiveEyes()
     eyes.skip_pids |= {w["pid"] for w in screen_hands.windows()
-                       if w["title"].strip() == "GOAT"}
+                       if w["title"].strip() == "Aeon"}
     eyes.start()
     time.sleep(1.0)
     proc = psutil.Process()

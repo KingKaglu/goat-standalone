@@ -18,7 +18,7 @@ import numpy as np
 
 import dsp
 import live_talk
-import tts_edge  # noqa: F401 — GOAT has it loaded; a cold import would stall the loop
+import tts_edge  # noqa: F401 — Aeon has it loaded; a cold import would stall the loop
 
 PASS = FAIL = 0
 
@@ -138,7 +138,7 @@ async def main():
 
     import time as _t
     t_a = _t.monotonic()
-    res = await lt.reply([{"text": "Giorgi: two plus two"}], on_t, on_c, on_a)
+    res = await lt.reply([{"text": "The user: two plus two"}], on_t, on_c, on_a)
     check("the turn ends when the sound does, not 2-4 s later at turnComplete",
           _t.monotonic() - t_a < 0.4, _t.monotonic() - t_a)
     check("a text turn comes back as transcript + 16 kHz audio",
@@ -147,9 +147,9 @@ async def main():
     check("first sound is timed", res["ttft"] is not None)
 
     got = {"text": [], "audio": [], "calls": []}
-    res = await lt.reply([{"text": "Giorgi: open notepad"}], on_t, on_c, on_a)
+    res = await lt.reply([{"text": "The user: open notepad"}], on_t, on_c, on_a)
     tr = [m for m in ws.sent if "toolResponse" in m]
-    check("a tool call reaches GOAT's hands", got["calls"] == [("do_now", {"command": "open notepad"})],
+    check("a tool call reaches Aeon's hands", got["calls"] == [("do_now", {"command": "open notepad"})],
           got["calls"])
     check("...and the spoken follow-up after it belongs to the same turn",
           "".join(got["text"]) == "Sir, opening Notepad." and got["audio"], got)
@@ -158,7 +158,7 @@ async def main():
           tr[-1:])
 
     got = {"text": [], "audio": [], "calls": []}
-    task = asyncio.create_task(lt.reply([{"text": "Giorgi: tell me a story"}], on_t, on_c, on_a))
+    task = asyncio.create_task(lt.reply([{"text": "The user: tell me a story"}], on_t, on_c, on_a))
     await asyncio.sleep(0.1)
     task.cancel()                      # his words cut it off
     try:
@@ -172,7 +172,7 @@ async def main():
     # in-socket path, which still covers a turn cut AFTER it started.
     lt._recycle = False
     got = {"text": [], "audio": [], "calls": []}
-    res = await lt.reply([{"text": "Giorgi: three times three"}], on_t, on_c, on_a)
+    res = await lt.reply([{"text": "The user: three times three"}], on_t, on_c, on_a)
     check("the cut-off story never leaks into the next answer",
           "".join(got["text"]) == "Nine." and " a time" not in story, (story, got["text"]))
     check("...and the old turn's 'interrupted' doesn't end the new one (no silence)",
@@ -183,9 +183,9 @@ async def main():
     async def no_connect():
         raise OSError("no network")
     lt2._connect = no_connect
-    res = await lt2.reply([{"text": "Giorgi: hi"}], on_t, on_c, on_a)
+    res = await lt2.reply([{"text": "The user: hi"}], on_t, on_c, on_a)
     check("no connection -> ok False (the REST voice takes the turn)", not res["ok"], res)
-    await lt2.reply([{"text": "Giorgi: hi"}], on_t, on_c, on_a)
+    await lt2.reply([{"text": "The user: hi"}], on_t, on_c, on_a)
     check("two failures in a row rest Live for a while", not lt2.usable())
 
     # 2026-10-26 08:22: the first turn after ~37 min idle went into a dead
@@ -217,7 +217,7 @@ async def main():
     await lt3.warm()
     check("Google's goAway: the next turn gets a fresh session", len(dials) == 3, len(dials))
     got = {"text": [], "audio": [], "calls": []}
-    res = await lt3.reply([{"text": "Giorgi: hi"}], on_t, on_c, on_a)
+    res = await lt3.reply([{"text": "The user: hi"}], on_t, on_c, on_a)
     check("...which answers", res["ok"] and "".join(got["text"]) == "Hi.", (res, got))
 
     # 2026-11-05: gemini-3.8-live refused any thinkingConfig at setup, so
@@ -239,7 +239,7 @@ async def main():
         lt4._reader = asyncio.create_task(lt4._read(w))
     lt4._connect_once = picky_once
     got = {"text": [], "audio": [], "calls": []}
-    res = await lt4.reply([{"text": "Giorgi: capital of Australia"}], on_t, on_c, on_a)
+    res = await lt4.reply([{"text": "The user: capital of Australia"}], on_t, on_c, on_a)
     check("a model that refuses thinkingConfig still answers the same turn",
           res["ok"] and "".join(got["text"]) == "Sir, Canberra." and len(tries) == 2,
           (res, got, len(tries)))
@@ -268,7 +268,7 @@ async def main():
     lt5._connect = mute_connect
     keep, live_talk.FIRST_S = live_talk.FIRST_S, 0.3
     t_m = _t.monotonic()
-    res = await lt5.reply([{"text": "Giorgi: how far is the moon"}], on_t, on_c, on_a)
+    res = await lt5.reply([{"text": "The user: how far is the moon"}], on_t, on_c, on_a)
     live_talk.FIRST_S = keep
     check("Live silent -> the turn fails at FIRST_S, not later",
           not res["ok"] and _t.monotonic() - t_m < 1.0, res)
@@ -286,7 +286,7 @@ async def main():
     lt6._connect = call_connect
     keep_tail, live_talk.TOOL_TAIL_S = live_talk.TOOL_TAIL_S, 0.2
     got = {"text": [], "audio": [], "calls": []}
-    res = await lt6.reply([{"text": "Giorgi: 434 euros in lari"}], on_t, on_c, on_a)
+    res = await lt6.reply([{"text": "The user: 434 euros in lari"}], on_t, on_c, on_a)
     live_talk.TOOL_TAIL_S = keep_tail
     check("a call-only turn says it made no sound",
           res["ok"] and res.get("sound") is None and res.get("called"), res)
@@ -295,7 +295,7 @@ async def main():
         import talk_brain
         real = live_talk.LiveTalk(talk_brain.GeminiTalk())
         got = {"text": [], "audio": [], "calls": []}
-        res = await real.reply([{"text": talk_brain.clock_note() + "\n\nGiorgi: what's two plus two?"}],
+        res = await real.reply([{"text": talk_brain.clock_note() + "\n\nUser: what's two plus two?"}],
                                on_t, on_c, on_a)
         check("REAL Live turn on his key answers fast",
               res["ok"] and res["ttft"] is not None and res["ttft"] < 3.0 and sum(got["audio"]) > 8000,

@@ -1,6 +1,6 @@
 """Real sight: the screen as things, not as a picture to guess at.
 
-His order, 2026-10-21: "I want the GOAT to actually see my screen, not see
+His order, 2026-10-21: "I want the Aeon to actually see my screen, not see
 only with screenshots and then guess where to click." The old loop was
 screenshot -> read grid numbers off a downscaled image -> click a pixel ->
 screenshot again to find out whether it hit. Every step a guess.
@@ -18,7 +18,7 @@ look()     both merged into numbered MARKS drawn on one screenshot plus a
            mark 12 and lands on the element's exact centre.
 find()     text query -> exact element/word positions, no image at all.
 read()     everything written in the window, no image.
-changes()  what changed since GOAT last looked (areas + the new text).
+changes()  what changed since Aeon last looked (areas + the new text).
 wait_for() poll until text appears/disappears or the screen settles,
            instead of blind waits and repeated screenshots.
 act_and_report() runs a click/keypress and says what it changed, so an
@@ -48,7 +48,7 @@ _last_small = {}           # region key -> small grey frame, for changes()
 
 def target(target_spec=None) -> dict:
     """The window to look at, as {hwnd,title,app,left,top,width,height}.
-    None = the window he's using (topmost that isn't GOAT); "screen" = the
+    None = the window he's using (topmost that isn't Aeon); "screen" = the
     whole desktop; otherwise a title fragment or hwnd."""
     import fast_hands
     if target_spec in (None, "", "window", "front"):
@@ -713,7 +713,7 @@ def _describe_change(boxes: list, box, ocr: bool = True) -> str:
 
 
 def changes(target_spec=None) -> str:
-    """What changed in the window since GOAT last looked at it."""
+    """What changed in the window since Aeon last looked at it."""
     global _changes_seq
     win = target(target_spec)
     box = (win["left"], win["top"], win["width"], win["height"])
@@ -779,8 +779,7 @@ def _settle(box, before, quiet: float = 1.15, grab=None):
     """Watch the view after an action: (last frame, changed boxes vs before).
 
     The old check slept a fixed 0.35 s and then looked once, so every click
-    cost that much even when the app answered in 30 ms (his order
-    2026-11-15: faster hands). Now the view is polled: the moment something
+    cost that much even when the app answered in 30 ms. Now the view is polled: the moment something
     changes and then holds still for SETTLE_CALM_S, it returns. An action
     that changes nothing still gets `quiet` seconds before it is called a
     no-op (Calculator's "=" landed late, 2026-10-21)."""
@@ -839,7 +838,7 @@ def wait_for(text: str | None = None, gone: str | None = None,
         if text and not target_spec:
             # "wait for Calculator" right after launching it: the app shows
             # up as a new window, not as text inside the old one (2026-10-21,
-            # GOAT's brain timed out on exactly this).
+            # Aeon's brain timed out on exactly this).
             want = _norm(text)
             hit = next((w for w in screen_hands.windows()
                         if want in _norm(w["title"])), None)

@@ -13,7 +13,7 @@ What stands in for Win32 here:
   the whole screen when the toolkit doesn't report them.
 - The cursor position can't be read on Wayland: we report where we last put it.
 - Aeon hands (2026-11-24): our own GNOME Shell extension (linux/aeon-hands@
-  kingkaglu) lifts all of the above when it is loaded: real window rects,
+  aeon-app) lifts all of the above when it is loaded: real window rects,
   focus/maximize/minimize/close any window, exact pointer warp and position.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ import plat_linux
 ENABLED = os.environ.get("GOAT_SCREEN", "on").strip().lower() not in (
     "off", "0", "no", "false")
 _LOCK = threading.RLock()
-LIVE_TITLE = "GOAT live"
+LIVE_TITLE = "Aeon live"
 
 _last_xy = [0, 0]
 
@@ -286,7 +286,7 @@ def _ydo(*args: str) -> None:
 
 
 # --------------------------------------------------------------------------
-# Aeon hands — our GNOME Shell extension (linux/aeon-hands@kingkaglu)
+# Aeon hands — our GNOME Shell extension (linux/aeon-hands@aeon-app)
 # --------------------------------------------------------------------------
 # Wayland lets no ordinary app raise, maximize or read the geometry of another
 # app's window, or place the pointer. The shell itself can, so a tiny
@@ -295,9 +295,9 @@ def _ydo(*args: str) -> None:
 # the first login once it's installed: `python screen_hands_linux.py install`).
 
 _SHELL_DEST = "org.gnome.Shell"
-_HANDS_PATH = "/org/kingkaglu/AeonHands"
-_HANDS_IFACE = "org.kingkaglu.AeonHands"
-_HANDS_UUID = "aeon-hands@kingkaglu"
+_HANDS_PATH = "/org/aeonapp/AeonHands"
+_HANDS_IFACE = "org.aeonapp.AeonHands"
+_HANDS_UUID = "aeon-hands@aeon-app"
 _hands_state = {"down_until": 0.0}
 
 
@@ -792,7 +792,7 @@ def _qt_call(widget, slot: str) -> None:
 def self_window() -> dict | None:
     """Aeon's own main window, from Qt (AT-SPI skips our own process)."""
     for t in _qt_tops():
-        if t.windowTitle().strip() in ("GOAT", "Aeon") or not t.parent():
+        if t.windowTitle().strip() in ("Aeon", "Aeon") or not t.parent():
             g = t.frameGeometry()
             return {"hwnd": 0, "title": t.windowTitle(), "pid": os.getpid(),
                     "left": g.x(), "top": g.y(), "width": g.width(),

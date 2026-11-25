@@ -13,7 +13,7 @@ One module, three doors that all ask it the same question:
   asks instead of closing;
 - the brain's shell tools (Bash/PowerShell) pass through a PreToolUse hook
   (goat_app) that reads the command for a close/kill aimed at a protected
-  window and blocks it with "ask Giorgi first";
+  window and blocks it with "ask the user first";
 - screen_hands refuses alt+f4 / ctrl+f4 with a protected window in front.
 
 His yes (YES_RE, the very next thing he says) either runs the reflex's
@@ -103,7 +103,7 @@ def approval_key(scope: str, action: str, payload) -> str:
 
 def ask(what: str, run=None, no_line: str = "", *, key: str | None = None,
         strict_yes: bool = False) -> None:
-    """Remember the question GOAT just asked. `run` is the close to perform
+    """Remember the question Aeon just asked. `run` is the close to perform
     on his yes (reflex lane); None means "let the brain retry". A keyed
     request grants only that exact retry once. `strict_yes` rejects close-only
     phrases such as "close it" for payments, deletes, and other actions."""
@@ -206,7 +206,7 @@ def _titles(pid: int) -> list:
 def process_reason(pid: int, kill: bool = False, title: str = "") -> str | None:
     """Why closing/killing this process needs his yes — or None."""
     if not pid or pid == os.getpid():
-        return None     # GOAT itself has its own, harder guard
+        return None     # Aeon itself has its own, harder guard
     p = _proc(pid)
     if p is None:
         return None
@@ -216,15 +216,15 @@ def process_reason(pid: int, kill: bool = False, title: str = "") -> str | None:
         parents = []
     name = _name(p)
     title = title or next(iter(_titles(pid)), "")
-    # Documents first: a Notepad GOAT opened is still HIS once he typed in it.
+    # Documents first: a Notepad Aeon opened is still HIS once he typed in it.
     if name in EDITORS:
         if kill:
             return f"{_label(name, title)} — killing it loses anything unsaved"
         if any(UNSAVED_RE.search(t or "") for t in ([title] + _titles(pid))):
             return f"{_label(name, title)} — it has unsaved work"
         return None
-    # GOAT's own tools (its engine's shells, servers it started) are GOAT's
-    # to stop — even a pwsh.exe is not "his session" when GOAT spawned it.
+    # Aeon's own tools (its engine's shells, servers it started) are Aeon's
+    # to stop — even a pwsh.exe is not "his session" when Aeon spawned it.
     if any(a.pid == os.getpid() for a in parents):
         return None
     if name in TERMINALS:
@@ -350,8 +350,8 @@ def check_command(cmd: str) -> str | None:
 
 def block_message(reason: str) -> str:
     """What the brain is told when its close is stopped."""
-    return ("BLOCKED by GOAT's close guard: that would close " + reason + ". "
-            "Giorgi's order: never close a window with a running session or "
+    return ("BLOCKED by Aeon's close guard: that would close " + reason + ". "
+            "The user's order: never close a window with a running session or "
             "unsaved work without asking. Ask him out loud, naming exactly "
             "which window, and wait for his yes — then run the same close "
             "again. Do not try another way to close it.")

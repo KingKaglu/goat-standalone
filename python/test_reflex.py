@@ -5,7 +5,7 @@ Two jobs, and the second matters more than the first:
   1. Everything he actually says must MATCH, in English and Georgian, and
      resolve to the right thing.
   2. Everything else must NOT match. A reflex that fires on "fix the build"
-     or "how do I open a file?" is worse than a slow GOAT — it would act on a
+     or "how do I open a file?" is worse than a slow Aeon — it would act on a
      question. Every miss here has to fall through to a brain.
 
 Free: no model, no network, no audio. Run it with
@@ -196,7 +196,7 @@ hits("Google-ი გახსენი.", "open_url", "ka", "google.com")
 # Unknown targets never get a process killed or the front window closed.
 falls_through("close zzzznotawindow")
 falls_through("დახურე ზზზზარაფერი", "ka")
-# Wi-Fi off cuts GOAT's own ear and the phone link: a reflex, but one that
+# Wi-Fi off cuts Aeon's own ear and the phone link: a reflex, but one that
 # ASKS first (device_reflex, 2026-10-19) — never flips it outright.
 hits("turn off the wifi", "confirm", detail="wifi off")
 falls_through("გამორთე ლეპტოპი", "ka")
@@ -209,7 +209,7 @@ check("quitting an app that is not running says so, never 'closed it'",
       "was not running" in reflex._quit_apps(["goat-selftest"]))
 del reflex.QUIT_APPS["goat-selftest"]
 
-# ----------------------------------------------- answers GOAT gives itself
+# ----------------------------------------------- answers Aeon gives itself
 hits("what time is it", "answer", detail="time")
 hits("what's the date", "answer", detail="date")
 hits("battery", "answer", detail="battery")
@@ -335,8 +335,8 @@ hits("open the downloads folder", "open_path", detail="downloads")
 hits("open documents", "open_path", detail="documents")
 hits("Restart GOAT.", "restart")
 hits("Restart.", "restart")
-hits("Hello GOAT, please restart now.", "restart")
-hits("reload", "keys", detail="refresh")       # the page, not GOAT
+hits("Hello Aeon, please restart now.", "restart")
+hits("reload", "keys", detail="refresh")       # the page, not Aeon
 # Looking, people, the machine itself and anything unsure: a brain.
 falls_through("show me my phone screen")
 falls_through("what is on my phone screen")

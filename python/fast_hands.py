@@ -9,8 +9,8 @@ back in — five model round trips for two keystrokes.
 This module is what the reflex lane calls instead:
 
 - keys(): a key chord aimed at the window he means — the topmost real
-  window that is NOT GOAT (and for tab verbs, the topmost browser) — focused
-  first, so a chord can never land on GOAT itself.
+  window that is NOT Aeon (and for tab verbs, the topmost browser) — focused
+  first, so a chord can never land on Aeon itself.
 - click_named(): "click Subscribe" finds the control by its accessible name
   through Windows UI Automation (the same tree screen readers use) and
   clicks its centre. No screenshot, no model. If nothing matches it returns
@@ -55,7 +55,7 @@ def _proc_name(pid: int) -> str:
 def target_window(browser: bool = False) -> dict | None:
     """The window he is talking about: the topmost real window that isn't
     GOAT. EnumWindows walks the z-order front to back, so the first hit is
-    what he last used — even when GOAT's own window has the focus because he
+    what he last used — even when Aeon's own window has the focus because he
     was just looking at it."""
     own = os.getpid()
     for w in screen_hands.windows():

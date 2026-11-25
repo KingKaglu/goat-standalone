@@ -1,4 +1,4 @@
-"""Live eyes: GOAT watches the laptop continuously, not one screenshot at a time.
+"""Live eyes: Aeon watches the laptop continuously, not one screenshot at a time.
 
 His goal, 2026-11-01: "I want you to be in my laptop, be live, see everything
 in time" (better for trading and overall). No model can hold a 30 fps video,
@@ -100,7 +100,7 @@ class LiveEyes:
         self.seq = 0                  # event counter, for "since" queries
         self.tick = 0                 # pixel ticks done
         self.version = 0              # cache refreshes done
-        self.front: dict = {}         # window he's on (not GOAT)
+        self.front: dict = {}         # window he's on (not Aeon)
         self.box = None               # its client area (l, t, w, h)
         self.ui: list = []            # cached controls of that window
         self.lines: list = []         # cached OCR lines of that window
@@ -249,8 +249,8 @@ class LiveEyes:
 
     # ----------------------------------------------------------- refresh --
     def _front_window(self):
-        """Topmost real window that isn't GOAT (fast_hands.target_window's
-        rule, with GOAT's pid list settable for the standalone test)."""
+        """Topmost real window that isn't Aeon (fast_hands.target_window's
+        rule, with Aeon's pid list settable for the standalone test)."""
         import fast_hands
         w = None
         for c in screen_hands.windows():
@@ -412,7 +412,7 @@ class LiveEyes:
                 with self.lock:
                     self.tick += 1
                     self.cv.notify_all()
-            except Exception as e:  # noqa: BLE001 — the eyes never kill GOAT
+            except Exception as e:  # noqa: BLE001 — the eyes never kill Aeon
                 self.error = f"{type(e).__name__}: {e}"
                 time.sleep(1.0)
             self.stats.append((time.monotonic() - t0) * 1000)
@@ -611,9 +611,9 @@ if __name__ == "__main__":
     proc = psutil.Process()
     proc.cpu_percent()
     eyes = LiveEyes()
-    # Outside GOAT, GOAT's own window would be "the front": skip it.
+    # Outside Aeon, Aeon's own window would be "the front": skip it.
     eyes.skip_pids |= {w["pid"] for w in screen_hands.windows()
-                       if w["title"].strip() in ("GOAT", "Aeon")}
+                       if w["title"].strip() in ("Aeon", "Aeon")}
     _EYES = eyes.start()
     time.sleep(secs)
     cpu = proc.cpu_percent()

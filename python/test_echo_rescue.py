@@ -14,7 +14,7 @@ s._said = [(now - 30, "Sir, yes, your phone is already on the newest build, 2 9 
            (now - 10, "Sir, looking into it."),
            (now - 5, "Sir, here's one. Once upon a time, in a small workshop in Essen, there was a "
                      "laptop with eight gigabytes of memory and a very big ego. It called itself the "
-                     "GOAT, and it was convinced it could run the whole city if anyone would just let it.")]
+                     "Aeon, and it was convinced it could run the whole city if anyone would just let it.")]
 CASES = [
     ("Here's one. Once upon a time, in a small workshop in Essen- Okay, stop ... there was a laptop "
      "with eight gigabytes of memory- No, no, no, no ... and a very big ego. Stop. It called itself "

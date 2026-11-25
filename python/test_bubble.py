@@ -7,7 +7,7 @@ it, and an OS-level minimize collapses too).
 
 TRAP THIS FILE AVOIDS (paid for once already, 2026-09-14 design pass): a Qt
 harness that constructs GoatWindow writes preferences, and the real
-`ui-config.json` is Giorgi's live session. UI_CONFIG is redirected to a temp
+`ui-config.json` is the user's live session. UI_CONFIG is redirected to a temp
 file before any window exists, so running the tests can never reset his theme.
 
 Run: py -3.13 test_bubble.py   (add --render to also write PNGs of each theme)
@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 import ui_qt
 
 # Redirect preferences BEFORE a window can save any. Seeded with a known state
-# so the assertions below do not depend on how he happens to have GOAT set up.
+# so the assertions below do not depend on how he happens to have Aeon set up.
 _TMP_CFG = os.path.join(tempfile.gettempdir(), "goat-bubble-test-config.json")
 with open(_TMP_CFG, "w", encoding="utf-8") as _fh:
     json.dump({"theme": "ember", "scale": 1.0, "ontop": False,
@@ -251,7 +251,7 @@ def render_themes(app) -> None:
 
 
 def main() -> int:
-    print("=== GOAT bubble ===\n")
+    print("=== Aeon bubble ===\n")
     app = QApplication.instance() or QApplication(sys.argv)
     test_widget(app)
     print()

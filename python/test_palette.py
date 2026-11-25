@@ -59,19 +59,19 @@ def pump(ms: int = 0):
 
 def test_rank():
     print("rank / filter")
-    check(up.rank("re", "Restart GOAT") > up.rank("re", "Theme · Ember"),
+    check(up.rank("re", "Restart Aeon") > up.rank("re", "Theme · Ember"),
           "prefix beats substring")
-    check(up.rank("goat", "Restart GOAT") > 0, "word start matches")
-    check(up.rank("rsg", "Restart GOAT") > 0, "letters in order match")
-    check(up.rank("zzz", "Restart GOAT") == 0, "no match is 0")
+    check(up.rank("goat", "Restart Aeon") > 0, "word start matches")
+    check(up.rank("rsg", "Restart Aeon") > 0, "letters in order match")
+    check(up.rank("zzz", "Restart Aeon") == 0, "no match is 0")
     check(up.rank("mic", "Mute the mic") > up.rank("mic", "x", "microphone"),
           "title beats keywords")
     E = up.Entry
-    es = [E("Actions", "Restart GOAT", "", None), E("Actions", "New chat", "", None),
+    es = [E("Actions", "Restart Aeon", "", None), E("Actions", "New chat", "", None),
           E("Settings", "Theme · Ember", "", None), E("Pages", "Memory", "", None),
           E("Skills", "morning-briefing", "", None, "start of day brief")]
     got = [e.title for e in up.filter_entries(es, "re")]
-    check(got[0] == "Restart GOAT", f"best first: {got}")
+    check(got[0] == "Restart Aeon", f"best first: {got}")
     check("New chat" not in got, f"non-matches dropped: {got}")
     got = [e.section for e in up.filter_entries(es, "")]
     check(got == ["Actions", "Actions", "Settings", "Pages", "Skills"],

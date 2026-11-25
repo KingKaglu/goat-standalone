@@ -1,11 +1,11 @@
-"""GOAT's game mind: GOAT itself plays a game live (2026-11-02, his order).
+"""Aeon's game mind: Aeon itself plays a game live (2026-11-02, his order).
 
-Giorgi: "We were trying to achieve real-time decision-making while real-time
-gameplay" ... "I don't want the autopilot. I want GOAT to play it."
+The user: "We were trying to achieve real-time decision-making while real-time
+gameplay" ... "I don't want the autopilot. I want Aeon to play it."
 
 Claude's turns take seconds and need screenshots; the autopilot is fixed
 rules. The mind is neither: its own Gemini Live session (the same fast model
-as GOAT's voice, thinking off) is fed the game view as a small JPEG every
+as Aeon's voice, thinking off) is fed the game view as a small JPEG every
 step, straight from the screen capture (no screenshot tool, no Claude
 tokens), and answers each frame with one `act` call: keys to press or hold,
 a point to aim/click at, a short thought. The act runs, the next frame goes
@@ -81,7 +81,7 @@ ACT_TOOL = {"functionDeclarations": [{
         "required": ["thought"],
     }}]}
 
-SYSTEM = """You are GOAT, Giorgi's own AI, playing a video game yourself, live, \
+SYSTEM = """You are Aeon, the user's own AI, playing a video game yourself, live, \
 while he watches. Every user message is the CURRENT frame of the game (the \
 newest picture is the truth) plus what your last move did. Answer EVERY \
 message with exactly one call to act, nothing else: no speech, no text. \
@@ -162,7 +162,7 @@ class Mind:
             target=self._run, args=(win, goal, notes, box, limit),
             daemon=True, name="game-mind")
         self._thread.start()
-        return (f"GOAT is playing {win.get('title', '')[:50]!r} itself: goal "
+        return (f"Aeon is playing {win.get('title', '')[:50]!r} itself: goal "
                 f"{goal[:80]!r}, view {box}, stops after {limit:.0f}s or the "
                 "moment he touches the keyboard or mouse")
 

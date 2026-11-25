@@ -220,7 +220,7 @@ async def main():
         # ---- ONE BRAIN (2026-09-23, his order) ----
         # The talking lane (Gemini / Sonnet) is gone. Every non-reflex turn
         # reaches the one Claude brain, carrying a live desktop note, and the
-        # brain's own text is what GOAT says.
+        # brain's own text is what Aeon says.
         g.BACKCHANNEL_MODE = "off"      # no stray listening-noise tasks here
         g.live_view = type("LV", (), {
             "note": staticmethod(lambda: "[live desktop, test note]"),
@@ -377,7 +377,7 @@ async def main():
             if c.queries:
                 break
             await asyncio.sleep(0.01)
-        check("talking over GOAT cuts the answer and answers him",
+        check("talking over Aeon cuts the answer and answers him",
               interrupted and mid == (True, True, [])
               and len(c.queries) == 1
               and c.queries[0].endswith("what time is it")
@@ -490,7 +490,7 @@ async def main():
         check("pm reset wording -> 18:05",
               app.claude_reset == "18:05", f"reset={app.claude_reset}")
 
-        # 10. THE BRAIN SPEAKS: its streamed text is what GOAT says, in the
+        # 10. THE BRAIN SPEAKS: its streamed text is what Aeon says, in the
         #     middle, and the turn closes cleanly
         def _ev(delta):
             return StreamEvent(uuid="u", session_id="s",
@@ -796,7 +796,7 @@ async def main():
     # 19. tool-step describer
     class _Blk:
         name = "Edit"
-        input = {"file_path": "C:/Users/giorg/projects/goat-standalone-master/python/ui_qt.py"}
+        input = {"file_path": "<AEON_HOME>/python/ui_qt.py"}
     check("_describe_tool renders 'Edit — ui_qt.py'",
           g._describe_tool(_Blk()) == "Edit — ui_qt.py",
           g._describe_tool(_Blk()))
@@ -1116,7 +1116,7 @@ async def main():
     te = e._turn_effort
     check("routing: a question goes low",
           te("What's the capital of Australia?", False) == "low")
-    check("routing: small talk goes low", te("Hey GOAT, how are you, man?", False) == "low")
+    check("routing: small talk goes low", te("Hey Aeon, how are you, man?", False) == "low")
     check("routing: a simple order runs at task depth",
           te("Delete all the League of Legends images.", False) == g.TASK_EFFORT)
     check("routing: a code order keeps his dial",
@@ -1199,7 +1199,7 @@ async def main():
         return (app.client.models[-1] if app.client.models else app.model), brain
 
     r = make_app(MockClient())
-    m, b = await brain_for(r, "Hey GOAT, how's it going?")
+    m, b = await brain_for(r, "Hey Aeon, how's it going?")
     check("brain: small talk -> sonnet 5.5", m == g.MODEL_TALK and b.endswith("|talk|low"), (m, b))
     m, b = await brain_for(r, "Open YouTube and play some lo-fi.")
     # 2026-10-17, his order: Opus only for code or planning; tasks stay on Sonnet.
@@ -1228,7 +1228,7 @@ async def main():
     check("brain: 'which model' is told who answers this turn",
           "[this turn: sonnet 5.5 is answering" in r.client.queries[-1], r.client.queries)
     g.BRAIN_ROUTING = False
-    m, b = await brain_for(r, "Hey GOAT, how's it going?")
+    m, b = await brain_for(r, "Hey Aeon, how's it going?")
     check("brain: GOAT_BRAIN_ROUTE=off keeps every turn on the working brain",
           m == g.MODEL_FULL, (m, b))
     g.BRAIN_ROUTING = old_route

@@ -1,6 +1,6 @@
-"""Episodic memory: GOAT remembers each day as a day, on its own.
+"""Episodic memory: Aeon remembers each day as a day, on its own.
 
-Layer 3 of his 2026-10-20 ask ("give the GOAT the consciousness"): the
+Layer 3 of his 2026-10-20 ask ("give the Aeon the consciousness"): the
 journal/RECENT.md notes only exist when the brain remembers to write them at
 wrap-up, and they record tasks, never how the day went or how he was. This
 fills that in without him or the brain doing anything: once a day is over
@@ -41,7 +41,7 @@ START = "<!-- episodes:start -->"
 END = "<!-- episodes:end -->"
 
 SYSTEM = (
-    "You are GOAT, Giorgi's personal voice assistant, writing your own diary "
+    "You are Aeon, the user's personal voice assistant, writing your own diary "
     "entry about one day you spent with him, from the transcript of what he "
     "said and what you answered. First person (\"I\"), plain English, no "
     "markdown beyond the format below. Only what the transcript shows: never "

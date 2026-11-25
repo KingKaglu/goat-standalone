@@ -1,8 +1,8 @@
 """What is happening on his laptop RIGHT NOW, as one short note.
 
-His complaint, 2026-09-23: asked about his screen, GOAT answered "I can't see
+His complaint, 2026-09-23: asked about his screen, Aeon answered "I can't see
 the screen directly — that's the working side's job, but I can check which
-terminal processes are running." He wants GOAT to perceive everything on the
+terminal processes are running." He wants Aeon to perceive everything on the
 machine instantly. A screenshot is real sight but costs a tool round trip and
 image tokens; most questions ("what's open", "what am I watching", "what is
 eating my CPU", "close that") only need the desktop's STATE, and that is
@@ -30,8 +30,8 @@ _procs: dict = {}
 _primed_at = [0.0]
 
 # Titles that are never his content.
-_SKIP_TITLES = {"Program Manager", "Windows Input Experience", "GOAT", "Aeon",
-                "GOAT live"}
+_SKIP_TITLES = {"Program Manager", "Windows Input Experience", "Aeon", "Aeon",
+                "Aeon live"}
 
 
 def _cpu_top(n: int = 5) -> list:
@@ -114,14 +114,14 @@ def note(max_windows: int = 12) -> str:
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 pid_name[w["pid"]] = "?"
         front = _front_title()
-        # The front window, ignoring GOAT's own (he is talking to it).
+        # The front window, ignoring Aeon's own (he is talking to it).
         mine = [w for w in wins if w["pid"] != _ME
                 and w["title"] not in _SKIP_TITLES]
         top = next((w for w in mine if not w["minimized"]), None)
         if front and front not in _SKIP_TITLES:
             parts.append(f"front window: {front}")
         elif top:
-            parts.append(f"front window (under GOAT): {top['title']} "
+            parts.append(f"front window (under Aeon): {top['title']} "
                          f"[{pid_name.get(top['pid'], '?')}]")
         listed = [f"{w['title'][:70]} [{pid_name.get(w['pid'], '?')}"
                   + (", minimized" if w["minimized"] else "") + "]"

@@ -1,15 +1,15 @@
-"""Talking over GOAT on the laptop, through GOAT's REAL audio path offline:
+"""Talking over Aeon on the laptop, through Aeon's REAL audio path offline:
 WebRTC AEC3 + Silero VAD + the gates + the duck + the vote, 10 ms blocks on a
 simulated clock. No microphone or speakers.
 
-2026-11-02, his report: he could not cut GOAT off on the laptop. Measured
+2026-11-02, his report: he could not cut Aeon off on the laptop. Measured
 here: his own voice is ~88% voiced chunks clean, but during double-talk the
 canceller's suppressor leaves ~43% of them voiced, while the confirm vote
-asked for 16 of 20 (80%) — so he had to talk 2-3 s over GOAT or it never
-stopped. Fix: once GOAT has ducked for a possible interrupt, the vote drops to
+asked for 16 of 20 (80%) — so he had to talk 2-3 s over Aeon or it never
+stopped. Fix: once Aeon has ducked for a possible interrupt, the vote drops to
 DUCKED_NEEDED and the duck is deeper (less echo = less suppression of him).
 
-Echo = GOAT's voice (testdata/aec/me.wav) through a delayed, smeared room
+Echo = Aeon's voice (testdata/aec/me.wav) through a delayed, smeared room
 path after one earlier reply (so the canceller is warm, as live). His voice =
 testdata/aec/him_long.wav at -6/-12/-18 dB under the echo, started at 8
 points in the reply. Run: py -3.13 test_barge_doubletalk.py
@@ -68,7 +68,7 @@ WARM_S, GAP_S = 6.0, 2.0
 
 def run(him_at: float | None, him_db: float = -12.0, echo_gain: float = 0.5,
         noise: float = 0.0003) -> float | None:
-    """Seconds from his first word to GOAT stopping (None = never). him_at is
+    """Seconds from his first word to Aeon stopping (None = never). him_at is
     measured from the start of the reply he talks over."""
     clock = Clock()
     audio_io.time = clock
@@ -124,9 +124,9 @@ def med(r):
 
 
 if __name__ == "__main__":
-    # GOAT on its own echo, nobody talking: it must never stop itself.
+    # Aeon on its own echo, nobody talking: it must never stop itself.
     clock_free = run(None)
-    check("GOAT never cuts itself off on its own (warm) echo", clock_free is None)
+    check("Aeon never cuts itself off on its own (warm) echo", clock_free is None)
 
     shipped = (audio_io.DUCKED_NEEDED, audio_io.DUCK_GAIN)
     new = {db: sweep(db) for db in (-6, -12, -18)}
@@ -138,7 +138,7 @@ if __name__ == "__main__":
     for db in new:
         print(f"[info] him {db:>3} dB under echo  new {new[db]}  old {old[db]}")
 
-    check("his voice 6 dB under GOAT's echo stops it at every start within 0.8 s",
+    check("his voice 6 dB under Aeon's echo stops it at every start within 0.8 s",
           all(x is not None and x <= 0.8 for x in new[-6]), new[-6])
     check("12 dB under: typical stop within 0.7 s (median)", med(new[-12]) <= 0.7,
           f"median {med(new[-12])}")

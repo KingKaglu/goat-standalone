@@ -6,7 +6,7 @@ replay-verified against captured WAVs. Scribe (scribe_v2) transcribed the
 same WAVs near-perfectly, so it is the primary route; Gladia stays as
 fallback if the Scribe key/route breaks.
 
-Used when GOAT is in Georgian mode OR bilingual ("auto") mode AND a key
+Used when Aeon is in Georgian mode OR bilingual ("auto") mode AND a key
 exists — plain English mode stays 100% local. Privacy note: in those modes
 utterance audio goes to the cloud STT provider's servers.
 
@@ -92,11 +92,11 @@ def available() -> bool:
 # Names/terms Scribe should be biased toward hearing; stt-fixes.json values
 # are folded in too, so every learned correction also becomes a hint.
 KEYTERM_SEED = [
-    "GOAT", "გოატი", "გიორგი", "Claude", "ქლოდი", "Fable", "Opus", "Gemini",
+    "Aeon", "ეონი", "Claude", "ქლოდი", "Fable", "Opus", "Gemini",
     # his own projects and the words he says around them — these are exactly
     # the tokens a general ka model guesses wrong (measured: ფასმეტრი →
     # "თასმეტრის"), and they are what most of his orders are ABOUT.
-    "ფასმეტრი", "ფასმეტრის", "fasmetri", "Chrome", "Vercel", "GitHub",
+    "Chrome", "Vercel", "GitHub",
     "დეპლოი", "ბილდი", "კომიტი", "ბრაუზერი", "ტერმინალი", "სქრიპტი",
 ]
 
@@ -146,8 +146,8 @@ def _scribe(key: str, wav: bytes, language: str | None):
 def _gladia_langs(language: str | None) -> dict:
     """Georgian pinned = Georgian ONLY. Measured 2026-10-24 on his clips:
     with ["ka", "en"] + code switching Gladia wrote his Georgian in Latin
-    letters or as English ("Camargo by Giorgi", "Good morning, good
-    morning"); ka-only wrote "გამარჯობა გიორგი…". English speech forced to
+    letters or as English ("Camargo by the user", "Good morning, good
+    morning"); ka-only wrote "გამარჯობა მეგობარო…". English speech forced to
     ka loops ("მელი მელი …") — the repetition gate in transcribe() drops
     that, and bilingual mode sends English to the GPU Whisper first."""
     if language == "ka":

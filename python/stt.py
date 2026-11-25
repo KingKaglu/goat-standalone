@@ -9,7 +9,7 @@ code:
     GOAT_STT_ENGINE    first engine asked            (default "chain")
     GOAT_STT_FALLBACK  asked when the first is down  (default none)
 
-"chain" is what GOAT did before this module existed, moved here unchanged:
+"chain" is what Aeon did before this module existed, moved here unchanged:
 local Whisper for English, and for Georgian the Live ear, then REST Gemini and
 Gladia (stt_whisper._georgian). It is always the last resort, so a missing or
 broken engine can only cost time, never the turn.

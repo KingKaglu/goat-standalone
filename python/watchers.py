@@ -1,7 +1,7 @@
-"""Background watchers: GOAT notices things on its own and says so.
+"""Background watchers: Aeon notices things on its own and says so.
 
 Finished downloads, low disk, low battery, a flapping charger and RAM
-starvation. Each alert goes to the phone as a push and, when GOAT is idle,
+starvation. Each alert goes to the phone as a push and, when Aeon is idle,
 is spoken on the laptop. Pure polling in one daemon thread; it never raises
 into the app and never speaks over a turn in progress."""
 import sys
@@ -53,7 +53,7 @@ class Watchers:
             try:
                 for kind, spoken, push in self.poll():
                     self.alert(kind, spoken, push)
-            except Exception as e:  # noqa: BLE001 — a watcher must never hurt GOAT
+            except Exception as e:  # noqa: BLE001 — a watcher must never hurt Aeon
                 print(f"[watchers] {type(e).__name__}: {e}")
 
     def _cool(self, kind: str, now: float) -> bool:
@@ -64,7 +64,7 @@ class Watchers:
 
     def alert(self, kind: str, spoken: str, push: str):
         eng = self.engine
-        try:     # 2026-11-16: GOAT remembers what it noticed (awareness.py)
+        try:     # 2026-11-16: Aeon remembers what it noticed (awareness.py)
             eng._inner.aware.note("alert", push, 5, what=kind)
         except Exception:  # noqa: BLE001
             pass
@@ -77,7 +77,7 @@ class Watchers:
         phone = getattr(eng, "phone", None)
         if phone is not None:
             try:
-                phone.notify("GOAT", push, f"watch-{kind}")
+                phone.notify("Aeon", push, f"watch-{kind}")
             except Exception:  # noqa: BLE001
                 pass
         try:

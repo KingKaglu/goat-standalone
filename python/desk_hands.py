@@ -11,7 +11,7 @@ total, read off the screen). Each is a few lines of work, done here with no
 Claude usage:
 
   write_file     make or add to a text file (Desktop by default) and open it
-  save_chat_log  GOAT's own chat with him, by day, into a text file
+  save_chat_log  Aeon's own chat with him, by day, into a text file
   work_hours     his Work-Hours-Pay.xlsx: read the week/month, or log hours
                  for a day (through Excel itself, so an open workbook updates
                  live and nothing fights over the file lock)
@@ -57,7 +57,7 @@ def _target(path: str) -> str:
     """A bare name lands on his Desktop; a name without an extension is .txt."""
     path = os.path.expandvars(os.path.expanduser((path or "").strip().strip('"')))
     if not path:
-        path = f"GOAT note {datetime.datetime.now():%Y-%m-%d %H%M}.txt"
+        path = f"Aeon note {datetime.datetime.now():%Y-%m-%d %H%M}.txt"
     if not os.path.isabs(path):
         head, tail = os.path.split(path)
         low = head.lower().replace("/", "\\")
@@ -156,7 +156,7 @@ def _day(s: str, today: datetime.date) -> datetime.date | None:
 
 
 def chat_lines(first: datetime.date, last: datetime.date, path: str = "") -> list:
-    """GOAT's chat with him between two days, as readable lines. The
+    """Aeon's chat with him between two days, as readable lines. The
     limit-retry spam ("[event: Claude's job failed]" every 20 minutes for
     two days) is folded into one line per run."""
     out, prev_ev, run = [], "", 0
@@ -194,10 +194,10 @@ def chat_lines(first: datetime.date, last: datetime.date, path: str = "") -> lis
             day = t.date()
             out.append("")
             out.append(f"===== {day:%A %d %B %Y} =====")
-        who = "Event" if user.startswith("[event") else "Giorgi"
+        who = "Event" if user.startswith("[event") else "The user"
         out.append(f"{t:%H:%M}  {who}: {user}")
         if reply:
-            out.append(f"       GOAT: {reply}")
+            out.append(f"       Aeon: {reply}")
     if run:
         out.append(f"        (... the same {run} more time(s))")
     return out
@@ -217,10 +217,10 @@ def save_chat_log(args: dict) -> str:
     lines = chat_lines(first, last)
     if not lines:
         return f"ERROR: no chat with him between {first} and {last} in the log"
-    head = (f"GOAT chat log — {first:%d %b} to {last:%d %b %Y}\n"
+    head = (f"Aeon chat log — {first:%d %b} to {last:%d %b %Y}\n"
             f"(saved {datetime.datetime.now():%d %b %Y %H:%M})\n")
     name = str(args.get("path") or "") or (
-        f"GOAT chat {first:%Y-%m-%d}" + (f" to {last:%Y-%m-%d}" if last != first else ""))
+        f"Aeon chat {first:%Y-%m-%d}" + (f" to {last:%Y-%m-%d}" if last != first else ""))
     res = write_file({"path": name, "content": head + "\n".join(lines) + "\n",
                       "open": args.get("open", True)})
     n = sum(1 for x in lines if x[:2].isdigit())
@@ -454,13 +454,13 @@ DECLS = [
                     "Use it for 'create a notepad / write this down / save this'.",
      "parameters": {"type": "object", "properties": {
          "path": {"type": "string", "description": "file name or full path; "
-                                                   "empty = 'GOAT note <time>.txt'"},
+                                                   "empty = 'Aeon note <time>.txt'"},
          "content": {"type": "string", "description": "the full text to write"},
          "mode": {"type": "string", "enum": ["new", "append"]},
          "open": {"type": "boolean", "description": "open it after (default true)"}},
          "required": ["content"]}},
     {"name": "save_chat_log",
-     "description": "Save GOAT's own chat with him (what he said, what you answered) "
+     "description": "Save Aeon's own chat with him (what he said, what you answered) "
                     "for some days into a text file on his Desktop and open it.",
      "parameters": {"type": "object", "properties": {
          "days": {"type": "integer", "description": "how many days back to today, default 2"},

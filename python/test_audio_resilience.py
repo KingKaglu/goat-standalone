@@ -1,7 +1,7 @@
 """Simulation: exceptions inside the audio callback and the VAD thread must
 be survived, not fatal — no hardware, no torch, no livekit needed.
 
-Run:  cd C:/Users/giorg/projects/goat-standalone-master/python && python test_audio_resilience.py
+Run:  cd <AEON_HOME>/python && python test_audio_resilience.py
 """
 import queue
 import threading
@@ -41,7 +41,7 @@ def make_audio():
     a._raw_rms_ema = None
     a._running = False  # _vad_loop drains the preloaded queue, then exits
     # The loopback tap (2026-09-28) is read in every callback; an unstarted
-    # one has nothing to give, so the callback falls back to GOAT's own block.
+    # one has nothing to give, so the callback falls back to Aeon's own block.
     a.loopback = LoopbackTap()
     a.music_on = False
     return a

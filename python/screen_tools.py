@@ -1,11 +1,10 @@
-"""The screen organ, wired into GOAT's tool belt.
+"""The screen organ, wired into Aeon's tool belt.
 
 Everything in screen_hands / screen_browser / screen_policy is plumbing. This
 file is the socket: it publishes two tools — `computer` and `browser` — through
 an in-process MCP server, so they appear in the working brain's tool list right
 next to Bash and Read, are called in exactly the same shape as every other
-tool, and need no separate process, port, or config file (Giorgi's order
-2026-09-14, item 5).
+tool, and need no separate process, port, or config file.
 
 One tool per organ, with an `action` field, rather than twenty small tools:
 that is the shape the model already knows from computer-use, and it keeps the
@@ -13,7 +12,7 @@ schema — which is re-sent on every single turn — small.
 
 Two cross-cutting jobs live here too:
 - The confirm gate (item 4). A confirm-tier action does not silently run: the
-  tool hands back what it wants to do and why it is gated, and Giorgi's answer
+  tool hands back what it wants to do and why it is gated, and the user's answer
   comes back as confirm=true on the retry. Nothing is refused, only slowed.
 - The ledger (item 6). Every action, allowed or gated, lands in a JSONL log and
   is pushed to the app's left panel as it happens, so a misfire is visible
@@ -46,7 +45,7 @@ LOG_PATH = __import__("goat_paths").state("screen-actions.jsonl")
 RECENT = deque(maxlen=120)
 
 _emit = None          # set by goat_app: pushes a line onto the work ledger
-_confirm_hook = None  # optional: ask Giorgi live instead of bouncing the call
+_confirm_hook = None  # optional: ask the user live instead of bouncing the call
 
 
 def set_emit(fn) -> None:
@@ -87,7 +86,7 @@ SHOT_PATH = __import__("goat_paths").state("live-shot.png")
 
 def _show_shot(png: bytes) -> None:
     """Hand the screenshot the brain is about to read to the Live window
-    (ui_qt.LiveWindow), so Giorgi sees what it sees. Written to a temp name
+    (ui_qt.LiveWindow), so the user sees what it sees. Written to a temp name
     and swapped in, so the UI never loads half a file."""
     if not _emit:
         return
@@ -198,14 +197,14 @@ def _gate(action: str, args: dict) -> str | None:
         if answer is False:
             _record({"tool": "gate", "action": action, "what": what,
                      "status": "gated", "confirmed": False, "reason": reason})
-            return f"Giorgi said no to: {what}"
+            return f"The user said no to: {what}"
     key = _approval_key(action, args, fg)
     close_guard.ask(what, no_line="I won't do that.", key=key,
                     strict_yes=True)
     _record({"tool": "gate", "action": action, "what": what,
              "status": "gated", "reason": reason})
     return (f"CONFIRM FIRST — {what}\nWhy it is gated: {reason}.\n"
-            f"Ask Giorgi in one short line. Only his next explicit yes can "
+            f"Ask the user in one short line. Only his next explicit yes can "
             f"approve this exact action; confirm=true alone is not approval. "
             f"After a yes, repeat this exact call with confirm=true. "
             f"Nothing has happened yet.")
@@ -309,7 +308,7 @@ COMPUTER_SCHEMA = {
         "grid": {"type": "boolean",
                  "description": "Coordinate grid on screenshots. Default true."},
         "confirm": {"type": "boolean",
-                    "description": "Set true ONLY after Giorgi has said yes to a "
+                    "description": "Set true ONLY after the user has said yes to a "
                                    "gated action."},
     },
     "required": ["action"],
@@ -383,16 +382,16 @@ more actions:
   monitors     - screen count and geometry.
   wait         - seconds=N, to let an app finish drawing.
   log          - the last screen actions taken, for debugging a misfire.
-  hide_self    - GOAT's own window floats on top of everything. Call this
+  hide_self    - Aeon's own window floats on top of everything. Call this
                  BEFORE driving another app, or clicks aimed at that app land
-                 on GOAT instead and screenshots show GOAT instead of the work.
-  show_self    - put GOAT's window back exactly as it was. Always finish with
+                 on Aeon instead and screenshots show Aeon instead of the work.
+  show_self    - put Aeon's window back exactly as it was. Always finish with
                  this once the screen work is done.
 
 Pass label="Pay now" (whatever the thing you are clicking says) when clicking
 anything consequential — it is what lets the safety gate see the intent.
 Destructive or money-shaped actions come back asking for confirmation: relay
-the question to Giorgi in one line, then repeat the call with confirm=true.
+the question to the user in one line, then repeat the call with confirm=true.
 """
 # Read at boot, like the gate itself: with GOAT_GUARDS off the last
 # paragraph says the gate is off instead of promising a question.
@@ -779,17 +778,17 @@ async def _computer(args: dict, patience: float = 0.0) -> dict:
         if isinstance(out, dict) and "content" in out:
             return out
         if not out.get("aside"):
-            return _text(out.get("reason", "GOAT's window was not found"))
-        return _text("GOAT is out of the way — the screen below is clear now. "
+            return _text(out.get("reason", "Aeon's window was not found"))
+        return _text("Aeon is out of the way — the screen below is clear now. "
                      "Call show_self when the work is done.")
 
     if action == "show_self":
         out = await _run("computer", action, args, screen_hands.step_back_in)
         if isinstance(out, dict) and "content" in out:
             return out
-        return _text("GOAT is back on screen"
+        return _text("Aeon is back on screen"
                      if out.get("restored") else
-                     out.get("reason", "GOAT's window was not found"))
+                     out.get("reason", "Aeon's window was not found"))
 
     if action == "cursor":
         return _text(f"mouse at {screen_hands.cursor_pos()}")
@@ -848,7 +847,7 @@ BROWSER_SCHEMA = {
         "limit": {"type": "integer",
                   "description": "Character cap for `text`. Default 6000."},
         "confirm": {"type": "boolean",
-                    "description": "Set true ONLY after Giorgi has said yes to a "
+                    "description": "Set true ONLY after the user has said yes to a "
                                    "gated action."},
     },
     "required": ["action"],
@@ -861,7 +860,7 @@ Far more reliable than clicking a tab strip: tabs are addressed by title or URL
 fragment, and page elements by CSS selector, so nothing breaks when the layout
 shifts.
 
-This talks to a browser GOAT starts on its own profile (Chrome refuses remote
+This talks to a browser Aeon starts on its own profile (Chrome refuses remote
 debugging on the everyday profile — a security rule, not a bug). Sign-ins in
 that profile persist, so it is a real browser you can keep using.
 
@@ -880,12 +879,12 @@ actions:
   coords  - match=... selector=...: where that element is ON SCREEN, so the
             `computer` tool can click or drag it. Use this for what the DOM
             cannot do - native file pickers, drag and drop, a PDF viewer.
-            Call computer hide_self first so GOAT is not covering the page.
+            Call computer hide_self first so Aeon is not covering the page.
   quit    - close the GOAT-driven browser.
   windows - his OWN browser windows (including non-debuggable ones).
   tabsearch - match=...: jump to a tab in the browser HE is already using, via
             the browser's own Ctrl+Shift+A tab search. Use this when he means
-            a tab in his everyday window rather than GOAT's.
+            a tab in his everyday window rather than Aeon's.
 """
 
 
@@ -1042,7 +1041,7 @@ GAME_SCHEMA = {
         "plan": {"type": "object",
                  "description": "autopilot: {fps, stop_after_s, rules:[...]}."},
         "goal": {"type": "string",
-                 "description": "play: what GOAT should achieve in the game."},
+                 "description": "play: what Aeon should achieve in the game."},
         "notes": {"type": "string",
                   "description": "play: the controls and tips for this game."},
         "seconds": {"type": "number",
@@ -1067,9 +1066,8 @@ and browser games only. His own keyboard/mouse input instantly stops play
 and releases every key. Games must run windowed or borderless (exclusive
 fullscreen captures black). Call computer hide_self first.
 
-HOW TO PLAY (his order 2026-11-02: GOAT plays itself, live; no screenshot
-loops, no autopilot unless he asks for one)
-- Any game with a picture, real-time or not: `play`. GOAT's game mind (a
+HOW TO PLAY
+- Any game with a picture, real-time or not: `play`. Aeon's game mind (a
   fast Gemini Live session) gets the game view straight from the screen
   ~1x a second and decides + acts itself each frame. You only start it
   (menus done, the world on screen), give goal + controls in notes, then
@@ -1083,7 +1081,7 @@ actions:
   check     - is the game window OK to drive; its view rect in real pixels.
   play      - goal= (+ notes= controls/tips, seconds= default 180, region=
               the game's view inside the window, e.g. a browser canvas, so
-              the mind doesn't see the page around it). GOAT plays itself.
+              the mind doesn't see the page around it). Aeon plays itself.
   keys      - seq= scancode keys games actually feel: "w:800" holds 800 ms,
               "a+d:300" chord, "space*3", "wait:200", "lclick"/"rclick:150",
               "mouse:+120,-30" (relative camera move), "down:shift"/"up:shift"
@@ -1134,8 +1132,8 @@ async def game(args: dict) -> dict:
         if action in ("status", "stop"):
             m = game_mind.MIND
             if action == "stop":
-                m.stop("stopped by GOAT")
-                p.stop("stopped by GOAT")
+                m.stop("stopped by Aeon")
+                p.stop("stopped by Aeon")
                 return _text("play stopped, every key and button released")
             if m.status_d.get("started", 0) >= p.status_d.get("started", 0):
                 s, png = m.status(bool(args.get("frame")))
@@ -1188,12 +1186,12 @@ async def game(args: dict) -> dict:
             if not goal:
                 return _fail('play needs goal="what to achieve"')
             region = _region(args) if args.get("region") else None
-            p.stop("GOAT's mind took over")
+            p.stop("Aeon's mind took over")
             out = await asyncio.to_thread(
                 game_mind.MIND.start, win, goal, str(args.get("notes") or ""),
                 float(args.get("seconds") or 180), region)
             _record({"tool": "game", "action": action, "status": "ok",
-                     "what": f"GOAT plays: {goal[:40]}", "result": out})
+                     "what": f"Aeon plays: {goal[:40]}", "result": out})
             return _text(out)
 
         if action == "autopilot":

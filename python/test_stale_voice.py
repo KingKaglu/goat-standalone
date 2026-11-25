@@ -176,11 +176,11 @@ async def phone():
     srv._utterance(clip(0.3), media=True)
     await asyncio.sleep(0.2)
     check("real other-app audio, no name: ignored", app.heard == [], app.heard)
-    said["t"] = "GOAT, close all the tabs."
+    said["t"] = "Aeon, close all the tabs."
     srv._utterance(clip(0.3), media=True)
     await asyncio.sleep(0.2)
     check("other-app audio that names me: heard",
-          app.heard == ["GOAT, close all the tabs."], app.heard)
+          app.heard == ["Aeon, close all the tabs."], app.heard)
     # Echo of my own words, whichever mic sent it.
     srv._said.append((time.time(), "Checking what the panel does to audio when it closes."))
     check("my own sentence back: echo",

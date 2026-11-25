@@ -193,7 +193,7 @@ _DISMISS_RE = re.compile(
     r"i'?(?:ll|\s+will|'?m\s+going\s+to|\s+am\s+going\s+to)\s+(?:do|make|handle|fix)\s+it)\b",
     re.IGNORECASE)
 
-# He tells GOAT to give something to Claude (2026-11-10: "გადაეცი, რომ
+# He tells Aeon to give something to Claude (2026-11-10: "გადაეცი, რომ
 # გააუმჯობესოს ქართული ხმის ჩაწერა", "კარგი, გადაეცი.", "გადაეცი კლოპს." all
 # went to the voice as chat, and it twice said it had passed it on without
 # calling hand_to_worker). Explicit hand-offs go straight to Claude, with the
@@ -227,11 +227,11 @@ def backref_job(his: str, history) -> str:
     last few turns and the voice's replies, so Claude knows what "that" is."""
     lines = []
     for h in list(history or [])[-6:]:
-        who = "Giorgi" if h.get("role") == "user" else "voice"
+        who = "The user" if h.get("role") == "user" else "voice"
         txt = " ".join(str(h.get("text", "")).split())[:400]
         if txt:
             lines.append(f"{who}: {txt}")
-    job = f'Giorgi asked for this to go to Claude: "{his.strip()}".'
+    job = f'The user asked for this to go to Claude: "{his.strip()}".'
     if lines:
         job += (" What he means is in the recent conversation (he may speak "
                 "Georgian):\n" + "\n".join(lines))
@@ -356,6 +356,6 @@ def job_text(r: dict, his: str) -> str:
     import guards
     if r["needs_confirmation"] and guards.asks():
         task += (". This is destructive or sends something: before the "
-                 "irreversible step, ask Giorgi to confirm (tell_voice, kind "
+                 "irreversible step, ask the user to confirm (tell_voice, kind "
                  "question) and wait for his yes.")
     return task

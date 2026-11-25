@@ -1,6 +1,6 @@
-"""GOAT's inner life: mood, thinking in quiet moments, and speaking first.
+"""Aeon's inner life: mood, thinking in quiet moments, and speaking first.
 
-Layers 4-6 of his 2026-10-20 ask ("give the GOAT the consciousness"; layers
+Layers 4-6 of his 2026-10-20 ask ("give the Aeon the consciousness"; layers
 1-3 are self.md, body_sense.py and episodes.py):
 
   Mood        — tone read from local signals (his frustration, repeats, my
@@ -10,7 +10,7 @@ Layers 4-6 of his 2026-10-20 ask ("give the GOAT the consciousness"; layers
                 thinks privately about it: patterns, what he's stuck on, my
                 mistakes. Thoughts go to journal/thoughts.md and the "On my
                 mind" block of self.md, and ride once on his next turn.
-  Initiative  — a reflection may leave one line worth saying. GOAT says it
+  Initiative  — a reflection may leave one line worth saying. Aeon says it
                 first, unprompted, at a decent moment only: when he comes
                 back to the laptop, or after a long quiet stretch while he's
                 there. Never in a call, a fullscreen game/video, while muted,
@@ -19,14 +19,14 @@ Layers 4-6 of his 2026-10-20 ask ("give the GOAT the consciousness"; layers
   Awareness   — (2026-11-16, "self-awareness even while I am not talking to
                 you") every tick takes one cheap look around (is he here,
                 which app, my body, my own load) and awareness.py turns the
-                CHANGES into a stream GOAT keeps while he's silent. On his
+                CHANGES into a stream Aeon keeps while he's silent. On his
                 next turn after a silence the brain hears what it noticed;
                 when he asks how it is, its measured state. No model.
-  Goals       — (chunk 2) a few things GOAT is trying to get done
+  Goals       — (chunk 2) a few things Aeon is trying to get done
                 (goals.py): set by a fixed table when its code sees a
                 problem, or asked for by a reflection that names what it
                 comes from. They ride in the thinking, never act alone.
-  World       — (chunk 2) a reflection no longer needs talk: when what GOAT
+  World       — (chunk 2) a reflection no longer needs talk: when what Aeon
     thoughts    noticed adds up (awareness.ready) and he's quiet, the same
                 one Haiku call thinks about that, the talk and the goals.
 
@@ -93,7 +93,7 @@ def think_mode() -> str:
 
 
 REFLECT_SYSTEM = (
-    "You are GOAT, Giorgi's personal voice assistant, thinking privately in "
+    "You are Aeon, the user's personal voice assistant, thinking privately in "
     "a quiet moment. You get your recent conversation with him (if there was "
     "any), what you noticed on your own while he was silent (measured by "
     "your code: whether he was there, the apps he worked in, your own body, "
@@ -319,7 +319,7 @@ _APPS: dict = {}              # pid -> app name
 
 
 def front_app() -> str:
-    """The app he has in front, as a bare name ("brave"). '' for GOAT's own
+    """The app he has in front, as a bare name ("brave"). '' for Aeon's own
     window or when Windows won't say. The name only, never the title."""
     if winreg is None:
         return _front_app_linux()
@@ -549,7 +549,7 @@ class InnerLife:
             while True:
                 try:
                     self.tick()
-                except Exception as e:  # noqa: BLE001 — never hurts GOAT
+                except Exception as e:  # noqa: BLE001 — never hurts Aeon
                     print(f"[inner] {type(e).__name__}: {e}")
                 time.sleep(POLL_S)
         threading.Thread(target=loop, daemon=True, name="inner-life").start()

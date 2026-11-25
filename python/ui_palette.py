@@ -1,4 +1,4 @@
-"""GOAT v8 phase (e) (design.md, mockups C and D): the Ctrl K command
+"""Aeon v8 phase (e) (design.md, mockups C and D): the Ctrl K command
 palette and the proactive cards.
 
 Palette: one box over the room that reaches every action, setting, skill
@@ -6,7 +6,7 @@ and page (Ctrl K), or only past conversations (Ctrl F). Type to filter,
 Up/Down to move, Enter to run, Esc or a click outside to close.
 
 Proactive card: a quiet note that rises 12 px and fades in (220 ms) above
-the composer when GOAT has something for him (a watcher alert, a thought it
+the composer when Aeon has something for him (a watcher alert, a thought it
 spoke first, the usage limit, a failed job). Never modal, never takes focus,
 leaves after 30 s unless the pointer is on it.
 
@@ -465,7 +465,7 @@ class ProactiveCard(QFrame):
             self._place(final=True)
 
     # ---- public ----
-    def push(self, text: str, kicker: str = "GOAT", tone: str = "accent",
+    def push(self, text: str, kicker: str = "Aeon", tone: str = "accent",
              actions: list | None = None, key: str = ""):
         """actions: [(label, callable), ...], first one is the primary.
         `key` replaces a waiting/showing card with the same key (no pile-up)."""

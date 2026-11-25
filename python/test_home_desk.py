@@ -43,16 +43,16 @@ def check(cond: bool, what: str):
         FAILS.append(what)
 
 
-MEMORY = """# GOAT memory
+MEMORY = """# Aeon memory
 
 ## Open
-- 2026-10-24 18:5x: GOAT v8 REDESIGN (his order: make it alive). Phase (a) DONE (345caab). Next: phase (c) home desk + ambient line, then d-f (preflight, tests, idle CPU, commit each).
+- 2026-10-24 18:5x: Aeon v8 REDESIGN. Phase (a) DONE (345caab). Next: phase (c) home desk + ambient line, then d-f (preflight, tests, idle CPU, commit each).
 - 2026-10-22 23:25: FABLE 5 ON CREDITS (his goal): wants Fable. Blocked: credits are PREPAID. Next: he buys credits ("Buy usage credits" on claude.ai Settings > Usage) or turns on auto-reload, then I switch.
 - 2026-10-19 08:2x: PHONE INTERRUPT FIX BUILT: echo canceller. UNVERIFIED on phone: he installs the APK, talks over me.
-- 2026-10-18 14:2x: LOST-REPLY FIX (ec73b09): side talk kept. NEXT (his order): full audit of the phone link.
+- 2026-10-18 14:2x: LOST-REPLY FIX (ec73b09): side talk kept. NEXT: full audit of the phone link.
 - 2026-10-16: Tech news TikTok first video ready, not posted (technews/2026-10-16/).
 
-## Giorgi
+## the user
 - 2026-10-18: not an open item.
 """
 
@@ -71,7 +71,7 @@ def test_parsers():
     check(n == 5, f"counts every Open item ({n})")
     titles = [t for t, _s in rows]
     subs = [s for _t, s in rows]
-    check(titles[0] == "GOAT v8 redesign", f"shouted lead, acronym kept: {titles[0]!r}")
+    check(titles[0] == "Aeon v8 redesign", f"shouted lead, acronym kept: {titles[0]!r}")
     check(subs[0] == "phase (c) home desk + ambient line, then d-f",
           f"sub = Next, long parenthetical dropped: {subs[0]!r}")
     check(titles[1] == "Fable 5 on credits", f"small words lowered: {titles[1]!r}")
@@ -80,7 +80,7 @@ def test_parsers():
     check(titles[2] == "Phone interrupt fix built", f"3-letter shout lowered: {titles[2]!r}")
     check(subs[2].startswith("untested on phone"), f"UNVERIFIED -> untested: {subs[2]!r}")
     check(subs[3] == "full audit of the phone link",
-          f"leading '(his order):' stripped: {subs[3]!r}")
+          f"leading ':' stripped: {subs[3]!r}")
     check(titles[4] == "Tech news TikTok first video ready",
           f"no shout -> first clause: {titles[4]!r}")
     check(all(len(t) <= 37 and len(s) <= 71 for t, s in rows), "titles/subs clipped")

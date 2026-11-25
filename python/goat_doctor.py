@@ -1,8 +1,8 @@
-"""GOAT self-diagnostic — run by GOAT's own brain when Giorgi asks how it's
+"""Aeon self-diagnostic — run by Aeon's own brain when the user asks how it's
 doing ("are you okay", "status", "run diagnostics"). Read-only probes, safe
 while the app is live. Prints a compact report; the brain speaks ONE line.
 
-Run:  python C:/Users/giorg/projects/goat-standalone-master/python/goat_doctor.py
+Run:  python <AEON_HOME>/python/goat_doctor.py
 """
 import sys
 import glob
@@ -104,7 +104,7 @@ except (OSError, json.JSONDecodeError) as e:
     check("stt fixes", False, type(e).__name__)
 
 # 7. Self-knowledge: memory and skills must not describe removed parts of GOAT.
-# (2026-10-24: Gemini is GOAT's voice again and the two brains are real, so
+# (2026-10-24: Gemini is Aeon's voice again and the two brains are real, so
 # "gemini" / "two brains" / "talking brain" are current words, not stale.)
 STALE_TERMS = ("front desk", "front-desk", "fast brain", "talk lane")
 WS = os.path.join(ROOT, "workspace")
@@ -120,7 +120,7 @@ for path in notes:
                 low = ln.lower()
                 # A note that says a thing was removed is current, not stale.
                 # "AI Front Desk" is his side-hustle business, not the old
-                # GOAT part (false alarm found 2026-11-01).
+                # Aeon part (false alarm found 2026-11-01).
                 low = low.replace("ai front desk", "")
                 if any(t in low for t in STALE_TERMS) and "deleted" not in low \
                         and "removed" not in low:

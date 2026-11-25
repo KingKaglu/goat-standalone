@@ -1,4 +1,4 @@
-"""GOAT's online voice: Microsoft neural TTS via the edge-tts package.
+"""Aeon's online voice: Microsoft neural TTS via the edge-tts package.
 
 Two characters live here. "goat" is Ava Multilingual (Eka in Georgian) —
 the default. "ultron" is the low synthetic one: a male neural voice pitched
@@ -8,7 +8,7 @@ tail. The colour is applied to the local Piper fallback too, so the
 character survives going offline.
 
 Online-only — callers fall back to the local Piper voice when this raises,
-so GOAT never goes mute.
+so Aeon never goes mute.
 
 Blocking API on purpose: the TTS pipeline runs one worker thread and piper's
 synth is blocking too, so both voices share the same calling contract. Each
@@ -26,7 +26,7 @@ import soundfile as sf
 # scipy is never loaded (2026-10-01, RAM): dsp.py has the same math.
 import dsp
 
-# Who GOAT sounds like: a voice per language, the delivery edge-tts applies
+# Who Aeon sounds like: a voice per language, the delivery edge-tts applies
 # at the source, and an optional post-processing colour.
 CHARACTERS = {
     "goat": {
@@ -44,7 +44,7 @@ CHARACTERS = {
         "fx": None,
     },
     "ultron": {
-        # Andrew is the closest edge voice to Spader's measured calm; Giorgi
+        # Andrew is the closest edge voice to Spader's measured calm; the user
         # is the only male Georgian neural voice Microsoft ships.
         "voices": {"en": "en-US-AndrewMultilingualNeural",
                    "ka": "ka-GE-GiorgiNeural"},
@@ -112,7 +112,7 @@ _apply()
 
 
 def set_accent(name: str) -> bool:
-    """Which English accent GOAT speaks in. Unknown names change nothing."""
+    """Which English accent Aeon speaks in. Unknown names change nothing."""
     global ACCENT
     name = (name or "").strip().lower()
     if name not in CHARACTERS[CHARACTER].get("accents", {}):
@@ -131,7 +131,7 @@ def set_language(lang: str):
 
 
 def set_character(name: str) -> bool:
-    """Who GOAT sounds like. Unknown names leave the voice untouched."""
+    """Who Aeon sounds like. Unknown names leave the voice untouched."""
     global CHARACTER
     if name not in CHARACTERS:
         return False
@@ -227,7 +227,7 @@ async def _collect_hedged(text: str, voice: str | None = None) -> bytes:
 # DNS, TCP, TLS and the WS upgrade each time. Measured on his line: 0.8-2.6s
 # per first clause that way. The service happily takes request after request
 # on one socket (Edge itself does this) — measured on one reused socket, 20s
-# idle between rounds: 0.18-0.43s for the same clauses. So GOAT keeps one
+# idle between rounds: 0.18-0.43s for the same clauses. So Aeon keeps one
 # socket open on a private loop thread, re-dials it when it dies, and primes
 # it the moment he starts talking so it is warm by the time he stops.
 # Anything odd -> the per-clause path above (hedged), then Piper.
@@ -389,7 +389,7 @@ def _get_lives():
 
 def prime():
     """Open (or re-open) the live sockets in the background. Non-blocking —
-    GOAT calls it when he STARTS talking, so the dial hides under his voice."""
+    Aeon calls it when he STARTS talking, so the dial hides under his voice."""
     if not PERSIST:
         return
     for live in _get_lives():

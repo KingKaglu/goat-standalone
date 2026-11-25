@@ -1,6 +1,6 @@
-"""A soft pulse while GOAT works, so a long pause never reads as a dead line.
+"""A soft pulse while Aeon works, so a long pause never reads as a dead line.
 Synthesised in memory (no asset), quiet, played on its own stream; stops the
-instant GOAT starts speaking or the work ends."""
+instant Aeon starts speaking or the work ends."""
 import threading
 import time
 
@@ -21,7 +21,7 @@ def _pulse() -> np.ndarray:
 
 
 class ThinkingSound:
-    def __init__(self, is_thinking, is_speaking, enabled=False):  # off 2026-10-20 (his order): mic heard it as "boop"
+    def __init__(self, is_thinking, is_speaking, enabled=False):  # off 2026-10-20: mic heard it as "boop"
         self.is_thinking = is_thinking
         self.is_speaking = is_speaking
         self.enabled = enabled
