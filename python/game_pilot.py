@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import collections
 import os
+import sys
 import threading
 import time
 
@@ -369,7 +370,14 @@ class Capture:
         self.kind = "mss"
         self._last = None
         self._mss = None
+        if sys.platform != "win32":
+            # Linux: mss on X11; on Wayland mss sees black, so frames come
+            # from the screenshot portal (slow: a few fps at best).
+            import plat_linux
+            self.kind = "portal" if plat_linux.wayland() else "mss"
         try:
+            if sys.platform != "win32":
+                raise ImportError("dxcam is Windows-only")
             import dxcam
             if Capture._cam is None:
                 Capture._cam = dxcam.create(output_color="BGR")
@@ -385,6 +393,9 @@ class Capture:
 
     def grab(self):
         l, t, w, h = self.box
+        if self.kind == "portal":
+            self._last = sh.grab_bgr((l, t, w, h))
+            return self._last
         if self.kind == "dxcam":
             f = Capture._cam.grab(region=(l, t, l + w, t + h))
             if f is not None:            # None = nothing new since last grab
@@ -405,6 +416,9 @@ class Capture:
 
 
 def _user32_fg() -> int:
+    if sys.platform != "win32":
+        w = sh.foreground()
+        return int(w["hwnd"]) if w else 0
     import ctypes
     return int(ctypes.windll.user32.GetForegroundWindow() or 0)
 

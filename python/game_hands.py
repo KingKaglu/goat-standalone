@@ -29,10 +29,14 @@ import threading
 import time
 from ctypes import wintypes as wt
 
+import sys
+
 import screen_hands as sh
 
-_user32 = ctypes.WinDLL("user32", use_last_error=True)
-_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_WIN = sys.platform == "win32"
+if _WIN:
+    _user32 = ctypes.WinDLL("user32", use_last_error=True)
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
 # ------------------------------------------------------------- scancodes --
 # Set-1 make codes. (code, extended)
@@ -261,13 +265,14 @@ class _MSL(ctypes.Structure):
                 ("time", wt.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
 
 
-_HOOKPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wt.WPARAM,
-                               wt.LPARAM)
-_user32.CallNextHookEx.argtypes = [wt.HHOOK, ctypes.c_int, wt.WPARAM, wt.LPARAM]
-_user32.CallNextHookEx.restype = ctypes.c_ssize_t
-_user32.SetWindowsHookExW.argtypes = [ctypes.c_int, _HOOKPROC, wt.HINSTANCE,
-                                      wt.DWORD]
-_user32.SetWindowsHookExW.restype = wt.HHOOK
+if _WIN:
+    _HOOKPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wt.WPARAM,
+                                   wt.LPARAM)
+    _user32.CallNextHookEx.argtypes = [wt.HHOOK, ctypes.c_int, wt.WPARAM, wt.LPARAM]
+    _user32.CallNextHookEx.restype = ctypes.c_ssize_t
+    _user32.SetWindowsHookExW.argtypes = [ctypes.c_int, _HOOKPROC, wt.HINSTANCE,
+                                          wt.DWORD]
+    _user32.SetWindowsHookExW.restype = wt.HHOOK
 
 
 class HumanWatch:
@@ -346,6 +351,78 @@ class HumanWatch:
         for h in (h1, h2):
             if h:
                 _user32.UnhookWindowsHookEx(h)
+
+
+# ------------------------------------------------- Linux (2026-11-22 port) --
+# ydotool through /dev/uinput. Set-1 make codes ARE the Linux evdev codes for
+# the main block, so SC maps straight across; the extended keys get their own
+# evdev numbers. No global input hook exists on Wayland, so HumanWatch can't
+# see him take over: start() says so and the callers fall back to "stop by
+# voice", exactly as on a Windows box where the hook fails.
+
+if not _WIN:
+    _EVDEV_EXT = {"up": 103, "down": 108, "left": 105, "right": 106,
+                  "insert": 110, "delete": 111, "del": 111, "home": 102,
+                  "end": 107, "pageup": 104, "pagedown": 109, "rctrl": 97,
+                  "ralt": 100}
+    _YBTN = {"left": 0x00, "right": 0x01, "middle": 0x02}
+
+    def _evdev(name: str) -> int:
+        k = name.strip().lower()
+        if k in _EVDEV_EXT:
+            return _EVDEV_EXT[k]
+        if k in SC:
+            return SC[k]
+        return sh._vk(k)
+
+    def key_down(name: str):
+        sh._ydo("key", f"{_evdev(name)}:1")
+        with _hold_lock:
+            _held_keys.add(name.lower())
+
+    def key_up(name: str):
+        sh._ydo("key", f"{_evdev(name)}:0")
+        with _hold_lock:
+            _held_keys.discard(name.lower())
+
+    def button_down(b: str = "left"):
+        sh._ydo("click", hex(0x40 | _YBTN[b]))
+        with _hold_lock:
+            _held_buttons.add(b)
+
+    def button_up(b: str = "left"):
+        sh._ydo("click", hex(0x80 | _YBTN[b]))
+        with _hold_lock:
+            _held_buttons.discard(b)
+
+    def click_at(x: int, y: int, button: str = "left"):
+        sh.move(x, y)
+        sh._ydo("click", hex(0xC0 | _YBTN[button]))
+
+    def mouse_rel(dx: int, dy: int, ms: int = 60):
+        steps = max(1, min(30, ms // 8))
+        sx = sy = 0
+        for i in range(1, steps + 1):
+            tx, ty = round(dx * i / steps), round(dy * i / steps)
+            sh._ydo("mousemove", "-x", str(tx - sx), "-y", str(ty - sy))
+            sx, sy = tx, ty
+            if steps > 1:
+                time.sleep(ms / 1000 / steps)
+
+    class HumanWatch:  # noqa: F811 — the Linux half
+        MOVE_PX = 30
+
+        def __init__(self, on_human):
+            self.on_human = on_human
+            self.fired = threading.Event()
+            self.reason = ""
+            self.injected = 0
+
+        def start(self) -> bool:
+            return False
+
+        def stop(self):
+            pass
 
 
 # ------------------------------------------------------------ anti-cheat --

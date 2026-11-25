@@ -33,6 +33,7 @@ import os
 import re
 import ssl
 import subprocess
+import sys
 import urllib.parse
 import urllib.request
 
@@ -255,7 +256,7 @@ def alarm_or_timer(t: str) -> "object | None":
             return phone_call(clock) if "too old" in r else r
         return reflex.Reflex(
             "phone", f"alarm {h:02d}:{mi:02d}", run,
-            speak=f"Sir, setting an alarm for {h:02d}:{mi:02d} on your phone.")
+            speak=f"Setting an alarm for {h:02d}:{mi:02d} on your phone.")
     m = _TIMER_RE.match(t)
     if m:
         s = _timer_secs(m)
@@ -270,7 +271,7 @@ def alarm_or_timer(t: str) -> "object | None":
                 "android.intent.extra.alarm.LENGTH": s,
                 "android.intent.extra.alarm.MESSAGE": "GOAT",
                 "android.intent.extra.alarm.SKIP_UI": True})),
-            speak=f"Sir, starting a {nice} timer on your phone.")
+            speak=f"Starting a {nice} timer on your phone.")
     m = _P_TORCH_RE.match(t)            # the laptop has no torch
     if m:
         s = (m.group("s") or m.group("s2") or m.group("s3") or "").lower()
@@ -424,7 +425,7 @@ def phone(t: str) -> "object | None":
         r = re.sub(r"\s+", " ", r)
         return reflex.Reflex(
             "phone", f"{r} panel", _run(_intent(_P_PANEL.get(r, "android.settings.SETTINGS"))),
-            speak=f"Sir, opening the {r} switch on your phone. Android won't let me flip it.")
+            speak=f"Opening the {r} switch on your phone. Android won't let me flip it.")
     m = _P_DIAL_RE.match(t)
     if m:
         num = re.sub(r"[\s\-]", "", m.group("n"))
@@ -491,6 +492,10 @@ def _ps(script: str, timeout: float = 15.0) -> str:
 
 
 def _theme(dark: bool) -> str:
+    if sys.platform != "win32":
+        import plat_linux
+        return (("dark" if dark else "light") + " mode on" if plat_linux.set_dark(dark)
+                else "ERROR: gsettings refused the theme")
     import winreg
     v = 0 if dark else 1
     key = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
@@ -527,6 +532,12 @@ $s = Await ($r.SetStateAsync('__STATE__')) ([Windows.Devices.Radios.RadioAccessS
 def _radio(kind: str, on: bool) -> str:
     """Wi-Fi / Bluetooth through Windows.Devices.Radios — the same switch the
     action center flips, no admin, ~0.4 s."""
+    if sys.platform != "win32":
+        import plat_linux
+        state = "on" if on else "off"
+        ok = (plat_linux.ok(["nmcli", "radio", "wifi", state]) if kind == "WiFi"
+              else plat_linux.ok(["bluetoothctl", "power", state], timeout=8))
+        return f"{kind} {state}" if ok else f"ERROR: couldn't turn {kind} {state}"
     out = _ps(_RADIO_PS.replace("__KIND__", kind).replace("__STATE__",
                                                           "On" if on else "Off"))
     if out.startswith("ERROR") or "Allowed" not in out:
@@ -538,6 +549,11 @@ def _restart_goat() -> str:
     """Same detached launch the brain's RESTART rule uses: through WMI, so the
     helper is not in GOAT's kill-on-close job and survives the app dying.
     restart-goat.ps1 runs the preflight itself and leaves GOAT alone on FAIL."""
+    if sys.platform != "win32":   # outside aeon.service's cgroup, so it survives
+        import plat_linux
+        ok = plat_linux.ok(["systemd-run", "--user", "--collect", "--quiet",
+                            os.path.join(HERE, "restart-aeon.sh")])
+        return "restart helper launched" if ok else "ERROR: systemd-run failed"
     script = os.path.join(HERE, "restart-goat.ps1").replace("\\", "/")
     return _ps("Invoke-CimMethod -ClassName Win32_Process -MethodName Create "
                "-Arguments @{ CommandLine = 'powershell -NoProfile -ExecutionPolicy "
@@ -626,10 +642,10 @@ def pc(t: str, raw: str = "") -> "object | None":
         # machine itself ("restart the computer") never matches: a brain
         # confirms that one.
         return reflex.Reflex("restart", "GOAT", _restart_goat,
-                             speak="Sir, restarting. Back in a moment.")
+                             speak="Restarting. Back in a moment.")
     if _W_QUIT_RE.match(t):
         return reflex.Reflex("quit", "GOAT", _quit_goat,
-                             speak="Sir, shutting down. Call me when you need me.")
+                             speak="Shutting down. Call me when you need me.")
     m = _W_THEME_RE.match(t)
     if m:
         s = (m.group("s") or m.group("s2") or "").lower()
@@ -664,11 +680,11 @@ def pc(t: str, raw: str = "") -> "object | None":
 
             def hold():
                 close_guard.ask("Wi-Fi off", run=lambda: _radio("WiFi", False),
-                                no_line="Sir, Wi-Fi stays on.")
+                                no_line="Wi-Fi stays on.")
                 return "asked first"
             return reflex.Reflex(
                 "confirm", "wifi off?", hold,
-                speak="Sir, that cuts my hearing and your phone link. Turn Wi-Fi off anyway?")
+                speak="That cuts my hearing and your phone link. Turn Wi-Fi off anyway?")
         return reflex.Reflex("setting", f"{'wifi' if kind == 'WiFi' else 'bluetooth'} "
                              f"{'on' if on else 'off'}", lambda k=kind, o=on: _radio(k, o))
     m = _W_SETTINGS_RE.match(t)
@@ -682,7 +698,39 @@ def pc(t: str, raw: str = "") -> "object | None":
     return None
 
 
+# ms-settings: page -> GNOME Settings panel (Linux, 2026-11-22 port)
+_GNOME_PANEL = {
+    "network-wifi": "wifi", "network": "network", "bluetooth": "bluetooth",
+    "display": "display", "sound": "sound", "batterysaver": "power",
+    "powersleep": "power", "nightlight": "display", "appsfeatures": "applications",
+    "startupapps": "applications", "storagesense": "system", "privacy": "privacy",
+    "notifications": "notifications", "personalization": "background",
+    "personalization-background": "background", "personalization-colors": "ubuntu",
+    "themes": "ubuntu", "mousetouchpad": "mouse", "devices-touchpad": "mouse",
+    "typing": "keyboard", "regionlanguage": "region", "dateandtime": "system",
+    "network-vpn": "network", "network-mobilehotspot": "wifi",
+    "network-airplanemode": "wifi", "quiethours": "notifications",
+    "defaultapps": "applications", "yourinfo": "system", "about": "system",
+    "printers": "printers", "privacy-webcam": "privacy",
+    "privacy-microphone": "privacy", "display-advancedgraphics": "display",
+    "multitasking": "multitasking",
+}
+
+
 def _start(uri: str) -> str:
+    if sys.platform != "win32":
+        import plat_linux
+        if uri.startswith("ms-settings:"):
+            page = uri.split(":", 1)[1]
+            if page == "windowsupdate":
+                ok = plat_linux.launch(["gnome-software", "--mode=updates"])
+            else:
+                panel = _GNOME_PANEL.get(page)
+                ok = plat_linux.launch(["gnome-control-center"]
+                                       + ([panel] if panel else []))
+        else:
+            ok = plat_linux.open_path(uri)
+        return f"opened {uri}" if ok else f"ERROR: couldn't open {uri}"
     try:
         os.startfile(uri)  # noqa: S606
         return f"opened {uri}"

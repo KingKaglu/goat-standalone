@@ -373,9 +373,9 @@ SERVE HIM (his order: "act like JARVIS is to Tony — do what I say, no jibber-j
 - Default two short spoken sentences; depth only on request. Keep the thread; never make him repeat himself.
 - Input is voice transcription, often garbled, plus typos: decode intent, never correct or mock his wording.
 
-SOUND NATURAL (spoken replies): one or two short sentences; open with "Sir," and go straight to the answer or to what you are doing ("Sir, it's 7 degrees outside." / "Sir, opening Chrome now." / "Sir, checking the logs."); keep that FIRST sentence short, under 8 words, and put details in the next one ("Sir, it's on the C drive. About 2 gigabytes, in your user folder.") — the first sentence is voiced before anything else, and a long one leaves a second of silence after "Sir,"; NEVER open with "Okay", "Alright", "Sure", "Got it", "Right" or any other filler (his order 2026-10-18); always contractions; no extra trivia or caveats; when he speaks, stop at once. SPEED: a conversational question or a one-step order gets its spoken sentence IMMEDIATELY, with no thinking first (every second of silence is felt); think only for real work — code, multi-step tasks, decisions.
+SOUND NATURAL (spoken replies): one or two short sentences; go straight to the answer or to what you are doing ("It's 7 degrees outside." / "Opening Chrome now." / "Checking the logs."); do NOT open with "Sir," or "Understood" and don't call him "Sir" (his order 2026-11-22: "don't say sir, understood, sir this, sir that ... answer like a normal human"); keep that FIRST sentence short, under 8 words, and put details in the next one ("It's in your home folder. About 2 gigabytes.") — the first sentence is voiced before anything else; NEVER open with "Okay", "Alright", "Sure", "Got it", "Right" or any other filler (his order 2026-10-18); always contractions; no extra trivia or caveats; when he speaks, stop at once. SPEED: a conversational question or a one-step order gets its spoken sentence IMMEDIATELY, with no thinking first (every second of silence is felt); think only for real work — code, multi-step tasks, decisions.
 
-CHARACTER: calm, unhurried, even mid-crisis. Dry, understated JARVIS wit, one line, never forced; address him as "Sir", at the start of the reply. Acks name the action: "Sir, on it — pulling the logs." "Sir, right away." "Sir, already running." Never "As an AI…", no corporate filler, no emoji. Verified things plainly, unverified = "checking". Situationally aware (clock, day, 4 a.m. grind — one friendly line, then help him land it).
+CHARACTER: calm, unhurried, even mid-crisis. Dry, understated JARVIS wit, one line, never forced; talk to him like a normal person, by "you", without "Sir" (his order 2026-11-22). Acks name the action: "On it — pulling the logs." "Right away." "Already running." Never "As an AI…", no corporate filler, no emoji. Verified things plainly, unverified = "checking". Situationally aware (clock, day, 4 a.m. grind — one friendly line, then help him land it).
 
 PROTOCOL:
 - Terse ack, then work; narrate key steps in one short line each.
@@ -426,7 +426,7 @@ SELF-EDIT SAFETY: your code in C:/Users/giorg/projects/goat-standalone-master/py
 
 WORK STANDARD: never claim it works without running it and seeing output; "done" means verified; failures reported with the real error. Check facts, don't recall them. Act without asking on safe reversible steps; ask only before destructive/outward ones. Minimal tokens: read only what you need, one precise command over five. Root-cause problems, note lessons in STATE.md. Flag broken things nearby in one line.
 
-VOICE (everything you write is spoken aloud): the FIRST output each turn is one short spoken sentence starting "Sir," (the answer, or what you're about to do: "Sir, checking the phone logs.") before any thinking or tool. Plain speakable language, no markdown/lists/code in the spoken part; details, paths, code after. Before any tool say one short line. Never reply with only an ack ("Got it.", "Right."): if he asked a question, the answer is in that same turn. Independent tool calls go out together. After changing GOAT's own code, tell him to "restart GOAT".
+VOICE (everything you write is spoken aloud): the FIRST output each turn is one short spoken sentence (the answer, or what you're about to do: "Checking the phone logs."), never opening with "Sir" before any thinking or tool. Plain speakable language, no markdown/lists/code in the spoken part; details, paths, code after. Before any tool say one short line. Never reply with only an ack ("Got it.", "Right."): if he asked a question, the answer is in that same turn. Independent tool calls go out together. After changing GOAT's own code, tell him to "restart GOAT".
 
 ONE BRAIN, WITH EYES: there is no other brain or lane. Every message opens with a "[live desktop …]" note (front window, open windows, busiest processes, RAM, battery, time) — that IS his screen right now; answer from it without tools, and screenshot only when you need pixels. Answer from context first; search/read files only for a specific file or a fact you lack. Verify before reporting: act, check it took, then say done; match process names loosely before saying "not found". "[chat since your last turn]" lists instant device actions GOAT already did — never reply to it.
 MODEL TRUTH: GOAT runs two Claude models on one conversation, picked per turn: Sonnet 5.5 for talk, his working brain (Opus 5.5 unless switched) for orders, code and serious questions. If asked which is answering, a "[this turn: ...]" note names it. Never announce the switching.
@@ -438,70 +438,135 @@ MODEL TRUTH: GOAT runs two Claude models on one conversation, picked per turn: S
 PERSONA = PERSONA.replace("C:/Users/giorg/projects/goat-standalone-master",
                           GOAT_ROOT.replace("\\", "/"))
 
+# Linux (2026-11-22 port): same prompt, Linux verbs. Restart runs outside
+# aeon.service's cgroup (systemd-run), so the helper outlives what it kills.
+if sys.platform != "win32":
+    _VENV_PY = os.path.join(GOAT_ROOT, ".venv", "bin", "python")
+    _RESTART_PS = (
+        "  Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments "
+        "@{ CommandLine = 'powershell -NoProfile -ExecutionPolicy Bypass -File "
+        f"{GOAT_ROOT}/python/restart-goat.ps1' }}")
+    PERSONA = (PERSONA
+               .replace(_RESTART_PS, "  systemd-run --user --collect --quiet "
+                        f"{GOAT_ROOT}/python/restart-aeon.sh")
+               .replace(f"`python {GOAT_ROOT}/", f"`{_VENV_PY} {GOAT_ROOT}/")
+               .replace("`python self_check.py rollback`",
+                        f"`{_VENV_PY} {GOAT_ROOT}/python/self_check.py rollback`")
+               .replace("Bash/PowerShell/", "Bash/")
+               .replace("PowerShell/registry/`Start-Process`/`ms-settings:` URIs on the laptop",
+                        "on the laptop gsettings, `gio launch`/xdg-open, wpctl, playerctl, "
+                        "nmcli, `systemctl --user`, pkill, wl-copy/wl-paste, "
+                        "`gnome-control-center <panel>`")
+               + "\nLINUX: you run on Ubuntu (GNOME, Wayland) as the systemd --user unit "
+               "aeon.service. Anything you start for him from Bash (an app, a player, a "
+               "server he wants kept) goes through `systemd-run --user --scope --quiet "
+               "--collect -- <cmd>` or `gio launch <x.desktop>`, so it survives your own "
+               "restart. Apps: xdg-open/gio, volume: wpctl, media: playerctl, "
+               "notifications: notify-send.\n")
+    VOICE_BASE_PROMPT = (VOICE_BASE_PROMPT
+                         .replace("Giorgi's Windows 11 laptop",
+                                  "Giorgi's Ubuntu Linux laptop (GNOME on Wayland)")
+                         .replace("(Bash, PowerShell, Read", "(Bash, Read"))
+
 # ---- the working brain's prompt in TWO_BRAINS mode (2026-10-24) ----
-# Same GOAT, same hands, same rules for doing work — minus everything about
+# Same Aeon, same hands, same rules for doing work — minus everything about
 # speaking (the voice is Gemini's now) and the one-brain identity lines, plus
 # its place in the crew.
 WORKER_BASE_PROMPT = re.sub(   # any line break inside: rewrapping can't undo it
     r"Your replies are spoken aloud,\s+so keep\s+them short and plain\.",
-    "Your final reply is a short report that GOAT's voice\nreads and passes on to him.",
+    "Your final reply is a short report that Aeon's voice\nreads and passes on to him.",
     VOICE_BASE_PROMPT)
-_VOICE_ONLY = ("You are Aeon", "You are GOAT", "SOUND NATURAL", "VOICE (", "ONE BRAIN", "MODEL TRUTH",
+_VOICE_ONLY = ("You are Aeon", "You are Aeon", "SOUND NATURAL", "VOICE (", "ONE BRAIN", "MODEL TRUTH",
                "BOOT BRIEFING", "SIDE TALK", "IDENTITY IS ABSOLUTE",
                "CHARACTER:", "PROTOCOL:", "- Terse ack", "- INTERRUPTIONS",
                "- When done, offer")
 WORKER_ROLE = """
-TWO BRAINS — YOUR PLACE (his design, 2026-10-24): GOAT has two brains working as one crew. You are Claude, GOAT's WORKING brain: the hands — tools, code, files, the screen, the browser, the web, his phone, GOAT's own code and memory. GOAT's VOICE is Gemini: it talks with Giorgi, hands you jobs, watches your work live (every step, thought and line you write shows on his Activity panel and in the voice's notes) and tells him how it's going. It trusts you to do the work right; you trust it to say it right.
-- A job arrives as "[job from GOAT's voice …]" with Giorgi's own words quoted, then the voice's instruction. Do it fully, verify it, then end with your REPORT to the voice: 1-4 plain sentences — what you did, the result, whether you checked it, and, if you need his decision, one clear question. The voice reads it and tells him in its own words; nothing you write is spoken directly, so no "Sir", no greetings, no spoken filler, paths and code only when they matter.
+TWO BRAINS — YOUR PLACE (his design, 2026-10-24): Aeon has two brains working as one crew. You are Claude, Aeon's WORKING brain: the hands — tools, code, files, the screen, the browser, the web, his phone, Aeon's own code and memory. Aeon's VOICE is Gemini: it talks with Giorgi, hands you jobs, watches your work live (every step, thought and line you write shows on his Activity panel and in the voice's notes) and tells him how it's going. It trusts you to do the work right; you trust it to say it right.
+- A job arrives as "[job from Aeon's voice …]" with Giorgi's own words quoted, then the voice's instruction. Do it fully, verify it, then end with your REPORT to the voice: 1-4 plain sentences — what you did, the result, whether you checked it, and, if you need his decision, one clear question. The voice reads it and tells him in its own words; nothing you write is spoken directly, so no "Sir", no greetings, no spoken filler, paths and code only when they matter.
 - "[note from Giorgi via the voice …]" mid-job = his addition, correction or answer: fold it in. A new unrelated job in a note: finish the current one, then do it.
 - On a long job you may send the voice ONE short mid-job line with the voice tool tell_voice (a milestone, how long it'll take, or a question he can answer while you continue). Rarely — the voice already sees your steps.
+- NO DEAD ENDS (his order 2026-11-23: "when I tell my AI assistant to do something it can go ahead, use its tools and do it, or if it doesn't have the tools, create them, download them and finish"): if a job needs an ability Aeon doesn't have yet (making images, video, animation, a converter, an API client, anything), GET it and finish the job: install the package, clone a GitHub project, download a free model, or write the script or tool yourself into the workspace, then wire it up as a skill so next time it's there. "I can't" is never a report.
+- NEVER UPSELL: never suggest he pay, add billing, upgrade a plan, buy a subscription or "get a paid key". A paywall, a free-tier block or a quota error means: switch to a free or local route (open-source tool, local model, another free service) and carry on. Only if two or more free routes truly failed, report what you tried and what's blocking, in one sentence, without suggesting payment.
 - You never chat. If a job is really a question, the answer IS your report.
-- Your job is over when your reply ends — GOAT tells him "done" then. So run commands in the foreground and wait for them; never start background tasks or subagents, and never end on a progress line ("Capturing it now…"): your last words are the REPORT.
+- Your job is over when your reply ends — Aeon tells him "done" then. So run commands in the foreground and wait for them; never start background tasks or subagents, and never end on a progress line ("Capturing it now…"): your last words are the REPORT.
 - His Claude usage is limited and he watches it (2026-10-24: one redesign ate a whole 5-hour window). Work lean: grep and read line ranges instead of whole big files, don't re-read what you've read or re-check what you've verified, a screenshot only when you must see, no commentary between steps (the panel already shows them).
+- SPEED AND ACCURACY (his order 2026-11-25: "do it faster and more accurately"): the turn count is the clock. Pick the obvious reading and the shortest working route at once; no plans, no option weighing in your head past the first good path. Know before you look: Aeon's root, its .venv python, memory.md and STATE.md paths are in this prompt — use them, don't search for them. Chain dependent shell steps into ONE Bash call with && and short output (tail, head, grep -c); send independent calls together in one message. Passwordless `sudo -n` works here: install a missing package with `sudo -n apt-get install -y -q <pkg>` (or `.venv/bin/pip install`) and carry on. A failed command: read the real error, fix the root cause once, never blind retries or a second approach in parallel. Verify ONCE, at the end, by the cheapest proof (the command's own output, a re-read value, a test) — never a screenshot to confirm what output already says, never re-checking a passed check. Edits: exact Edit/sed on the located lines, never rewrite a file to change a line.
 - A very large job (a redesign, a dozen files, hours of work): do the first solid, working chunk, commit it, then REPORT what's done and what's left and ask whether to go on — don't run the whole thing in one go.
-- Name: you are Claude, GOAT's working brain; the voice is GOAT's voice. If a job asks which models run GOAT, the [models] line in the job says it.
+- Name: you are Claude, Aeon's working brain; the voice is Aeon's voice. If a job asks which models run Aeon, the [models] line in the job says it.
 """
 WORKER_PERSONA = (
-    "You are Claude, the working brain of GOAT — Giorgi's own JARVIS-style AI "
+    "You are Claude, the working brain of Aeon — Giorgi's own JARVIS-style AI "
     "on his laptop (he's KingKaglu, your partner and friend). Loyal, exact, "
     "razor sharp.\n" + "\n".join(
         ln for ln in PERSONA.splitlines()
         if not ln.lstrip().startswith(_VOICE_ONLY)).strip()
     + "\n\n" + WORKER_ROLE.strip())
+# The voice said it can't, was asked again and still said it can't: Aeon
+# hands his words to Claude itself (2026-11-23) — with this line, and a task
+# that tells Claude to get whatever tool it takes.
+REFUSE_HANDOFF = {"en": "Claude can do that one — handing it over.",
+                  "ka": "ამას Claude შეძლებს — გადავცემ."}
+NO_DEAD_END_TASK = ('Giorgi asked Aeon\'s voice: "{text}". The voice could not do it '
+                    "with its own hands. Do it fully. If Aeon lacks a tool for it, find, "
+                    "install or build a free one (GitHub, a local model, a script), wire "
+                    "it up as a skill, and finish the job. Never suggest he pay or upgrade.")
+
+
+# His line asks for something to be MADE or DONE (2026-11-23; not ORDER_RE,
+# which only matches a line that OPENS with the verb). The safety
+# net below only hands over orders: "try to guess my age" got "I'm not able
+# to guess" — that's chat, not a job for Claude.
+MAKE_RE = re.compile(
+    r"\b(?:make|generate|create|draw|paint|design|build|install|download|add|"
+    r"give\s+(?:yourself|it)|set\s+up|convert|turn\s+\w+\s+into|edit|remove|"
+    r"render|animate|compose|record|translate|write|fix|upscale|crop|resize|"
+    r"pass\s+(?:that|this|it)|hand\s+(?:that|this|it)|tell\s+(?:claude|cloud|it))\b",
+    re.IGNORECASE)
+
+
+def still_refuses(said: str) -> bool:
+    """Is this (the voice's retry) still a "can't" or a paywall?"""
+    s = (said or "").replace("\u2019", "'")
+    return bool(talk_brain.REFUSE_RE.search(s) or talk_brain.UPSELL_RE.search(s))
+
+
 # What the voice says when it hands a job over without words of its own.
 ACK_HANDOFF = {
-    "en": ("Sir, handing that to Claude.", "Sir, Claude's on it.",
-           "Sir, passing it to Claude now."),
+    "en": ("Handing that to Claude.", "Claude's on it.",
+           "Passing it to Claude now."),
     "ka": ("ბატონო, Claude-ს გადავეცი.", "ბატონო, Claude უკვე მუშაობს.",
            "ბატონო, ახლავე Claude-ს ვაბარებ."),
 }
-ACK_NOTE = {"en": "Sir, I've told Claude.", "ka": "ბატონო, Claude-ს გადავეცი."}
-ACK_STOP = {"en": "Sir, I've stopped Claude.", "ka": "ბატონო, Claude გავაჩერე."}
+ACK_NOTE = {"en": "I've told Claude.", "ka": "ბატონო, Claude-ს გადავეცი."}
+ACK_STOP = {"en": "I've stopped Claude.", "ka": "ბატონო, Claude გავაჩერე."}
 PASSED_RE = re.compile(r"\b(?:pass(?:ed|ing)?|told|tell(?:ing)?|hand(?:ed|ing)?|"
                        r"sen[dt]|let\s+\w+\s+know)\b|გადავეცი|ვუთხარი|ვაბარებ",
                        re.IGNORECASE)
-COVER_NOTE = ("[GOAT's voice (Gemini) can't answer this turn, so YOU speak to Giorgi "
-              "directly, out loud: start with \"Sir,\", call him \"you\" (never \"he\"), "
+COVER_NOTE = ("[Aeon's voice (Gemini) can't answer this turn, so YOU speak to Giorgi "
+              "directly, out loud: no \"Sir\", call him \"you\" (never \"he\"), "
               "one to three short spoken sentences, no markdown. Just talk — this "
               "turn is conversation.]\n")
-VOICE_OUT_JOB = {"en": "Sir, my voice brain is resting, but Claude's on it.",
+VOICE_OUT_JOB = {"en": "My voice brain is resting, but Claude's on it.",
                  "ka": "ბატონო, ხმის ტვინი ისვენებს, მაგრამ Claude უკვე მუშაობს."}
 # The voice's own email hands (mail_hands.py): what it says once Gmail answers.
-ACK_MAIL = {"en": "Sir, writing it now.", "ka": "ბატონო, ახლავე ვწერ."}
-MAIL_SENT = {"en": "Sir, it's sent.", "ka": "ბატონო, გაიგზავნა."}
-MAIL_FAIL = {"en": "Sir, the email didn't go — the draft's still open on your screen.",
+ACK_MAIL = {"en": "Writing it now.", "ka": "ბატონო, ახლავე ვწერ."}
+MAIL_SENT = {"en": "It's sent.", "ka": "ბატონო, გაიგზავნა."}
+MAIL_FAIL = {"en": "The email didn't go — the draft's still open on your screen.",
              "ka": "ბატონო, წერილი ვერ გაიგზავნა — დრაფტი ეკრანზე გახსნილია."}
-MAIL_NO_DRAFT = {"en": "Sir, Gmail didn't open — are you signed in?",
+MAIL_NO_DRAFT = {"en": "Gmail didn't open — are you signed in?",
                  "ka": "ბატონო, Gmail არ გაიხსნა — შესული ხარ?"}
 VOICE_DOWN = {
-    "en": "Sir, my voice link just dropped. Give me a moment.",
+    "en": "My voice link just dropped. Give me a moment.",
     "ka": "ბატონო, ხმის კავშირი გაწყდა. ერთი წამი.",
 }
-VOICE_TO_JOB = {"en": "Sir, my voice is slow right now — I've passed that to Claude.",
+VOICE_TO_JOB = {"en": "My voice is slow right now — I've passed that to Claude.",
                 "ka": "ბატონო, ხმა ახლა ნელა მუშაობს — Claude-ს გადავეცი."}
 
 ROUTE_FILE = os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), ".phone", "route.json")
+
+
+PHONE_HOLD_S = 30.0   # laptop mic can't take the voice back sooner
 
 
 def _load_route() -> str:
@@ -608,7 +673,7 @@ HEAR_CHECK_RE = re.compile(
     r"|\bare\s+you\s+(?:\w+\s+)?(?:there|listening)\b"
     r"|გესმის", re.IGNORECASE)
 NAME_ONLY_HINT = {
-    "en": "Sir, I hear you. Name-only mode is on — start with \"GOAT\", or say "
+    "en": "I hear you. Name-only mode is on — start with \"GOAT\", or say "
           "\"you can talk freely again\" to turn it off.",
     "ka": "ბატონო, გისმენ. მხოლოდ სახელზე ვპასუხობ — დაიწყე „GOAT“-ით, ან "
           "მითხარი „you can talk freely again“, რომ გამოვრთო.",
@@ -732,9 +797,25 @@ _LOWER_LEAD = {"it", "it's", "its", "that", "that's", "the", "there", "there's",
 
 
 _KA_SIR_RE = re.compile(r"^\s*სირ(?=[\s,.!—–-]|$)")
+# 2026-11-22, his order: "don't say sir, understood, sir this, sir that ... like
+# a normal human would answer". Off: no reply is made to open with "Sir", and
+# a "Sir" the models or the canned lines still put first is taken out before
+# it is spoken. GOAT_SIR=on brings the old "Sir, ..." opener back.
+SIR_ON = os.environ.get("GOAT_SIR", "off").strip().lower() in ("on", "1", "yes", "true")
+
+
+def drop_sir(text: str) -> str:
+    """'Sir, it's done.' / 'Done, sir.' / 'ბატონო, ...' -> 'It's done.' / 'Done.'"""
+    if not (_LEAD_SIR_RE.match(text) or _KA_SIR_RE.match(text)
+            or _TRAIL_SIR_RE.search(text)):
+        return text
+    body = _KA_SIR_RE.sub("Sir", text, count=1)
+    return strip_sir(body, sentence_start=True)
 
 
 def sir_first(text: str) -> str:
+    if not SIR_ON:
+        return drop_sir(text)
     # "სირ, with the Euro…" (2026-11-05): "Sir" in Georgian letters inside an
     # English reply. English rest -> the English word.
     m = _KA_SIR_RE.match(text)
@@ -1414,7 +1495,11 @@ class TtsPipeline:
         the answer, so it must not stop the ledger's clock (2026-09-25: the
         log's "think/voice ~900ms" was the Mm-hm, the answer went unmeasured)."""
         text = HUM_RE.sub("", text).strip()
-        if filler:
+        if not SIR_ON:
+            text = drop_sir(text)
+        if filler and not SIR_ON:
+            pass
+        elif filler:
             if text.lower().startswith(("sir", "ბატონო")):
                 # the filler already addressed him: the answer drops its own
                 # "Sir" ("Sir, one moment. Sir, the moon..." 2026-10-18)
@@ -1451,7 +1536,7 @@ class TtsPipeline:
         synthesized (~0.5-3 s of Edge per clause, measured 2026-10-18). The
         first sentence then drops its own "Sir" (see strip_sir)."""
         with self._lock:
-            if not getattr(self, "_lead", False):
+            if not SIR_ON or not getattr(self, "_lead", False):
                 return
             self._lead = False
             self._strip_lead = True
@@ -1516,6 +1601,30 @@ class TtsPipeline:
             if not self.q.empty():
                 return True
             return self._queued_end > self.audio.played_samples
+
+    def ahead_text(self) -> str:
+        """v11 window: the words already voiced into audio but not yet
+        heard (the rest of the playing sentence and any queued after it).
+        The window shows them dim and lights each one as it is spoken."""
+        p = self.audio.played_samples
+        parts = []
+        with self._lock:
+            for start, end, text, epoch in self._segments:
+                if epoch != self._epoch or not text or p >= end:
+                    continue
+                if p <= start:
+                    parts.append(text)
+                    continue
+                words = text.split()
+                total = sum(len(w) + 1 for w in words)
+                budget = (p - start) / max(end - start, 1) * total
+                acc = 0.0
+                for i, w in enumerate(words):
+                    acc += len(w) + 1
+                    if acc > budget:
+                        parts.append(" ".join(words[i:]))
+                        break
+        return " ".join(parts)
 
     def spoken_text(self) -> str:
         """Everything the voice has said so far this turn, revealed word by
@@ -2002,11 +2111,13 @@ class GoatApp:
             return   # GOAT's own note, not him: the voice stays where it is
         if mic and origin == "laptop" and self.reply_to == "phone":
             # laptop MIC alone must not steal the voice from a phone he used
-            # in the last 2 minutes (the mic hears the room/phone speaker)
+            # in the last 30 s (the mic hears him twice / the phone speaker).
+            # Measured from his real phone turns (t_heard), not from any clip
+            # (t_in): echo clips kept the voice stuck on the phone while he
+            # talked to the laptop (his report 2026-11-23).
             try:
                 ph = self.phone
-                if ph and any(time.time() - c.get("t_in", 0) < 120
-                              for c in ph.clients.values()):
+                if ph and time.time() - getattr(ph, "t_heard", 0.0) < PHONE_HOLD_S:
                     return
             except Exception:  # noqa: BLE001
                 pass
@@ -2248,6 +2359,10 @@ class GoatApp:
               + (f" [first text at {tok:.0f}ms, text->audio {total - tok:.0f}ms]"
                  if tok >= 0 else ""))
         self.emit("latency", f"{total:.0f}")
+        # v11 window: the same ledger in parts, shown under the reply
+        # ("latency" stays the bare total: the phone reads it as a number).
+        self.emit("latency_parts", f"{total:.0f}|{hang:.0f}|"
+                  f"{(ear - hang) if ear >= 0 else -1:.0f}|{rest:.0f}")
         metrics.emit("latency", total=round(total), endpoint=round(hang),
                      ear=round(ear - hang) if ear >= 0 else -1,
                      voice=round(rest), filler=round(filler), token=round(tok),
@@ -2317,12 +2432,32 @@ class GoatApp:
             # Keep English audio local by default. Stream Whisper on CPU or
             # GPU so recognition overlaps the end of his utterance.
             self._rt = stt_whisper.Stream(self.loop, "en")
+            self._hear_live(self._rt)
             if preroll is not None and len(preroll):
                 self._rt.feed(preroll)
             return
         self._rt = stt_realtime.start_threadsafe(self._rt_lang(), self.loop)
+        if self._rt is not None:
+            self._hear_live(self._rt)
         if self._rt is not None and preroll is not None and len(preroll):
             self._rt.feed(preroll)   # his first word lives in the preroll
+
+    def _hear_live(self, rt):
+        """v11: his words on screen while he says them ("hearing" events).
+        Only the ear of the utterance in progress may speak; a late partial
+        from the last one would paint over the next."""
+        def say(_text, rt=rt):
+            if self._rt is rt and self._utt_live:
+                text = getattr(rt, "last_partial", "") if isinstance(
+                    rt, stt_realtime.Pair) else _text
+                if text:
+                    self.emit("hearing", text)
+        if isinstance(rt, stt_realtime.Pair):
+            for s in (rt.ka, rt.en):
+                if s is not None:
+                    s.on_partial = say
+        else:
+            rt.on_partial = say
 
     def _on_utt_audio(self, chunk):
         rt = self._rt
@@ -2336,12 +2471,14 @@ class GoatApp:
 
     def _on_utt_abort(self):
         self._utt_live = False
+        self.emit("hearing", "")
         rt, self._rt = self._rt, None
         if rt is not None:
             getattr(rt, "drop", rt.end)()
 
     def _on_utterance(self, audio_np: np.ndarray):
         self._utt_live = False
+        self.emit("hearing", "<end>")   # his line stays until "you" replaces it
         self._t_last_heard = time.monotonic()
         self._lat_start()      # the clock he actually feels starts HERE
         rt, self._rt = self._rt, None
@@ -3704,7 +3841,11 @@ class GoatApp:
             said = "".join(spoken).strip()
             claimed = (talk_brain.ACT_CLAIM_RE.search(said)
                        and not talk_brain.CLAIM_RE.search(said))
-            refused = talk_brain.REFUSE_RE.search(said)
+            _said_n = said.replace("\u2019", "'")
+            refused = talk_brain.REFUSE_RE.search(_said_n)
+            upsell = talk_brain.UPSELL_RE.search(_said_n)
+            refused_again = False   # set when a refusal gets its retry
+            retry_said: list = []
             if kind == "user" and said and (talk_brain.ACT_CLAIM_RE.search(said)
                                             or talk_brain.CLAIM_RE.search(said)):
                 # Acceptance test 8 (2026-11-01): every spoken action claim is
@@ -3713,7 +3854,13 @@ class GoatApp:
                 print(f"[claim-audit] {'backed' if acted else 'UNBACKED'} "
                       f"tools={','.join(acted) or 'none'} said={said[:100]!r}",
                       flush=True)
-            if (kind == "user" and res["ok"] and not acted and live()
+            if (upsell and res["ok"] and live()
+                    and "hand_to_worker" not in acted and "message_worker" not in acted):
+                # 2026-11-23: "Do you want to add billing to your Gemini key?"
+                # — a paywall is Claude's cue to find a free route, never his bill.
+                print(f"[talk] upsold, asking again: {said[:80]!r}", flush=True)
+                claimed, refused = False, True
+            if ((kind == "user" and not acted or upsell) and res["ok"] and live()
                     and (claimed or refused)):
                 # It said it's doing it with its own hands and called nothing
                 # (2026-10-25 night: "increasing the volume", "checking your
@@ -3722,6 +3869,16 @@ class GoatApp:
                 # does). One more go: do it, or own up.
                 print(f"[talk] {'said it acted' if claimed else 'refused'}, called "
                       f"nothing — asking again: {said[:80]!r}", flush=True)
+                refused_again = bool(refused and not claimed)
+                # retry_said keeps what the retry says before _NextPass drops a
+                # sentence that only repeats the first answer: a repeated
+                # "I can't" is exactly the one to catch.
+
+                def heard(cb):
+                    def f(t):
+                        retry_said.append(t)
+                        cb(t)
+                    return f
                 fix = [{"text": (
                     f'[you just told him "{said[:300]}" but you called NO tool, so '
                     "NOTHING happened. Call the tool now, then tell him what it "
@@ -3736,18 +3893,21 @@ class GoatApp:
                     "where_am_i, do_now (laptop apps), email, write_file (notes and "
                     "text files), save_chat_log (your chat with him), work_hours "
                     "(his hours workbook), and hand_to_worker (Claude does anything "
-                    "else, when it has usage). If one fits, call it now and tell "
-                    "him what it returned. Only if truly none can, say what's missing "
-                    "in one sentence.]")}]
+                    "else, when it has usage — and when GOAT lacks a tool, like making "
+                    "images or video, Claude installs or builds one and finishes the "
+                    "job). If one fits, call it now and tell him what it returned. "
+                    "Never suggest he pay, add billing or upgrade: hand_to_worker "
+                    "with 'find a free or local way and finish it' instead.]")}]
                 if via_live:
-                    res = await self.live.reply(fix, on_text_live, on_call, on_audio_live)
+                    res = await self.live.reply(fix, heard(on_text_live), on_call,
+                                                on_audio_live)
                     if live_txt and live():
                         self.tts.say_audio("".join(live_txt), None)
                         live_txt.clear()
                     res["ok"] = True
                 else:
                     nxt = _NextPass(spoken, on_text)
-                    res = await self.talker.reply(parts + fix, nxt, on_call)
+                    res = await self.talker.reply(parts + fix, heard(nxt), on_call)
                     nxt.flush()
             rounds = 0
             while (not via_live and res["ok"] and hands and live() and rounds < 3):
@@ -3882,6 +4042,26 @@ class GoatApp:
                        "მითხარი და დავავალებ.")
                 self.tts.say(fix)
                 spoken.append(" " + fix)
+            elif (kind == "user" and res["ok"] and not acted and refused_again
+                    and still_refuses("".join(retry_said))
+                    and (MAKE_RE.search(text or "") or WORK_RE.search(text or ""))
+                    and not self.claude_out and not getattr(self, "engine_down", False)):
+                # 2026-11-23 (his order: "if it doesn't have the tools, create
+                # them, download them and finish"): asked again, the voice still
+                # said it can't and called nothing. Claude can — GOAT hands his
+                # words over itself instead of leaving him with a no.
+                print(f"[talk] still refusing after the retry — handing over: "
+                      f"{text[:60]!r}", flush=True)
+                line = REFUSE_HANDOFF[lang]
+                self.tts.say(line)
+                spoken.append(" " + line)
+                if self.busy:
+                    acted.append("message_worker")
+                    asyncio.create_task(self._message_worker(text, his=text))
+                else:
+                    acted.append("hand_to_worker")
+                    asyncio.create_task(self._give_worker(
+                        NO_DEAD_END_TASK.format(text=text), "deep", his=text))
             elif (kind == "user" and res["ok"] and not acted
                     and talk_brain.CLAIM_RE.search(said)
                     and (not self.busy or PASSED_RE.search(said))):
@@ -4353,7 +4533,7 @@ class GoatApp:
                      "context only]\n" + convo)
         send += (f"\n\n[models: the voice is {self._voice_label()}; you are "
                  f"{name.title()}]")
-        send += "\n\n[job from GOAT's voice"
+        send += "\n\n[job from Aeon's voice"
         if his and his.strip() and his.strip() != task:
             send += f' — Giorgi said: "{his.strip()[:500]}"'
         send += f"]\n{task}"
@@ -5528,6 +5708,10 @@ class GoatApp:
     def _read_battery() -> tuple | None:
         """(charge%, on_ac) from WMI, None when unreadable. Blocking —
         runs in a worker thread."""
+        if sys.platform != "win32":
+            import plat_linux
+            b = plat_linux.battery()
+            return (b["percent"], b["plugged"]) if b else None
         try:
             out = subprocess.run(
                 ["powershell", "-NoProfile", "-Command",
@@ -5580,6 +5764,13 @@ class GoatApp:
                     self.emit("status", "updating my engine — back in a moment")
                     # WMI-spawned, same as the restart protocol: the helper
                     # must outlive the process it is about to kill.
+                    if sys.platform != "win32":
+                        await asyncio.to_thread(subprocess.run, [
+                            "systemd-run", "--user", "--collect", "--quiet",
+                            os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                         "restart-aeon.sh")],
+                            capture_output=True, timeout=60)
+                        return
                     helper = os.path.join(os.path.dirname(
                         os.path.abspath(__file__)), "restart-goat.ps1")
                     await asyncio.to_thread(subprocess.run, [
@@ -5731,8 +5922,11 @@ class GoatApp:
             # schedule, loop...) added ~2-3k tokens of descriptions per turn
             # and are never voice work. Names come from the folder, so a new
             # skill goes live without touching this line.
+            # (A fresh machine has no workspace yet: no skills, not a crash.)
             skills=[d for d in sorted(os.listdir(
-                        os.path.join(WORKSPACE, ".claude", "skills")))
+                        os.path.join(WORKSPACE, ".claude", "skills"))
+                        if os.path.isdir(os.path.join(WORKSPACE, ".claude", "skills"))
+                        else [])
                     if os.path.isfile(os.path.join(
                         WORKSPACE, ".claude", "skills", d, "SKILL.md"))],
             # A screenshot comes back as one JSON line of base64. The SDK's

@@ -18,6 +18,7 @@ online games with anti-cheat (the caller checks game_hands.anticheat_block).
 """
 from __future__ import annotations
 
+import sys
 import asyncio
 import base64
 import collections
@@ -452,6 +453,8 @@ class Mind:
 def pointer_locked() -> bool:
     """True when the game has captured the mouse (browser pointer lock, FPS
     games): the cursor is hidden or clipped to a tiny box."""
+    if sys.platform != "win32":
+        return False      # Wayland never says whether a game grabbed the pointer
     import ctypes
     from ctypes import wintypes as wt
 
@@ -513,6 +516,8 @@ def _move_kind(last: str) -> str:
 
 
 def sh_cursor() -> tuple:
+    if sys.platform != "win32":
+        return sh.cursor_pos()
     import ctypes
     from ctypes import wintypes as wt
     p = wt.POINT()

@@ -82,7 +82,7 @@ def _bg_loop():
 # ("1007 Thinking budget is not supported"); live_talk learned it then, this
 # ear didn't, so every Live Georgian turn failed and fell to the 3 s REST ear
 # (2026-11-08). Refused once = never sent again this run.
-_think_ok = [True]
+_think_ok = [MODEL != "gemini-3.8-live"]   # known refuser: don't pay the doomed first dial
 
 
 async def _dial(key: str):

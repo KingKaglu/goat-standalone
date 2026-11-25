@@ -166,6 +166,11 @@ async def main():
     except asyncio.CancelledError:
         pass
     story = list(got["text"])
+    check("a turn cut before Google answered marks the socket for a clean redial",
+          getattr(lt, "_recycle", False))
+    # The scripted socket below can't be redialled; what follows checks the
+    # in-socket path, which still covers a turn cut AFTER it started.
+    lt._recycle = False
     got = {"text": [], "audio": [], "calls": []}
     res = await lt.reply([{"text": "Giorgi: three times three"}], on_t, on_c, on_a)
     check("the cut-off story never leaks into the next answer",
@@ -241,9 +246,13 @@ async def main():
     check("...and later sessions open without it",
           "fake-live-no-think" in live_talk._NO_THINK
           and "thinkingConfig" not in lt4._setup()["setup"]["generationConfig"])
+    lt_ok = live_talk.LiveTalk(talker)
+    lt_ok.model = "fake-live-takes-think"
     check("a model that takes it keeps thinkingBudget 0",
-          live_talk.LiveTalk(talker)._setup()["setup"]["generationConfig"]
+          lt_ok._setup()["setup"]["generationConfig"]
           .get("thinkingConfig") == {"thinkingBudget": live_talk.THINK_BUDGET})
+    check("gemini-3.8-live (refuses it since 2026-11-05) opens without it at once",
+          "gemini-3.8-live" in live_talk._NO_THINK)
     check("other connect errors are not retried as a thinking refusal",
           not live_talk._think_refused("received 1008 quota exceeded"))
 

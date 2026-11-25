@@ -31,6 +31,7 @@ DEFAULT = [
     "test_engine_reconnect",
     "test_tts_cancel_race",
     "test_two_brains",
+    "test_no_dead_ends",
     "test_acceptance_handoff",
     "test_brain_route",
     "test_task_router",
@@ -68,7 +69,7 @@ DEFAULT = [
     "test_trade_hands",
     "test_watchers",
 ]
-QT = ["test_bubble", "test_presence", "test_palette", "test_scroll",
+QT = ["test_bubble", "test_island", "test_presence", "test_palette", "test_scroll",
       "test_statusword", "test_message_pop", "test_home_desk"]
 SLOW = ["test_dsp"]            # ~230 s of filter maths
 # Moves GOAT's own live window (stand_aside / hide_self), so opt-in.

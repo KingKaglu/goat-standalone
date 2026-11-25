@@ -35,6 +35,14 @@ ENGINE_UP = os.path.join(HERE, ".engine-up")           # brain connected (watchd
 
 PY313 = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Python",
                      "Python313", "python.exe")   # 2026-11-01: no hardcoded user
+# Linux (2026-11-22 port): the project venv, a manylinux wheel, a bare binary
+_LINUX = sys.platform != "win32"
+if _LINUX:
+    PY313 = os.path.join(os.path.dirname(HERE), ".venv", "bin", "python")
+ENGINE_EXE = "claude" if _LINUX else "claude.exe"
+WHEEL_TAG = "manylinux" if _LINUX else "win_amd64.whl"
+CLI = ["claude"] if _LINUX else ["cmd", "/c", "claude"]
+CURL = "curl" if _LINUX else "curl.exe"
 SDK = "claude-agent-sdk"
 MODELS_URL = "https://docs.claude.com/en/docs/about-claude/models/overview"
 EVERY_H = 24.0
@@ -92,6 +100,11 @@ def pending():
 
 
 def sdk_installed():
+    if _LINUX:   # a uv venv has no pip; ask the package metadata instead
+        code, out = _run([PY313, "-c", "import importlib.metadata as m; "
+                          f"print('Version:', m.version('{SDK}'))"], 60)
+        m = re.search(r"^Version:\s*(\S+)", out, re.M)
+        return m.group(1) if m else None
     code, out = _run([PY313, "-m", "pip", "show", SDK], 60)
     m = re.search(r"^Version:\s*(\S+)", out, re.M)
     return m.group(1) if m else None
@@ -112,6 +125,9 @@ def has_windows_wheel(version):
     with urllib.request.urlopen(f"https://pypi.org/pypi/{SDK}/{version}/json",
                                 timeout=20) as r:
         files = json.load(r)["urls"]
+    if _LINUX:
+        return any(WHEEL_TAG in f["filename"] and "x86_64" in f["filename"]
+                   for f in files)
     return any(f["filename"].endswith("win_amd64.whl") for f in files)
 
 
@@ -120,7 +136,7 @@ def bundled_exe():
     so it reflects what pip just put on disk, not what this process imported)."""
     code, out = _run([PY313, "-c", "import claude_agent_sdk, os; print(os.path."
                       "join(os.path.dirname(claude_agent_sdk.__file__), "
-                      "'_bundled', 'claude.exe'))"], 60)
+                      f"'_bundled', '{ENGINE_EXE}'))"], 60)
     return out.strip().splitlines()[-1] if code == 0 and out.strip() else None
 
 
@@ -140,12 +156,16 @@ def engine_works():
 def _pip_install(version):
     # --only-binary: never build from the sdist. A source build has no
     # bundled claude.exe, and a GOAT without it cannot think or hear.
+    import shutil
+    if _LINUX and shutil.which("uv"):
+        return _run(["uv", "pip", "install", "--python", PY313,
+                     "--only-binary=:all:", f"{SDK}=={version}"], 600)
     return _run([PY313, "-m", "pip", "install", "--disable-pip-version-check",
                  "--only-binary=:all:", f"{SDK}=={version}"], 600)
 
 
 def _cli_version():
-    code, out = _run(["cmd", "/c", "claude", "--version"], 60)
+    code, out = _run(CLI + ["--version"], 60)
     m = re.search(r"\d+\.\d+\.\d+", out)
     return m.group(0) if m else None
 
@@ -154,7 +174,7 @@ def _check_cli():
     before = _cli_version()
     if not before:
         return None
-    _run(["cmd", "/c", "claude", "update"], 300)
+    _run(CLI + ["update"], 300)
     after = _cli_version()
     if after and _vtuple(after) > _vtuple(before):
         return f"Claude Code CLI {before} -> {after}"
@@ -174,7 +194,7 @@ def _probe(model):
     bundled CLI — the same binary the app itself runs on."""
     import claude_agent_sdk  # noqa: PLC0415 — only on the 3.13 side
     exe = os.path.join(os.path.dirname(claude_agent_sdk.__file__),
-                       "_bundled", "claude.exe")
+                       "_bundled", ENGINE_EXE)
     try:
         code, out = _run([exe, "-p", "Reply with only: OK", "--model", model],
                          120)
@@ -186,7 +206,7 @@ def _probe(model):
 def _check_models():
     # curl, not urllib: Python's cert store rejected docs.claude.com's chain
     # ("certificate has expired") on 2026-09-27 while curl/schannel was fine.
-    code, page = _run(["curl.exe", "-sL", "--max-time", "30", MODELS_URL], 60)
+    code, page = _run([CURL, "-sL", "--max-time", "30", MODELS_URL], 60)
     if code != 0 or "claude-" not in page:
         raise RuntimeError(f"model list fetch failed (curl exit {code})")
     ids = set(re.findall(

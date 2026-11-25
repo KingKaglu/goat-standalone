@@ -37,6 +37,7 @@ import datetime
 import os
 import re
 import subprocess
+import sys
 import webbrowser
 
 import local_hands
@@ -241,6 +242,15 @@ def _battery(lang: str) -> str:
                     ("SystemStatusFlag", ctypes.c_byte),
                     ("BatteryLifeTime", ctypes.c_ulong),
                     ("BatteryFullLifeTime", ctypes.c_ulong)]
+    if sys.platform != "win32":
+        import plat_linux
+        b = plat_linux.battery()
+        if b is None:
+            return "I can't read the battery." if lang != "ka" else "ბატარეას ვერ ვკითხულობ."
+        pct, plugged = b["percent"], b["plugged"]
+        if lang == "ka":
+            return f"ბატარეა {pct}%-ია" + (", იტენება." if plugged else ".")
+        return f"Battery is at {pct} percent" + (", plugged in." if plugged else ".")
     s = _S()
     if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)):
         return "I can't read the battery." if lang != "ka" else "ბატარეას ვერ ვკითხულობ."
@@ -262,7 +272,7 @@ def _window(action: str, target: str = "") -> str:
     closed the window, landed on the desktop, and popped the Windows shutdown
     dialog — one keystroke away from powering his machine off mid-sentence.
     """
-    u = ctypes.windll.user32
+    u = ctypes.windll.user32 if sys.platform == "win32" else None
     hwnd = 0
     if target:
         # A NAMED window that isn't there is a failure, never "use the front
@@ -289,6 +299,16 @@ def _window(action: str, target: str = "") -> str:
         hwnd = w["hwnd"]
         target = w.get("app") or w["title"]
     what = f"the {target} window" if target else "the front window"
+    if u is None:   # Linux (2026-11-22 port)
+        import screen_hands
+        try:
+            if action == "close":
+                screen_hands.close_window(hwnd)
+                return f"closed {what}"
+            screen_hands.window_state(str(hwnd), action)
+        except Exception as e:  # noqa: BLE001
+            return f"ERROR: {e}"
+        return f"{action}d {what}"
     if action == "close":
         u.PostMessageW(hwnd, 0x0010, 0, 0)   # WM_CLOSE
         return f"closed {what}"
@@ -322,6 +342,10 @@ def _close_question(target: str, lang: str) -> "Reflex | None":
     hwnd = w["hwnd"]
 
     def close_it(h=hwnd, why=reason):
+        if sys.platform != "win32":
+            import screen_hands
+            screen_hands.close_window(h)
+            return f"closed {why.split(' — ')[0]}"
         ctypes.windll.user32.PostMessageW(h, 0x0010, 0, 0)   # WM_CLOSE
         return f"closed {why.split(' — ')[0]}"
 
@@ -479,6 +503,13 @@ def _quit_apps(keys: list, grace: float = 2.0) -> str:
 
 
 def _screenshot() -> str:
+    if sys.platform != "win32":   # GNOME's screenshot UI lives on Print
+        import screen_hands
+        try:
+            screen_hands._ydo("key", "99:1", "99:0")
+        except Exception as e:  # noqa: BLE001
+            return f"ERROR: {e}"
+        return "screenshot tool open"
     # Win+Shift+S = Snipping Tool's region capture, which is what he means.
     for vk, up in ((0x5B, 0), (0x10, 0), (0x53, 0),
                    (0x53, 2), (0x10, 2), (0x5B, 2)):
@@ -599,6 +630,14 @@ def resolve_target(raw: str, lang: str = "en") -> Reflex | None:
 
 
 def _open_path(path: str) -> str:
+    if sys.platform != "win32":
+        import plat_linux
+        if path.endswith(".desktop"):        # an app from reflex_index
+            return (f"opened {os.path.basename(path)[:-8]}"
+                    if plat_linux.launch(["gio", "launch", path]) else
+                    "ERROR: couldn't launch that app")
+        return f"opened {path}" if plat_linux.open_path(path) else \
+            "ERROR: nothing can open that (xdg-open missing)"
     try:
         os.startfile(path)  # noqa: S606 — the whole point: shell-open as he would
         return f"opened {path}"
@@ -938,12 +977,19 @@ def _set_volume(pct: int) -> str:
     floor it, then climb. 50 down-presses (~2% each) guarantees 0 from any
     starting point — a single capped call of 25 only moves ~50%, which is why
     "set volume to 40" used to land at 90 from a full volume."""
+    if sys.platform != "win32":   # PipeWire takes an absolute level
+        import plat_linux
+        v = plat_linux.set_volume(pct).get("vol")
+        return f"volume set to {v if v is not None else pct}%"
     _press_vol("down", 50)
     _press_vol("up", round(pct / 2))
     return f"volume set to ~{pct}%"
 
 
 def _read_brightness() -> int | None:
+    if sys.platform != "win32":
+        import plat_linux
+        return plat_linux.brightness()
     try:
         r = subprocess.run(
             ["powershell", "-NoProfile", "-Command",

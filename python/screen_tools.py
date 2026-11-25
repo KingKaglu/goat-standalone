@@ -202,7 +202,7 @@ def _gate(action: str, args: dict) -> str | None:
                      "status": "gated", "confirmed": False, "reason": reason})
             return f"Giorgi said no to: {what}"
     key = _approval_key(action, args, fg)
-    close_guard.ask(what, no_line="Sir, I won't do that.", key=key,
+    close_guard.ask(what, no_line="I won't do that.", key=key,
                     strict_yes=True)
     _record({"tool": "gate", "action": action, "what": what,
              "status": "gated", "reason": reason})

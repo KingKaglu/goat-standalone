@@ -12,6 +12,7 @@ So every turn carries this note, built fresh when he speaks. The brain
 answers from it directly, and reaches for a screenshot only when it needs
 pixels (what an error says, what's inside a page).
 """
+import sys
 import ctypes
 import datetime
 import os
@@ -89,6 +90,9 @@ def prime():
 
 
 def _front_title() -> str:
+    if sys.platform != "win32":
+        w = screen_hands.foreground()
+        return w["title"] if w else ""
     u = ctypes.windll.user32
     hwnd = u.GetForegroundWindow()
     n = u.GetWindowTextLengthW(hwnd)

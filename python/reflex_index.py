@@ -30,6 +30,7 @@ import difflib
 import json
 import os
 import re
+import sys
 import threading
 import time
 import uuid
@@ -102,7 +103,13 @@ def user_dirs() -> dict:
         return _dirs_cache
     home = os.path.expanduser("~")
     for name, guid in _KNOWN.items():
-        p = _known_path(guid)
+        if sys.platform != "win32":   # XDG names can be translated
+            import plat_linux
+            p = plat_linux.known_folder({"downloads": "download"}.get(name, name))
+            if os.path.normcase(p) == os.path.normcase(home):
+                p = None              # xdg-user-dir falls back to $HOME
+        else:
+            p = _known_path(guid)
         if not p or not os.path.isdir(p):
             p = os.path.join(home, name.capitalize())
         if os.path.isdir(p):
@@ -201,9 +208,50 @@ def build() -> list:
     for root, source, depth in plan:
         if root and os.path.isdir(root):
             _walk(root, source, depth, out)
+    if sys.platform != "win32":
+        _desktop_apps(out)
+        return out
     for menu in _start_menus():
         _walk(menu, "app", 4, out)
     return out
+
+
+# Linux (2026-11-22 port): installed apps are .desktop entries, indexed by
+# their visible Name= (what he says), not their file name.
+APP_DIRS_LINUX = (
+    os.path.expanduser("~/.local/share/applications"),
+    "/usr/share/applications", "/usr/local/share/applications",
+    "/var/lib/snapd/desktop/applications",
+    "/var/lib/flatpak/exports/share/applications",
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"))
+
+
+def _desktop_apps(out: list):
+    import configparser
+    seen = set()
+    for d in APP_DIRS_LINUX:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for fn in names:
+            if not fn.endswith(".desktop") or fn in seen:
+                continue
+            seen.add(fn)
+            cp = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                cp.read(os.path.join(d, fn), encoding="utf-8")
+                ent = cp["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeDecodeError, OSError):
+                continue
+            if ent.get("NoDisplay", "").lower() == "true" or \
+                    ent.get("Hidden", "").lower() == "true" or \
+                    ent.get("Type", "Application") != "Application":
+                continue
+            name = ent.get("Name", "").strip()
+            key = norm(name)
+            if key and len(out) < MAX_ENTRIES:
+                out.append([key, name, os.path.join(d, fn), False, "app", 0])
 
 
 def _save(entries: list):

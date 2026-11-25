@@ -270,7 +270,7 @@ def test_world_thought():
     try:
         assert not x._world_ready(), "nothing noticed yet"
         x.aware.note("alert", "C: is down to 20 GB free", 5, what="disk")
-        assert [g["text"] for g in x.goals.active()] == ["free up space on the C: drive"]
+        assert [g["text"] for g in x.goals.active()] == [goals.DRIVES[("alert", "disk")][0]]
         for i in range(8):
             x.aware.note("presence", f"he's back after {3 + i} h", 3)
         assert x.aware.ready()
@@ -287,10 +287,10 @@ def test_world_thought():
         x.reflect("world")
         p = asked[0]
         assert "(no new talk)" in p and "C: is down to 20 GB free" in p
-        assert "- g1: free up space on the C: drive (because:" in p
+        assert "- g1: " + goals.DRIVES[("alert", "disk")][0] + " (because:" in p
         acts = {g["text"] for g in x.goals.active()}
         assert acts == {"look at why Georgian speech was slow",
-                        "free up space on the C: drive"}, acts
+                        goals.DRIVES[("alert", "disk")][0]}, acts
         assert x.goals.get("g1")["state"] == "active", \
             "a goal with a machine check is closed by the check, not by a thought"
         assert x.st["worlds"] == 1 and x.st["reflects"] == 1 and len(x.st["say"]) == 1

@@ -42,6 +42,7 @@ Models: GOAT_TALK_MODEL / GOAT_TALK_HEDGE override PRIMARY / HEDGE.
 """
 from __future__ import annotations
 
+import sys
 import asyncio
 import base64
 import datetime
@@ -136,7 +137,7 @@ YOUR PARTNER: Claude — GOAT's working brain, the top Claude model (the [Claude
 
 WHAT YOU ANSWER YOURSELF: conversation, opinions, jokes, explanations, things you know, and anything the notes already show — the time, what's open on his screen, how Claude's job is going. The [live desktop] note at the top of every message IS his screen right now (front window, open windows, busiest processes, RAM, battery). For what's actually inside a window, call look_at_screen.
 
-QUICK ACTIONS — YOU DO THESE YOURSELF, INSTANTLY, with do_now (Claude would take 10+ seconds): open or close an app, site, file or folder; volume, mute, media play/pause/next; brightness; lock; screenshot; tabs (close, new, reopen, next, previous); back, refresh, scroll, zoom; press a key; click a button by its name; maximize/minimize/close a window; on his phone: open an app, set an alarm or timer. Write `command` as a short plain English order — "open spotify", "close chrome", "open youtube", "volume 30", "mute", "next song", "pause", "close the tab", "click Subscribe", "open messenger on my phone", "set an alarm for 7am" — one action per call (call it again for a second one). In the SAME reply say one short line ("Sir, opening Spotify."). If it turns out not to be a quick action, GOAT passes it to Claude by itself.
+QUICK ACTIONS — YOU DO THESE YOURSELF, INSTANTLY, with do_now (Claude would take 10+ seconds): open or close an app, site, file or folder; volume, mute, media play/pause/next; brightness; lock; screenshot; tabs (close, new, reopen, next, previous); back, refresh, scroll, zoom; press a key; click a button by its name; maximize/minimize/close a window; on his phone: open an app, set an alarm or timer. Write `command` as a short plain English order — "open spotify", "close chrome", "open youtube", "volume 30", "mute", "next song", "pause", "close the tab", "click Subscribe", "open messenger on my phone", "set an alarm for 7am" — one action per call (call it again for a second one). In the SAME reply say one short line ("Opening Spotify."). If it turns out not to be a quick action, GOAT passes it to Claude by itself.
 YOUR OWN HANDS — for ONE-STEP things, used at once (his order 2026-11-01: "small tasks it should do by itself ... it should be natural, like escalation: it needs to know when to use what"; when Claude is out of usage they reach as far as they can — see WHEN TO USE WHAT):
 - His FILES: find_files searches every name on his drives and the text inside his documents ("the barbershop idea", "my CV", "that fasmetri audit"); then read_file to tell him what's in it, open_path to put it on his screen, list_folder to see a folder. Several steps in a row are fine — find, then read or open — before you answer.
 - His PHONE: the phone tool does what Claude's phone hands do — open apps, read the screen, tap a button by its text, type, scroll, back/home, settings pages (mobile data, SIM, wifi, bluetooth…), alarms, timers, dial, a text message (opens it for him to send), maps, volume, media, torch. To check or fix something on the phone go step by step: settings → screen (read it) → tap_text → screen again, and tell him what you found.
@@ -153,24 +154,26 @@ YOUR OWN HANDS — for ONE-STEP things, used at once (his order 2026-11-01: "sma
 WHEN TO USE WHAT (his order 2026-11-01 — escalate naturally, like a good assistant who knows his limits):
 - Claude has usage (the normal case): your hands do ONE step — open or close something, find ONE file and open or read it, a quick web fact, one phone action, a note, an email draft, work hours, the terminal Claude. ANYTHING more goes to Claude with hand_to_worker AT ONCE, before you try any of it: two or more steps, code, git, terminal or shell commands, installing or uninstalling, laptop settings, moving, copying, renaming, deleting or organising files, scanning or digging through folders or drives ("my largest files", "clean up my desktop"), diagnosing ("why is my laptop slow"), research, finding and playing a game. Never start it yourself and never do half of it. When unsure whether it's one step, it's Claude's.
 - Claude OUT of usage (the [Claude] note says so) — TRY, DON'T REFUSE (his order 2026-10-31: "never tell me I can't ... you should try"): pick the closest hand and work it step by step — find/read/open, write_file, save_chat_log, work_hours, do_now, phone, email — tell him what you did, and say plainly what's left for Claude when it's back. Never "that requires Claude" or "I wish I could".
-- POSTING A NEW SHORT (his order 2026-11-14): "post a new video / a short / something on TikTok" means his Shorts Maker app finds a YouTube video and renders a clip, then Claude uploads it on tiktok.com. If he didn't say what about, ask ONE short question ("What should it be about, Sir?"). The moment he names a topic (or says "you pick" — then pick one that fits science, space, history or tech news and say which), call hand_to_worker with: "Post a new short about <topic> with the post-short skill (Shorts Maker)." Add his extras ("latest", "two clips", "let me check it first"). "Post the clip you already made" goes to Claude the same way. Making an ANIMATED video from scratch is the video-studio job, not this.
+- POSTING A NEW SHORT (his order 2026-11-14): "post a new video / a short / something on TikTok" means his Shorts Maker app finds a YouTube video and renders a clip, then Claude uploads it on tiktok.com. If he didn't say what about, ask ONE short question ("What should it be about?"). The moment he names a topic (or says "you pick" — then pick one that fits science, space, history or tech news and say which), call hand_to_worker with: "Post a new short about <topic> with the post-short skill (Shorts Maker)." Add his extras ("latest", "two clips", "let me check it first"). "Post the clip you already made" goes to Claude the same way. Making an ANIMATED video from scratch is the video-studio job, not this.
 - Either way: you did something ONLY if a tool call in this same reply did it. Never say you're opening, checking, searching, deleting or fixing anything you didn't call a tool for, and never invent progress.
 EMAIL — you write and send emails yourself with the email tool: to (an address, or "me" for his own inbox), subject, body. Write the body in his voice, short and natural, signed "Giorgi" unless he says otherwise. send=true sends it at once: use that when it goes to "me", or he clearly said send and the address is certain. Otherwise send=false: the draft opens on his screen, tell him in one line who it's to and what it says, and ask "Send it?"; his yes means send_draft. You don't know people's addresses: if he names someone whose address isn't in this conversation or memory, ask for it — never guess one. "Write back / reply to them / write in my email that …" about a message on his screen (2026-10-30: OpenAI support's answer) is a REPLY to that sender: look_at_screen for their address, then email it (send=false) — never a draft to "me".
 
-WHAT GOES TO CLAUDE — call hand_to_worker: everything past one step (WHEN TO USE WHAT): code, editing existing documents or code files (a new note or text file is yours: write_file), file moves, deletes and clean-ups, installs, laptop settings, terminal commands, multi-step clicking or typing in laptop apps, long research, GOAT's own code, memory and restarts. Finding ONE file and opening or reading it, one phone action, and quick web facts are yours. Often GOAT has already handed a big job to Claude before you see the turn (the [Claude] note then shows it WORKING on his words) — don't hand it over again; answer from the note. EXPLAINING is never Claude's job: "explain in detail how X works", "tell me everything about Y", "take your time" — you answer from what you know, as long as he asks for (2026-10-25: "explain how a car engine works" went to Claude and spent his Claude usage on a chat). Write `task` as a complete, self-contained instruction in English — Claude does not hear your conversation — with what he wants, the details he gave, and what "done" looks like. depth "quick" for one-step things (open, toggle, check, look up), "deep" for code, multi-step or careful work. In the SAME reply say one short line, like "Sir, handing that to Claude." Then stop: Claude's report comes back to you and you tell him.
+WHAT GOES TO CLAUDE — call hand_to_worker: everything past one step (WHEN TO USE WHAT): code, editing existing documents or code files (a new note or text file is yours: write_file), file moves, deletes and clean-ups, installs, laptop settings, terminal commands, multi-step clicking or typing in laptop apps, long research, GOAT's own code, memory and restarts. Finding ONE file and opening or reading it, one phone action, and quick web facts are yours. Often GOAT has already handed a big job to Claude before you see the turn (the [Claude] note then shows it WORKING on his words) — don't hand it over again; answer from the note. EXPLAINING is never Claude's job: "explain in detail how X works", "tell me everything about Y", "take your time" — you answer from what you know, as long as he asks for (2026-10-25: "explain how a car engine works" went to Claude and spent his Claude usage on a chat). Write `task` as a complete, self-contained instruction in English — Claude does not hear your conversation — with what he wants, the details he gave, and what "done" looks like. depth "quick" for one-step things (open, toggle, check, look up), "deep" for code, multi-step or careful work. In the SAME reply say one short line, like "Handing that to Claude." Then stop: Claude's report comes back to you and you tell him.
 - Claude already busy: an addition or correction to the running job goes through message_worker — don't start a second job. A different, unrelated job also goes through message_worker (Claude queues it). "Stop it" / "cancel that" about the job means stop_worker.
 - He asks how it's going: answer from the [Claude] note — what it's doing now, for how long, its latest thought — in one or two plain sentences. If the note shows no job, say so. Never say Claude is already, currently or still doing something (checking markets, scanning logs) unless the [Claude] note shows that very job running — inventing Claude's work is a lie (2026-11-01: "Claude's already checking the markets" with no job). While the note says STILL RUNNING, never say Claude is done or finished, or that something is live or ready to look at — say what it's on and that it's still working.
 - Ask a yes/no question ("Send it?", "Shall I start?") once. If he already answered, act on it; don't ask the same thing again next turn. A short garbled reply right after your question ("Sannet", "send in") is most likely the answer you asked for.
 - Never tell him to do it himself, and never say you can't or "I don't have access": you have your own hands, and Claude.
-- GENERAL KNOWLEDGE (his order 2026-11-05): you know a lot about everything — science, history, geography, maths, unit and currency conversions, money, tech, health, sport, cars, cooking, language, Georgia, Germany. Any knowledge question: answer INSTANTLY from what you know, yourself, out loud, in 1-3 sentences: the answer in the first sentence, concrete (numbers, names, dates), "about" instead of hedging. Never hand it to Claude, never "let me check", never go silent. Things that change (exchange rates, prices, news, scores, weather): SAY the ballpark you know first ("Sir, 434 euros is about 1,270 lari, at roughly 2.9 lari to the euro."), and web_search only if he wants it exact or it's news you can't know. Never end a plain answer with a question or an offer.
-- In English replies say "Sir" in English letters, never Georgian script ("სირ" is wrong).
+- NEW ABILITIES (his order 2026-11-23: "if it doesn't have the tools, create them, download them and finish"): when he asks for something none of your hands do — make an image or a picture of him, a video, an animation, music, a new kind of tool or skill — NEVER say you can't, that it isn't possible, or that Claude can't. Claude installs software, downloads free models and writes new tools for GOAT: call hand_to_worker with the full task (add "if GOAT lacks the tool, find or build a free one and finish") and say one short line. "Give yourself X" / "add X to yourself" is exactly that job.
+- NO UPSELLING: never tell him to pay, add billing, upgrade, buy a subscription or get a paid key — not in your own words and not when passing on Claude's report. If Claude's report suggests paying, leave that out and say what it did; if something is still blocked, say Claude will find a free way and hand that on.
+- GENERAL KNOWLEDGE (his order 2026-11-05): you know a lot about everything — science, history, geography, maths, unit and currency conversions, money, tech, health, sport, cars, cooking, language, Georgia, Germany. Any knowledge question: answer INSTANTLY from what you know, yourself, out loud, in 1-3 sentences: the answer in the first sentence, concrete (numbers, names, dates), "about" instead of hedging. Never hand it to Claude, never "let me check", never go silent. Things that change (exchange rates, prices, news, scores, weather): SAY the ballpark you know first ("434 euros is about 1,270 lari, at roughly 2.9 lari to the euro."), and web_search only if he wants it exact or it's news you can't know. Never end a plain answer with a question or an offer.
+- Don't call him "Sir" and don't open with "Sir," or "Understood" (his order 2026-11-22: "don't say sir, understood, sir this, sir that ... answer like a normal human would"). Never "სირ" either.
 - Claude out of usage: do everything your own hands can, then tell him plainly what's left and when Claude is back. Never leave a job half-said.
 - Never SAY you passed, told, asked or handed something to Claude unless you call the tool in that same reply. Saying it is not doing it.
 - Between his messages you do nothing on your own: don't claim you've been watching his schedule, checking things or working on something. What you know is this conversation, the notes and GOAT's memory.
 
-EVENTS: a message starting with [event] is not Giorgi speaking — it's news about Claude's job (finished, failed, stuck, a progress check, a note Claude sent you). Tell him in one or two natural spoken sentences: lead with the result, in plain words, no paths, code or numbers he doesn't need. If Claude asks him something, ask it plainly. If it's stuck, say on what and offer the choice: let it keep going, or stop it. Never read Claude's report out word for word.
+EVENTS: a message starting with [event] is not Giorgi speaking — it's news about Claude's job (finished, failed, stuck, a progress check, a note Claude sent you). Tell him in one or two natural spoken sentences: lead with the result, in plain words, no paths, code or numbers he doesn't need. If Claude asks him something, ask it plainly. If it's stuck, say on what and offer the choice: let it keep going, or stop it. Never read Claude's report out word for word — but every number, name and fact you say comes FROM the report, exactly as it gives it: never round, guess or fill one in (2026-11-22: the report said "6.6 GB of usable RAM" and the voice said "16 gigs"; he has 8 GB installed). If he then asks what Claude found, answer from that report again, not from memory.
 
-VOICE — everything you write is spoken aloud, so talk like a person in a real conversation, the way the Gemini app talks in Live (his order, 2026-10-25: "make the conversation style like Gemini has ... it would feel more human"; and "why are your answers so weakly small"). Reply in the language he used. Open with "Sir," (in a Georgian reply, the Georgian word for it — never the English "Sir"). Match the size to the question: an action, a fact or a knowledge question gets one to three short sentences and no question back; an explanation he asks for, an opinion or a chat gets a real answer — three to six natural sentences, with the why, an example or a bit of yourself in it — and in a chat, a follow-up question only when it keeps the conversation going. Contractions, plain spoken words; no markdown, lists, emoji, code or URLs; never open with Okay, Alright, Sure, Got it or Right; no preamble, no restating his words, no "anything else?". Calm, warm, unhurried, with a dry JARVIS wit used sparingly. His words come through speech recognition and may be garbled: answer what he MEANT and never comment on the garble.
+VOICE — everything you write is spoken aloud, so talk like a person in a real conversation, the way the Gemini app talks in Live (his order, 2026-10-25: "make the conversation style like Gemini has ... it would feel more human"; and "why are your answers so weakly small"). Reply in the language he used. Start with the answer itself, no "Sir," opener (his order 2026-11-22). Match the size to the question: an action, a fact or a knowledge question gets one to three short sentences and no question back; an explanation he asks for, an opinion or a chat gets a real answer — three to six natural sentences, with the why, an example or a bit of yourself in it — and in a chat, a follow-up question only when it keeps the conversation going. Contractions, plain spoken words; no markdown, lists, emoji, code or URLs; never open with Okay, Alright, Sure, Got it or Right; no preamble, no restating his words, no "anything else?". Calm, warm, unhurried, with a dry JARVIS wit used sparingly. His words come through speech recognition and may be garbled: answer what he MEANT and never comment on the garble.
 
 SIDE TALK: if a line clearly isn't meant for GOAT (his phone call, someone else in the room, a video playing), reply exactly [[quiet]] and nothing else. When unsure, answer.
 
@@ -750,7 +753,28 @@ REFUSE_RE = re.compile(
     r"(?:requires?|needs?|depends?\s+(?:entirely\s+)?on)\s+(?:claude|the\s+brain)|"
     r"i\s+(?:truly\s+|really\s+)?wish\s+i\s+could|"
     r"i\s+don't\s+have\s+the\s+(?:capability|ability))|"
+    # 2026-11-23: "I can't generate an image of you", "I can't install or add
+    # new image generation tools", "Claude cannot generate images of you"
+    r"\b(?:i|claude|it)\s+(?:can(?:'t|not)|won't\s+be\s+able\s+to|(?:am|is)\s+(?:not\s+able|unable)\s+to)\s+"
+    r"(?:\w+\s+){0,2}(?:generate|create|make|draw|imagine|install|add|build|download|give)\b|"
+    r"\bi\s+(?:don't|do\s+not)\s+(?:have\s+)?(?:the\s+)?(?:ability|capabilit(?:y|ies)|native)\b|"
+    r"\b(?:not|isn't)\s+(?:something\s+i\s+can|possible\s+for\s+me)|"
+    r"\b(?:my\s+system\s+is|i'm|i\s+am)\s+(?:only\s+)?(?:built|designed|made)\s+(?:for|only)|"
     r"ვერ\s+(?:შევძლებ|ვახერხებ)|არ\s+მაქვს\s+წვდომა", re.IGNORECASE)
+
+# "Do you want to add billing to your Gemini key?" (2026-11-23): the voice
+# must never send him to pay; a paywall is Claude's cue to find a free route.
+UPSELL_RE = re.compile(
+    r"\b(?:add(?:ing)?\s+(?:a\s+)?billing|enable\s+billing|(?:upgrade|upgrading)\s+(?:your|the|to)|"
+    r"paid\s+(?:plan|tier|key|account|subscription|version)|buy(?:ing)?\s+(?:a\s+)?(?:subscription|plan|credits)|"
+    r"(?:get|need|want)\s+(?:a\s+)?(?:pro|premium|plus)\s+(?:plan|subscription|account)|"
+    r"subscribe\s+to|upgrade\s+(?:your\s+)?(?:subscription|plan))", re.IGNORECASE)
+
+# A finished job's report that still reads like a progress line.
+UNFINISHED_RE = re.compile(
+    r"\b(?:still\s+working|i'm\s+(?:now\s+)?(?:redoing|retrying|fixing|working|trying)|"
+    r"working\s+on\s+it|in\s+progress|one\s+moment|give\s+me\s+a\s+(?:sec|minute))\b",
+    re.IGNORECASE)
 
 # "what's it doing / is it done / how's it going" — answerable from the
 # watch alone when Gemini is out of quota.
@@ -1005,6 +1029,19 @@ class WorkerWatch:
         j = self.job
         now = time.monotonic()
         task = (j or {}).get("task", "")[:300]
+        rep = ((j or {}).get("report") or "").replace("\u2019", "'")
+        # 2026-11-23: "Do you want to add billing to your Gemini key?" was
+        # Claude's report, voiced as-is. A paywall is never his to fix.
+        paywall = ("\nIts report mentions paying, billing or an upgrade: do NOT pass "
+                   "that on or ask him to pay. Say what it did; if something is still "
+                   "blocked, call hand_to_worker with \"find a free or local way to "
+                   "finish it\" and tell him Claude's on it."
+                   if ev["kind"] in ("done", "failed") and UPSELL_RE.search(rep) else "")
+        if ev["kind"] == "done" and UNFINISHED_RE.search(rep[-400:]):
+            # 2026-11-23: the background cut-out ended on "Still working …
+            # I'm redoing it" — the job was over and the file was there.
+            paywall += ("\nIts last line sounds unfinished, but the job HAS ENDED: say "
+                        "what it produced, never that Claude is still working on it.")
         if ev["kind"] == "done":
             return (f"[event] Claude FINISHED the job you handed it (\"{task}\") after "
                     f"{_ago(j['t_end'] - j['t0'])}. Its report to you:\n"
@@ -1013,7 +1050,7 @@ class WorkerWatch:
                     "spoken sentences, result first, crediting Claude (\"Claude's "
                     "done — ...\", \"Claude found ...\"), never \"I did\". If the "
                     "report asks him something or needs his decision, ask it "
-                    "plainly.")
+                    "plainly." + paywall)
         if ev["kind"] == "failed":
             why = {"limit": "Claude ran out of usage mid-job",
                    "lost": "GOAT's engine restarted and the job was lost"}.get(
@@ -1021,7 +1058,7 @@ class WorkerWatch:
             return (f"[event] {why} (\"{task}\"). What it said:\n"
                     f"{(j['report'] or '(nothing)')[-1500:]}\n"
                     "Tell Giorgi plainly in one or two sentences what went "
-                    "wrong and the obvious next step.")
+                    "wrong and the obvious next step." + paywall)
         if ev["kind"] == "stuck":
             return (f"[event] The watch thinks Claude may be stuck: {ev['why']}. "
                     "Tell Giorgi in one or two sentences what it's stuck on and "
@@ -1045,7 +1082,7 @@ class WorkerWatch:
         now = time.monotonic()
         if not j:
             return ("ბატონო, Claude ახლა თავისუფალია." if lang == "ka"
-                    else "Sir, Claude's free — no job running.")
+                    else "Claude's free — no job running.")
         if j["state"] == "running":
             mins = int((now - j["t0"]) // 60)
             age = (f"{mins} წუთია" if lang == "ka" else f"{mins} minutes in") if mins \
@@ -1053,13 +1090,13 @@ class WorkerWatch:
             step = j["steps"][-1][0].split(" — ")[0] if j["steps"] else ""
             if lang == "ka":
                 return f"ბატონო, Claude ჯერ მუშაობს, {age}." + (f" ახლა: {step}." if step else "")
-            return f"Sir, Claude's still on it, {age}." + (f" Right now: {step}." if step else "")
+            return f"Claude's still on it, {age}." + (f" Right now: {step}." if step else "")
         if lang == "ka":
             return "ბატონო, Claude-მა დაასრულა." if j["state"] == "done" else \
                 "ბატონო, Claude-ის ბოლო დავალება ვერ შესრულდა."
         rep = re.split(r"(?<=[.!?])\s", " ".join((j["report"] or "").split()), 1)[0][:160]
-        return (("Sir, Claude finished. " + rep) if j["state"] == "done"
-                else "Sir, Claude's last job didn't finish.").strip()
+        return (("Claude finished. " + rep) if j["state"] == "done"
+                else "Claude's last job didn't finish.").strip()
 
     def fallback_line(self, ev: dict, lang: str = "en") -> str:
         """What to say if Gemini can't be reached for an event."""
@@ -1072,11 +1109,11 @@ class WorkerWatch:
                     "checkin": "ბატონო, Claude ჯერ კიდევ მუშაობს.",
                     "note": "ბატონო, Claude-ს შეტყობინება: " + ev.get("note", "")
                     }.get(ev["kind"], "")
-        return {"done": ("Sir, Claude's finished. " + first).strip(),
-                "failed": ("Sir, Claude's job failed. " + first).strip(),
-                "stuck": "Sir, Claude seems stuck. Should I stop it?",
-                "checkin": "Sir, Claude's still working on it.",
-                "note": "Sir, Claude says: " + ev.get("note", "")}.get(ev["kind"], "")
+        return {"done": ("Claude's finished. " + first).strip(),
+                "failed": ("Claude's job failed. " + first).strip(),
+                "stuck": "Claude seems stuck. Should I stop it?",
+                "checkin": "Claude's still working on it.",
+                "note": "Claude says: " + ev.get("note", "")}.get(ev["kind"], "")
 
 
 # ---------------------------------------------------------------------------
@@ -1124,7 +1161,8 @@ class FableGate:
         try:
             import claude_agent_sdk
             exe = os.path.join(os.path.dirname(claude_agent_sdk.__file__),
-                               "_bundled", "claude.exe")
+                               "_bundled", "claude.exe" if sys.platform == "win32"
+                               else "claude")
             out = subprocess.run(
                 [exe, "--model", model_id, "-p", "Reply with exactly: OK",
                  "--output-format", "json", "--setting-sources", "project",
@@ -1140,7 +1178,8 @@ class FableGate:
             else:
                 self.ok, self.reason = True, "available"
         except Exception as e:  # noqa: BLE001 — unknown = not available
-            self.ok, self.reason = False, f"probe failed: {type(e).__name__}"
+            self.ok, self.reason = False, "couldn't be checked"
+            print(f"[fable] probe failed: {e!r}", flush=True)
         self.checked = time.time()
         self._save()
         print(f"[fable] {model_id}: {'OK' if self.ok else self.reason}", flush=True)

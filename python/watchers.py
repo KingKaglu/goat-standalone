@@ -4,6 +4,7 @@ Finished downloads, low disk, low battery, a flapping charger and RAM
 starvation. Each alert goes to the phone as a push and, when GOAT is idle,
 is spoken on the laptop. Pure polling in one daemon thread; it never raises
 into the app and never speaks over a turn in progress."""
+import sys
 import os
 import threading
 import time
@@ -131,11 +132,17 @@ class Watchers:
         return out
 
     def _disk(self, now):
-        free = psutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\").free / 1e9
+        root = (os.environ.get("SystemDrive", "C:") + "\\" if sys.platform == "win32"
+                else os.path.expanduser("~"))   # Linux: the disk his home is on
+        free = psutil.disk_usage(root).free / 1e9
         if free > DISK_OK_GB:
             self._disk_armed = True
         elif free < DISK_WARN_GB and self._disk_armed:
             self._disk_armed = False
+            if sys.platform != "win32":
+                return [("disk", f"Heads up, your home disk is down to {free:.0f} "
+                                 "gigabytes free.",
+                         f"home disk is down to {free:.0f} GB free")]
             return [("disk", f"Heads up, the C drive is down to {free:.0f} gigabytes free.",
                      f"C: is down to {free:.0f} GB free")]
         return []

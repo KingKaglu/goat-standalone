@@ -39,7 +39,11 @@ def _qr(link: str, name: str, open_it: bool) -> None:
     segno.make(link, error="m").save(out, scale=12, border=3)
     print(f"{out}\n(one use, valid {ps.PAIR_TTL_S // 60} minutes)")
     if open_it:
-        os.startfile(out)
+        if sys.platform != "win32":
+            import plat_linux
+            plat_linux.open_path(out)
+        else:
+            os.startfile(out)
 
 
 def main(argv: list) -> int:

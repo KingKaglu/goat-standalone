@@ -45,9 +45,14 @@ import json
 import os
 import re
 import threading
+import sys
 import time
-import winreg
 from ctypes import wintypes
+
+if sys.platform == "win32":
+    import winreg
+else:   # Linux (2026-11-22 port): plat_linux / AT-SPI / PipeWire senses below
+    winreg = None
 
 import psutil
 
@@ -167,6 +172,9 @@ class _LII(ctypes.Structure):
 
 def input_idle_s() -> float:
     """Seconds since his last keyboard/mouse input on the laptop."""
+    if winreg is None:
+        import plat_linux
+        return plat_linux.idle_seconds() or 0.0
     lii = _LII()
     lii.cbSize = ctypes.sizeof(lii)
     if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(lii)):
@@ -183,6 +191,8 @@ class _MI(ctypes.Structure):
 def front_fullscreen() -> bool:
     """A game or a fullscreen video in front (covers the whole monitor,
     taskbar included — a maximized window doesn't)."""
+    if winreg is None:
+        return _front_fullscreen_linux()
     u = ctypes.windll.user32
     h = u.GetForegroundWindow()
     if not h:
@@ -202,6 +212,51 @@ def front_fullscreen() -> bool:
             and r.right >= m.right and r.bottom >= m.bottom)
 
 
+def _front_fullscreen_linux() -> bool:
+    """X11 can tell; GNOME on Wayland hides other windows' geometry, so
+    there it is always False (the busy/fullscreen hush won't trigger)."""
+    import plat_linux
+    if plat_linux.wayland():
+        return False
+    out = plat_linux.run(["xdotool", "getactivewindow", "getwindowgeometry", "--shell"])
+    vals = dict(x.split("=", 1) for x in out.split() if "=" in x)
+    try:
+        import screen_hands
+        _l, _t, w, h = screen_hands.virtual_screen()
+        return int(vals.get("WIDTH", 0)) >= w and int(vals.get("HEIGHT", 0)) >= h
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _other_app_on_mic_linux() -> bool:
+    """A recording stream on PipeWire/PulseAudio that isn't ours or a level
+    meter (GNOME's volume panel peeks at the mic without recording)."""
+    import plat_linux
+    out = plat_linux.run(["pactl", "-f", "json", "list", "source-outputs"])
+    if not out:
+        return False
+    try:
+        items = json.loads(out)
+    except ValueError:
+        return False
+    me = os.getpid()
+    for it in items:
+        pr = it.get("properties", {})
+        try:
+            pid = int(pr.get("application.process.id") or 0)
+        except ValueError:
+            pid = 0
+        label = " ".join(str(pr.get(k, "")) for k in (
+            "application.name", "application.process.binary", "media.name")).lower()
+        if pid == me or re.search(r"python|goat|aeon|peak|volume control|"
+                                  r"gnome-shell|gnome-control-center|pavucontrol", label):
+            continue
+        if str(pr.get("stream.monitor", "")).lower() == "true":
+            continue
+        return True
+    return False
+
+
 _MIC_KEY = (r"Software\Microsoft\Windows\CurrentVersion"
             r"\CapabilityAccessManager\ConsentStore\microphone")
 
@@ -211,6 +266,8 @@ def other_app_on_mic() -> bool:
     Windows keeps LastUsedTimeStop=0 while an app records — but a crashed
     app leaves a stale 0 (Rainbow Six did, 2026-10-20), so a desktop app
     counts only while its exe is actually running."""
+    if winreg is None:
+        return _other_app_on_mic_linux()
     running = None
     now_ft = (time.time() + 11644473600) * 1e7     # unix -> FILETIME
 
@@ -264,6 +321,8 @@ _APPS: dict = {}              # pid -> app name
 def front_app() -> str:
     """The app he has in front, as a bare name ("brave"). '' for GOAT's own
     window or when Windows won't say. The name only, never the title."""
+    if winreg is None:
+        return _front_app_linux()
     u = ctypes.windll.user32
     h = u.GetForegroundWindow()
     if not h:
@@ -282,6 +341,29 @@ def front_app() -> str:
         if len(_APPS) > 300:
             _APPS.clear()
         _APPS[pid.value] = name
+    return name
+
+
+def _front_app_linux() -> str:
+    try:
+        import atspi_lite
+        w = atspi_lite.active()
+    except Exception:  # noqa: BLE001
+        return ""
+    if not w or w.get("pid") == os.getpid():
+        return ""
+    pid = w.get("pid") or 0
+    name = _APPS.get(pid) if pid else None
+    if name is None:
+        try:
+            name = psutil.Process(pid).name() if pid else (w.get("app") or "")
+        except Exception:  # noqa: BLE001
+            name = w.get("app") or ""
+        name = name.lower()
+        if len(_APPS) > 300:
+            _APPS.clear()
+        if pid:
+            _APPS[pid] = name
     return name
 
 

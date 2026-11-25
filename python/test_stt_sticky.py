@@ -49,9 +49,10 @@ def main() -> int:
     check("first turn runs the language check", calls == ["auto"], calls)
     check("...and comes back English", lang == "en" and "spotify" in text.lower())
     check("a confident English turn makes it sticky", w._en_sure_until > time.monotonic())
-    picks = [w.sticky_en() for _ in range(8)]
-    check("3 of every 4 utterances skip the check",
-          picks == [True, True, True, False, True, True, True, False], picks)
+    n = w.STICKY_RECHECK
+    picks = [w.sticky_en() for _ in range(2 * n)]
+    want = ([True] * (n - 1) + [False]) * 2
+    check(f"{n - 1} of every {n} utterances skip the check", picks == want, picks)
 
     calls.clear()
     text, lang = w.transcribe_lang(a, 16000, "en", cloud=False, fast=True)

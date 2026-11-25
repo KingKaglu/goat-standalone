@@ -3,6 +3,30 @@
 Current design: ONE Claude brain that speaks and sees (see first section). Older history, including the removed talk lane / front desk / Gemini, lives in STATE-archive.md — grep it, never load it whole. Keep this file under ~450 lines: when it grows, move the oldest sections to the archive.
 
 
+## Folded island showed his Georgian as English (2026-11-24, uncommitted)
+- Cause: the island only showed live partials; `stt_whisper.Stream._peek_job` pinned them to
+  English, and `_run` passed Whisper's English guess for "ka?" clips. The final Georgian (Live ear)
+  never reached the island (`new_turn` cleared it).
+- Fix: peeks check language when Georgian is recent (`_ka_lately`); "ka?" partials not shown;
+  Live-ear Georgian answers shown as partials (`_show_live`); `Island.show_heard` holds his final
+  line 3.5 s or until the reply caption. test_island updated (40 pass).
+
+## Linux hands: hot corner + Aeon hands extension (2026-11-24)
+- Root cause of "clicks open the Activities overview": `ydotool mousemove
+  --absolute` slams the pointer to (0,0) first = GNOME hot corner. Fix:
+  `_flat_pointer` turns enable-hot-corners off while moving (verified: raw
+  move -> OverviewActive true, patched move -> false).
+- New GNOME Shell extension `linux/aeon-hands@kingkaglu` (D-Bus org.gnome.Shell
+  /org/kingkaglu/AeonHands: List, Activate, State min|max|restore|close, Warp,
+  Pointer, Overview). screen_hands_linux uses it via busctl when loaded
+  (move=Warp, cursor_pos, real window rects, focus/maximize/close ANY window),
+  else the old ydotool/AT-SPI paths. Verified in a nested
+  `dbus-run-session gnome-shell --devkit` (mutter-dev-bin installed).
+  Installed + in enabled-extensions; live only after his next login.
+  `python screen_hands_linux.py` = status, `... install` = reinstall.
+- Pre-existing test failures on Linux (same on old code): test_child_guard
+  (_user32), test_screen_live (click/wheel), test_live_eyes (7).
+
 ## v8 redesign, phase (c) home desk + ambient line (2026-10-24 ~22:35)
 - Home rebuilt (mockup A): centred greeting + "Saturday, 24 October · HH:MM ·
   Essen" (cfg "city"), window.home_presence (r 50 at 1x, 110-166 px tall),
@@ -719,3 +743,15 @@ VERIFIED: test_message_pop.py 19/19, test_bubble.py 40/40, preflight PASS.
 ## 2026-11-01 23:4x — invented-job claims + failed-reason logging (3b3f15c)
 - Voice said "Claude's already checking the markets" with no job; the make-the-claim-true gate then spawned a deep job from his bare "Is it?" (it bought SOL on demo). Now talk_brain.STATE_CLAIM_RE (already/currently/still) + Claude idle + no hand-off verb + no WORK_RE in his words = spoken correction, no job. Prompt line added too.
 - [engine] task_notification lines were cut at 200 chars by ids, so failed sub-task reasons never logged; now status + description + summary (400). [claude] job failed/limit reports keep 400 chars.
+
+- 2026-11-23: Shorts Maker ported to Linux at ~/projects/shorts-maker (npm in ~/.local/bin, whisper.cpp built from source, venv+yt-dlp in tools/python, data copied from Windows incl. keys). Runs as systemd --user unit `shorts-maker`; post-short skill copied to workspace/.claude/skills with Linux launcher. Only video player: ffplay (xdg default for mp4 is HandBrake).
+- 2026-11-23: video-studio (Remotion) ported to Linux: workspace/video-studio, npm install in remotion/, run with PATH=~/.local/bin:$PATH ~/.venv python remotion_export.py. New scenes remotion/src/fusion.tsx (fu_*), project fusion-sun (54 s, QC pass). Gotcha: scene <svg> must be position:absolute or the AbsoluteFill background paints over it.
+- 2026-11-23: fusion-sun v2 = detailed scenes (nuclei, 3D Torus helper with coils/field lines, NIF hohlraum, gain gauge); v1 kept as projects/fusion-sun/v1-*. QC pass 54.5 s.
+
+## 2026-11-23 reply-device fix
+- Bug: he talked to the laptop, replies kept playing on the phone. `_route(mic=True)` refused to take the voice back while any phone client had `t_in` < 120 s, and `t_in` moves on every phone clip incl. echo of GOAT's own voice, so it never expired.
+- Fix: `PhoneServer._from_phone` stamps `t_heard` (his real phone turns only); `goat_app._route` holds the phone only `PHONE_HOLD_S` = 30 s after that. Needs a restart to go live.
+
+## 2026-11-24 work hours on Linux
+- `work_hours` used Excel COM (Windows only). Linux path: `desk_hands._work_hours_lo` -> `python/lo_sheet.py` run by SYSTEM `/usr/bin/python3` (apt `python3-uno`), headless LibreOffice with private profile `~/.cache/goat-lo-profile`; sets, `calculateAll`, gets, store. Workbook found via `_find_workbook` (now `~/Downloads/Work-Hours-Pay.ods`). Refuses if the file is open in LibreOffice (lock file). Needs restart.
+- 2026-11-25: worker prompt: SPEED AND ACCURACY bullet in WORKER_ROLE; Linux HANDS line now names Linux verbs (was PowerShell/ms-settings). Needs restart.

@@ -30,6 +30,7 @@ import asyncio
 import io
 import re
 import threading
+import sys
 import time
 
 import numpy as np
@@ -122,6 +123,8 @@ def uia_elements(win: dict, kinds=_INTERACTIVE, limit: int = 400,
     One cross-process round trip (cache request) for every property."""
     if not win.get("hwnd"):
         return []
+    if sys.platform != "win32":
+        return _atspi_elements(win, limit, timeout)
     mod, uia = _uia()
     root = uia.ElementFromHandle(win["hwnd"])
     ids = [getattr(mod, f"UIA_{k}ControlTypeId") for k in kinds
@@ -179,12 +182,62 @@ def uia_elements(win: dict, kinds=_INTERACTIVE, limit: int = 400,
     return out
 
 
+def _atspi_elements(win: dict, limit: int, timeout: float) -> list[dict]:
+    """Linux (2026-11-22 port): AT-SPI controls with real screen rects.
+    Wayland toolkits often report (0,0)-based rects; those are dropped so
+    nothing aims at a wrong spot — OCR covers the rest."""
+    import atspi_lite
+    import screen_hands
+    ref = screen_hands.ref_of(win["hwnd"])
+    if ref is None:
+        return []
+    box = (win["left"], win["top"], win["width"], win["height"])
+    out, t0, queue, seen = [], time.monotonic(), list(atspi_lite.children(ref)), 0
+    while queue and len(out) < limit and seen < 3000 \
+            and time.monotonic() - t0 < timeout:
+        el = queue.pop(0)
+        seen += 1
+        st = atspi_lite.states(el)
+        if st and atspi_lite.S_SHOWING not in st:
+            continue
+        queue.extend(atspi_lite.children(el))
+        role = atspi_lite.role(el)
+        if role not in atspi_lite.CLICKABLE and role not in ("text", "entry", "slider"):
+            continue
+        x, y, w, h = atspi_lite.extents(el)
+        if w < 4 or h < 4 or (x, y) == (0, 0):
+            continue
+        l, t, rr, b = _clip((x, y, x + w, y + h), box)
+        if rr - l < 4 or b - t < 4:
+            continue
+        e = {"src": "ui", "kind": role.replace(" ", ""), "name": atspi_lite.name(el)[:120],
+             "rect": (l, t, rr, b)}
+        if st and atspi_lite.S_SENSITIVE not in st:
+            e["disabled"] = True
+        out.append(e)
+    return out
+
+
 # ------------------------------------------------------------------- OCR --
 
 _ocr_engine = None
 
 
+class _Frame:
+    """mss ScreenShot's shape (.bgra/.width/.height/.size) from a PIL image —
+    the Linux grab (portal on Wayland) feeding code written for mss."""
+
+    def __init__(self, img):
+        self.width, self.height = img.size
+        self.size = img.size
+        self.bgra = img.convert("RGBA").tobytes("raw", "BGRA")
+
+
 def _grab(box):
+    if sys.platform != "win32":
+        import screen_hands
+        img, _ = screen_hands._grab(tuple(int(v) for v in box), None)
+        return _Frame(img)
     import mss
     with mss.mss() as s:
         img = s.grab({"left": int(box[0]), "top": int(box[1]),
@@ -196,6 +249,12 @@ def _grab(box):
 def ocr_lines(box) -> list[dict]:
     """Lines of drawn text inside box (left, top, width, height), each with
     exact word boxes in real screen pixels. ~150-300 ms for a window."""
+    if sys.platform != "win32":
+        import fast_hands
+        import screen_hands
+        img, _ = screen_hands._grab(tuple(int(v) for v in box), None)
+        res = fast_hands.ocr_image_linux(img)
+        return _lines_out(res, box)
     from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
     from winrt.windows.media.ocr import OcrEngine
     from winrt.windows.storage.streams import DataWriter
@@ -211,6 +270,10 @@ def ocr_lines(box) -> list[dict]:
     async def run():
         return await _ocr_engine.recognize_async(bmp)
     res = asyncio.run(run())
+    return _lines_out(res, box)
+
+
+def _lines_out(res, box) -> list[dict]:
     ox, oy = int(box[0]), int(box[1])
     out = []
     for line in res.lines:

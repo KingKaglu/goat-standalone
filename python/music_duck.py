@@ -4,6 +4,7 @@ GOAT's own voice and his system volume are untouched. Every change is
 remembered and restored — on silence, on stop(), and at interpreter exit."""
 import atexit
 import os
+import sys
 import threading
 import time
 
@@ -37,6 +38,9 @@ class MusicDucker:
             thread.join(timeout=2.0)
 
     def _sessions(self):
+        if sys.platform != "win32":
+            yield from _pa_sessions()
+            return
         from pycaw.pycaw import AudioUtilities
         me = os.getpid()
         for s in AudioUtilities.GetAllSessions():
@@ -69,8 +73,11 @@ class MusicDucker:
                 pass
 
     def _run(self):
-        import comtypes
-        comtypes.CoInitialize()
+        if sys.platform != "win32":
+            comtypes = None
+        else:
+            import comtypes
+            comtypes.CoInitialize()
         try:
             while not self._stop.is_set():
                 time.sleep(POLL)
@@ -89,4 +96,52 @@ class MusicDucker:
                         self._quiet_since = None
         finally:
             self._restore_on_owner_thread()
-            comtypes.CoUninitialize()
+            if comtypes is not None:
+                comtypes.CoUninitialize()
+
+
+# ---- Linux (2026-11-22 port): PipeWire/PulseAudio streams via pactl --------
+
+class _PaVol:
+    """pycaw SimpleAudioVolume's two methods over one sink-input."""
+
+    def __init__(self, index: int, level: float):
+        self.index, self.level = index, level
+
+    def GetMasterVolume(self) -> float:  # noqa: N802 — pycaw's name
+        return self.level
+
+    def SetMasterVolume(self, v: float, _ctx=None) -> None:  # noqa: N802
+        import plat_linux
+        self.level = max(0.0, min(1.5, float(v)))
+        plat_linux.ok(["pactl", "set-sink-input-volume", str(self.index),
+                       f"{int(round(self.level * 100))}%"])
+
+
+def _pa_sessions():
+    import json
+    import plat_linux
+    out = plat_linux.run(["pactl", "-f", "json", "list", "sink-inputs"])
+    try:
+        items = json.loads(out) if out else []
+    except ValueError:
+        items = []
+    me = os.getpid()
+    for it in items:
+        pr = it.get("properties", {})
+        try:
+            pid = int(pr.get("application.process.id") or 0)
+        except ValueError:
+            pid = 0
+        # Our own voice: PortAudio's ALSA plugin streams carry no process id,
+        # only "PipeWire ALSA [python3.13]" — never duck those (it ducked
+        # its own voice to 25%, 2026-11-22).
+        app = str(pr.get("application.name", "")).lower()
+        if pid == me or (not pid and "python" in app):
+            continue
+        try:
+            level = float(next(iter(it["volume"].values()))["value_percent"].rstrip("%")) / 100
+        except (KeyError, StopIteration, ValueError, AttributeError):
+            continue
+        # key by stream index: one app can play several streams
+        yield 10_000_000 + int(it["index"]), _PaVol(int(it["index"]), level)

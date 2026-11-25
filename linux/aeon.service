@@ -1,0 +1,21 @@
+# Aeon (GOAT) as a systemd --user service (2026-11-22 Linux port).
+# Installed by setup-linux.sh as ~/.config/systemd/user/aeon.service with
+# @APP_DIR@ filled in. Enabled = starts asleep (the dot) at every login.
+[Unit]
+Description=Aeon voice assistant
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=@APP_DIR@/start-aeon.sh --run
+WorkingDirectory=@APP_DIR@/python
+# The restart helper owns relaunching (preflight + watchdog + rollback);
+# systemd must not race it.
+Restart=no
+# Stopping Aeon takes its engines with it (claude, whisper-server, piper).
+KillMode=control-group
+TimeoutStopSec=10
+
+[Install]
+WantedBy=graphical-session.target

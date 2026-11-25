@@ -87,8 +87,10 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
+    QFontMetricsF,
     QGuiApplication,
     QIcon,
     QKeySequence,
@@ -127,7 +129,10 @@ import subprocess
 from goat_paths import GOAT_ROOT
 from ui_palette import CommandPalette, Entry, ProactiveCard
 
-ICON = os.path.join(GOAT_ROOT, "goat.ico")
+# Linux (2026-11-22 port): a PNG (make_icon.py writes aeon.png next to goat.ico)
+ICON = os.path.join(GOAT_ROOT, "goat.ico" if sys.platform == "win32" else "aeon.png")
+if not os.path.exists(ICON):
+    ICON = os.path.join(GOAT_ROOT, "goat.ico")
 INBOX = os.path.join(GOAT_ROOT, "inbox")  # pasted images land here
 UI_CONFIG = os.path.join(GOAT_ROOT, "ui-config.json")
 
@@ -145,7 +150,26 @@ THEMES = {
     # ring-on-a-string for the 3D point sphere (Presence), "grid" paints the
     # faded grid (Backdrop), "aurora_k" turns the aurora down to a whisper.
     # "work" (Claude's light) is the mockup's ice blue.
+    # v11 (his order 2026-11-22: "more AI than a normal desktop app"): the
+    # presence mockup. Same instrument, but the sphere's light follows the
+    # state (lime voice, ice-blue listening/work, violet thinking), tools
+    # orbit it as satellites, a dot field replaces the grid, and an
+    # Awareness pane shows what Aeon notices. "core" = the v11 sphere,
+    # "dots" = the dot field, "aware" = the Awareness pane, "mind" = the
+    # colour of thinking. "aeon v10" keeps the previous face.
     "aeon": {
+        "bg_top": "#070a0f", "bg_bot": "#05070b",
+        "paper": "#eef2f7", "dim": "#9ba7b8", "faint": "#76829a",
+        "accent": "#c8ff4d", "accent2": "#e4ff9e", "string_base": "#56616d",
+        "you_old": "#9ba7b8", "reply_old": "#9ba7b8", "sel": "#38481a",
+        "rail": "#06080c", "card": "#0b0f16", "line": "#1a212c",
+        "glow": "#2d3a12", "ok": "#6be3a8", "danger": "#ff7468",
+        "work": "#7fd4ff", "mind": "#b7a6ff", "glass": True, "sphere": True,
+        "grid": True, "core": True, "dots": True, "aware": True,
+        "aurora": ("#c8ff4d", "#7fd4ff", "#b7a6ff", "#7fd4ff"),
+        "aurora_k": 0.12,
+    },
+    "aeon v10": {
         "bg_top": "#07090d", "bg_bot": "#05070a",
         "paper": "#f2f5f7", "dim": "#a3aeba", "faint": "#808b97",
         "accent": "#c8ff4d", "accent2": "#e4ff9e", "string_base": "#56616d",
@@ -222,7 +246,7 @@ THEMES = {
         "work": "#9aa0ff",
     },
 }
-THEME_ORDER = ["aeon", "glass", "midnight", "jarvis", "ember", "paper", "phosphor", "graphite"]
+THEME_ORDER = ["aeon", "aeon v10", "glass", "midnight", "jarvis", "ember", "paper", "phosphor", "graphite"]
 
 
 def _hex_mix(a: str, b: str, f: float) -> str:
@@ -252,6 +276,8 @@ def _complete_theme(t: dict) -> dict:
     t.setdefault("surface", _hex_mix(t["bg_top"], t["paper"], 0.055))
     t.setdefault("surface2", _hex_mix(t["bg_top"], t["paper"], 0.09))
     t.setdefault("hairline", _hex_mix(t["bg_top"], t["paper"], 0.06))
+    # v11: the colour of thinking (the reasoning trace, the violet sphere).
+    t.setdefault("mind", _hex_mix(t["accent"], t["paper"], 0.45))
     return t
 
 
@@ -302,8 +328,8 @@ COLOR_PARTS = {"text": ["paper"], "accent": ["accent"],
                "background": ["bg_top", "bg_bot"]}
 
 # Bumped when a new face should re-seat the theme once (v7 → midnight,
-# v9 → glass, v10 → aeon).
-DESIGN_VERSION = 10
+# v9 → glass, v10 → aeon, v11 → the aeon presence).
+DESIGN_VERSION = 11
 
 DEFAULT_CFG = {"theme": "aeon", "text": "normal", "voice": True,
                "level": "normal", "wake": True, "ontop": False,
@@ -314,6 +340,7 @@ DEFAULT_CFG = {"theme": "aeon", "text": "normal", "voice": True,
                "geom": None,    # [x, y, w, h] — remembered window box
                "mind_dismissed": "",  # the On my mind thought he dismissed
                "bubble": None,  # [x, y] — remembered collapsed-bubble corner
+               "dock": "island",  # collapsed form: "island" (top centre) | "bubble"
                "design": 0}     # last DESIGN_VERSION this config has seen
 
 
@@ -383,6 +410,10 @@ def save_ui_config(cfg: dict):
 VOICE_FONT = "'Segoe UI Variable Display', 'Segoe UI'"
 BODY_FONT = "'Segoe UI Variable Text', 'Segoe UI'"
 MONO_FONT = "'Cascadia Mono', 'Consolas'"
+if sys.platform != "win32":   # Linux (2026-11-22 port): Segoe/Cascadia are Windows-only
+    VOICE_FONT = "'Noto Sans', 'Ubuntu', 'Noto Sans Georgian'"
+    BODY_FONT = "'Noto Sans', 'Ubuntu', 'Noto Sans Georgian'"
+    MONO_FONT = "'Ubuntu Mono', 'DejaVu Sans Mono'"
 
 
 # ---- the page's bones (v7, 2026-09-30) ----
@@ -421,6 +452,58 @@ IC = {
     "sync": "", "down": "", "open": "", "check": "",
     "phone": "\ue8ea", "mail": "\ue715", "bell": "\uea8f",
 }
+
+# Linux (2026-11-22 port): Segoe Fluent Icons only ships with Windows, so its
+# private-use glyphs drew as empty boxes. Same names, Material Symbols
+# Rounded glyphs (Apache-2.0, fonts/AeonIcons.ttf = the subset used here).
+ICON_FONT_FILE = os.path.join(GOAT_ROOT, "fonts", "AeonIcons.ttf")
+if sys.platform != "win32":
+    ICON_FONT = "'Material Symbols Rounded'"
+    IC = {
+        "home": "\ue9b2",
+        "chat": "\ue0c9",
+        "skills": "\ue87b",
+        "files": "\ue873",
+        "memory": "\uea4a",
+        "tools": "\uf8cd",
+        "settings": "\ue8b8",
+        "search": "\uef7a",
+        "attach": "\ue226",
+        "mic": "\ue31d",
+        "send": "\ue163",
+        "mute": "\ue02b",
+        "globe": "\uea07",
+        "eye": "\ue8f4",
+        "code": "\ue86f",
+        "desktop": "\ue30c",
+        "bolt": "\uea0b",
+        "doc": "\uef42",
+        "photo": "\ue3f4",
+        "volume": "\ue050",
+        "chev": "\ue5cc",
+        "more": "\ue5d3",
+        "clock": "\uefd6",
+        "min": "\ue931",
+        "max": "\ue3c6",
+        "restore": "\ue3e0",
+        "close": "\ue5cd",
+        "work": "\ue943",
+        "book": "\uea19",
+        "money": "\uef63",
+        "game": "\uea28",
+        "video": "\ue404",
+        "music": "\ue405",
+        "copy": "\ue14d",
+        "add": "\ue145",
+        "folder": "\ue2c7",
+        "lang": "\ue8e2",
+        "brain": "\ue10e",
+        "hand": "\ue764",
+        "sync": "\ue627",
+        "down": "\ue5cf",
+        "open": "\ue89e",
+        "check": "\ue668",
+    }
 
 
 def hairline(t: dict, alpha: int = 100) -> str:
@@ -472,6 +555,22 @@ def build_style(t: dict, reply_px: int = 20, scale: float = 1.0) -> str:
                    f"stop:0 {acc2}, stop:1 {acc})")
         desk_pane = (f"background: {pane(24, 8)}; border: 1px solid {rgba('#ffffff', 34)}; "
                      f"border-radius: {s(20)}px; padding: {s(16)}px {s(10)}px {s(10)}px {s(10)}px;")
+    # v11 tokens: the colour of thinking, the Awareness pane, and (core
+    # themes) the reasoning trace in violet mono under the live step.
+    mind = t.get("mind", acc2)
+    if t.get("glass"):
+        aware_pane = (f"background: qlineargradient(x1:0, y1:0, x2:0, y2:1, "
+                      f"stop:0 {rgba('#ffffff', 16)}, stop:1 {rgba('#ffffff', 5)}); "
+                      f"border: none; border-right: 1px solid {rgba('#ffffff', 22)};")
+    else:
+        aware_pane = (f"background: {rgba(t['surface'], 120)}; border: none; "
+                      f"border-right: 1px solid {line};")
+    core_rules = ""
+    if t.get("core"):
+        core_rules = (f"QLabel#stepThought {{{{ color: {mind}; font-family: {MONO_FONT}; "
+                      f"font-size: {s(12)}px; }}}}\n"
+                      f"QLabel#replyNow {{{{ font-weight: 300; }}}}")
+        core_rules = core_rules.replace("{{", "{").replace("}}", "}")
     # Labels: 11 px mono caps, +1.6 px tracking (caps set by mklabel).
     track = f"{1.6 * scale:.1f}"
     return f"""
@@ -782,6 +881,44 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: tran
 QMenu {{ background: {menu_bg}; border: 1px solid {line}; padding: {s(4)}px; }}
 QMenu::item {{ padding: {s(8)}px {s(16)}px; border-radius: {s(8)}px; }}
 QMenu::item:selected {{ background: {tint_hi}; }}
+
+QFrame#awarePane {{ {aware_pane} }}
+QLabel#awareSub {{ color: {t['faint']}; font-family: {MONO_FONT}; font-size: {s(10)}px; }}
+QFrame#senseRow {{ background: transparent; border-radius: {s(12)}px; }}
+QFrame#senseRow:hover {{ background: {rgba(t['paper'], 9)}; }}
+QLabel#senseIcon {{ font-family: {ICON_FONT}; font-size: {s(13)}px; color: {t['dim']};
+  background: {rgba(t['paper'], 8)}; border: 1px solid {rgba(t['paper'], 16)};
+  border-radius: {s(9)}px; }}
+QLabel#senseIcon[fresh="true"] {{ color: {acc}; border: 1px solid {rgba(acc, 110)}; }}
+QLabel#senseText {{ color: {t['paper']}; font-size: {s(12.5)}px; }}
+QLabel#senseSub {{ color: {t['faint']}; font-family: {MONO_FONT}; font-size: {s(10.5)}px; }}
+QFrame#goalCard {{ background: {rgba(t['paper'], 8)}; border: 1px solid {rgba(t['paper'], 15)};
+  border-radius: {s(12)}px; }}
+QProgressBar#goalBar {{ background: {rgba(t['paper'], 16)}; border: none; border-radius: {s(2)}px; }}
+QProgressBar#goalBar::chunk {{ background: {acc}; border-radius: {s(2)}px; }}
+QLabel#statusDot {{ color: {acc}; font-size: {s(9)}px; padding-bottom: {s(1)}px; }}
+QLabel#statusDot[st="listening"], QLabel#statusDot[st="working"] {{ color: {work}; }}
+QLabel#statusDot[st="thinking"] {{ color: {mind}; }}
+QLabel#statusDot[st="asleep"], QLabel#statusDot[st="muted"], QLabel#statusDot[st="booting"] {{ color: {t['faint']}; }}
+QLabel#statusDot[st="error"] {{ color: {danger}; }}
+QLabel#statusText {{ color: {t['dim']}; font-family: {MONO_FONT}; font-size: {s(11.5)}px; }}
+QPushButton#routeChip {{ color: {t['dim']}; font-family: {MONO_FONT}; font-size: {s(10.5)}px;
+  background: {rgba(t['paper'], 6)}; border: 1px solid {rgba(t['paper'], 22)};
+  border-radius: {s(11)}px; padding: {s(3)}px {s(10)}px; }}
+QPushButton#routeChip:hover {{ color: {t['paper']}; border: 1px solid {ring}; }}
+QLabel#brainChip {{ font-family: {MONO_FONT}; font-size: {s(10.5)}px;
+  background: {rgba(t['paper'], 4)}; border: 1px solid {rgba(t['paper'], 16)};
+  border-radius: {s(11)}px; padding: {s(3)}px {s(10)}px; }}
+QLabel#brainChip[on="true"] {{ border: 1px solid {rgba(t['paper'], 40)}; }}
+QLabel#memLine {{ color: {t['dim']}; font-size: {s(12)}px; padding-left: {s(10)}px;
+  border-left: 1px solid {rgba(t['paper'], 30)}; }}
+QLabel#stepThought[kind="done"] {{ color: {rgba(mind, 150)}; }}
+QLabel#hearing {{ color: {t['dim']}; font-size: {s(16)}px;
+  padding: {s(4)}px 0 {s(4)}px {s(40)}px; }}
+QLabel#ledger {{ color: {t['faint']}; font-family: {MONO_FONT}; font-size: {s(10.5)}px;
+  padding: {s(2)}px 0 {s(10)}px 0; }}
+QLabel#ledger[mark="ok"] {{ color: {_hex_mix(t['faint'], t['ok'], 0.6)}; }}
+{core_rules}
 """
 
 
@@ -865,7 +1002,7 @@ class Backdrop(QWidget):
         key = (self.width(), self.height(), self.rail_w, self.side_w,
                self.glow_y, self.glow, self.t.get("bg_top"),
                self.t.get("accent"), self.t.get("paper"), self.t.get("glass"),
-               self.t.get("grid"))
+               self.t.get("grid"), self.t.get("dots"))
         if self._cache is None or key != self._cache_key:
             self._cache = self._paint()
             self._cache_key = key
@@ -911,11 +1048,19 @@ class Backdrop(QWidget):
             gl = QPixmap(w, h)
             gl.fill(Qt.transparent)
             gp = QPainter(gl)
-            gp.setPen(QPen(_qc(t["paper"], 13), 1))
-            for gx in range(0, w, 48):
-                gp.drawLine(gx, 0, gx, h)
-            for gy in range(0, h, 48):
-                gp.drawLine(0, gy, w, gy)
+            if t.get("dots"):
+                # v11: a 28 px field of points instead of lines.
+                gp.setPen(QPen(_qc(t["paper"], 30), 1.4, Qt.SolidLine, Qt.RoundCap))
+                gp.setRenderHint(QPainter.Antialiasing, True)
+                gp.drawPoints(QPolygonF([QPointF(gx + 0.5, gy + 0.5)
+                                         for gx in range(14, w, 28)
+                                         for gy in range(14, h, 28)]))
+            else:
+                gp.setPen(QPen(_qc(t["paper"], 13), 1))
+                for gx in range(0, w, 48):
+                    gp.drawLine(gx, 0, gx, h)
+                for gy in range(0, h, 48):
+                    gp.drawLine(0, gy, w, gy)
             gp.setCompositionMode(QPainter.CompositionMode_DestinationIn)
             fade = QRadialGradient(QPointF(cx, h * 0.42), max(w - self.rail_w - self.side_w, 400) * 0.62)
             fade.setColorAt(0.0, QColor(0, 0, 0, 255))
@@ -1104,10 +1249,12 @@ class Presence(QWidget):
         # Aeon sphere (theme flag "sphere"): a Fibonacci sphere of points,
         # rotated per frame with numpy. kind 0 accent, 1 paper, 2 work light.
         self._sphere = False
+        self._core = False            # v11: state-coloured sphere + satellites
+        self._mindc = QColor("#b7a6ff")
         self._rot = 0.0               # sphere spin
         self._pulse = 0.0             # breathing / ripple phase
         self._oclk = 0.0              # orbit-light clock
-        n = 150 if compact else 560
+        n = 150 if compact else 760
         i = np.arange(n, dtype=float)
         uy = 1.0 - 2.0 * (i + 0.5) / n
         rr = np.sqrt(1.0 - uy * uy)
@@ -1117,6 +1264,8 @@ class Presence(QWidget):
 
     def set_theme(self, t: dict):
         self._sphere = bool(t.get("sphere"))
+        self._core = bool(t.get("core"))
+        self._mindc = QColor(t.get("mind", "#b7a6ff"))
         self._voice = QColor(t["accent"])
         self._workc = QColor(t.get("work", "#f2b36b"))
         self._danger = QColor(t.get("danger", "#ff6b5e"))
@@ -1233,7 +1382,14 @@ class Presence(QWidget):
         comp = self.compact
         R = h * (0.25 if comp else 0.34)
         R *= 1.0 + math.sin(self._pulse) * (0.012 + 0.03 * en) * (1 - asleep)
-        acc = _mixc(_mixc(self._voice, self._faint, asleep), self._danger, err)
+        voice = self._voice
+        if self._core:
+            # v11: the light IS the state. Ice blue while it hears him or
+            # Claude works, violet while it thinks, its own lime when it
+            # speaks or rests.
+            voice = _mixc(voice, self._workc, min(1.0, lis + wrk * (1.0 - spk) * 0.85))
+            voice = _mixc(voice, self._mindc, thk)
+        acc = _mixc(_mixc(voice, self._faint, asleep), self._danger, err)
         life = 1.0 - 0.7 * asleep
         if self._flinch_t0:
             ft = now - self._flinch_t0
@@ -1310,6 +1466,13 @@ class Presence(QWidget):
         y = uy
         if en > 0.02:
             wob = 1.0 + np.sin(uy * 7 + ux * 5 + self._pulse * 1.4) * en * 0.045
+            if self._core and not comp:
+                # v11 surface: his voice ripples it, thought makes it
+                # interfere, speech pulses run pole to pole.
+                tt = self._t
+                wob = (wob + lis * (0.25 + lv) * 0.08 * np.sin(uy * 9 + tt * 6)
+                       + thk * 0.05 * np.sin(ux * 6 + tt * 3) * np.cos(uz * 5 - tt * 2.4)
+                       + spk * (0.02 + 0.1 * lv) * np.sin(uy * 5 - tt * 10))
             x, y, z = x * wob, y * wob, z * wob
         tx, tz = 0.95, 0.4
         y1 = y * math.cos(tx) - z * math.sin(tx)
@@ -1369,6 +1532,38 @@ class Presence(QWidget):
                 p.drawArc(rect, int((a0 - i * 6) * 16), int(-6 * 16))
         orbit_ring(True)
         orbit_lights(True)
+        if self._core and not comp:
+            self._paint_core_extras(p, cx, cy, R, ca, wrk, life)
+
+    # v11 satellites: Claude's tools in flight, (radius x, y, tilt, speed)
+    _SATS = ((1.38, 0.30, 28.0, 1.30), (1.30, 0.46, -46.0, 0.90),
+             (1.46, 0.62, 69.0, 1.10))
+
+    def _paint_core_extras(self, p: QPainter, cx: float, cy: float, R: float,
+                           ca, wrk: float, life: float):
+        """v11: a faint equator around the sphere, and while a work turn runs
+        three satellites with short trails circle it in Claude's colour."""
+        p.save()
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(ca(0.16 * life), 1))
+        p.drawEllipse(QPointF(cx, cy), R * 1.32, R * 0.34)
+        if wrk > 0.02:
+            wc = self._workc
+            for k, (a, b, tilt, sp) in enumerate(self._SATS):
+                ang0 = self._t * sp * 1.6 + k * 2.1
+                ct, st = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+
+                def at(ang):
+                    ex, ey = math.cos(ang) * a * R, math.sin(ang) * b * R
+                    return QPointF(cx + ex * ct - ey * st, cy + ex * st + ey * ct)
+                trail = QPolygonF([at(ang0 - j * 0.07) for j in range(16)])
+                p.setPen(QPen(ca(0.28 * wrk * life, wc), 1.2))
+                p.drawPolyline(trail)
+                p.setPen(Qt.NoPen)
+                p.setBrush(ca(0.95 * wrk * life, wc))
+                p.drawEllipse(at(ang0), 2.8, 2.8)
+                p.setBrush(Qt.NoBrush)
+        p.restore()
 
     def _breath(self, now: float) -> float:
         if self.state != "idle":
@@ -1701,7 +1896,11 @@ class ClickableThumb(QLabel):
 
     def mousePressEvent(self, _ev):
         try:
-            subprocess.Popen(["explorer", self.path])
+            if sys.platform != "win32":
+                import plat_linux
+                plat_linux.open_path(self.path)
+            else:
+                subprocess.Popen(["explorer", self.path])
         except Exception:
             pass
 
@@ -1802,7 +2001,7 @@ def glyph_icon(key: str, color: str, px: int = 20) -> QIcon:
     p = QPainter(pm)
     p.setRenderHint(QPainter.TextAntialiasing, True)
     f = QFont()
-    f.setFamilies(["Segoe Fluent Icons", "Segoe MDL2 Assets"])
+    f.setFamilies(["Segoe Fluent Icons", "Segoe MDL2 Assets", "Material Symbols Rounded"])
     f.setPixelSize(max(8, int(px * 0.86)))
     p.setFont(f)
     p.setPen(QColor(color))
@@ -2203,11 +2402,315 @@ class SettingsPage(QWidget):
         state["mic"] = "muted" if (goat and goat.mic_muted) else "live"
         vid = getattr(goat, "vid", None) if goat else None
         state["voice_lock"] = ("on" if vid is not None and vid.locked else "off")
+        # 2026-11-22 (his order: "whatever the UI says must actually happen"):
+        # Fable 5.1 picked but not runnable on his account = Opus 5.5 does the
+        # work, so Opus is what lights, and Fable says why it isn't running.
+        # His pick stays saved: when Fable becomes usable it lights again.
+        gate = getattr(goat, "fable", None) if goat else None
+        fable_off = gate is not None and not getattr(gate, "ok", False)
+        fable_why = str(getattr(gate, "reason", "") or "unavailable")
+        for key in ("work_model", "hard_model"):
+            if fable_off and state.get(key) == "fable 5.1":
+                state[key] = "opus 5.5"
         for key, btns in self._groups.items():
             active = str(state.get(key, ""))
             for opt, b in btns:
+                if opt == "fable 5.1" and key in ("work_model", "hard_model"):
+                    b.setText(f"fable 5.1 · {fable_why}" if fable_off else opt)
+                    b.setToolTip(f"Fable 5.1 {fable_why} on this account — Opus 5.5 "
+                                 "runs instead" if fable_off else "")
                 b.setProperty("on", "true" if opt == active else "false")
                 repolish(b)
+
+
+AWARE_DIR = os.path.join(GOAT_ROOT, "workspace", "awareness")
+AWARE_ICONS = {"activity": "desktop", "alert": "eye", "body": "bolt",
+               "goal": "check", "talk": "chat", "wake": "sync"}
+
+
+def aware_items(path: str | None = None, n: int = 5, hours: float = 12.0) -> list:
+    """The newest things Aeon noticed (awareness stream.jsonl), newest first:
+    [(kind, text, ts, salience)]. Reads only the file's tail; app names and
+    the stream's own words, never window titles (awareness.py keeps it so)."""
+    path = path or os.path.join(AWARE_DIR, "stream.jsonl")
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 16384))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return []
+    out, seen = [], set()
+    cut = time.time() - hours * 3600
+    for ln in reversed(lines):
+        try:
+            e = json.loads(ln)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        ts = float(e.get("at") or e.get("t") or 0)
+        text = " ".join(str(e.get("text") or "").split())
+        # one line per thing: the newest disk alert, not every one of them
+        what = f"{e.get('kind')}:{e.get('what')}" if e.get("what") else text
+        if not text or ts < cut or text in seen or what in seen:
+            continue
+        seen.update((text, what))
+        out.append((str(e.get("kind") or ""), text, ts, int(e.get("sal") or 0)))
+        if len(out) >= n:
+            break
+    return out
+
+
+def aware_goals(path: str | None = None) -> list:
+    """Aeon's active goals: [(text, because, frac of its days used, days left)]."""
+    path = path or os.path.join(AWARE_DIR, "goals.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return []
+    now, out = time.time(), []
+    for g in (data.get("goals") or []) if isinstance(data, dict) else []:
+        if not isinstance(g, dict) or g.get("state", "active") != "active":
+            continue
+        c, x = float(g.get("created") or now), float(g.get("expires") or now)
+        span = max(1.0, x - c)
+        out.append((str(g.get("text") or ""), str(g.get("why") or ""),
+                    max(0.0, min(1.0, (now - c) / span)),
+                    max(0, int((x - now) // 86400))))
+    return out[:5]
+
+
+def aware_memory(path: str | None = None, n: int = 2) -> list:
+    """The newest lines Aeon saved to its memory (workspace/memory.md),
+    without their date, newest first."""
+    path = path or os.path.join(GOAT_ROOT, "workspace", "memory.md")
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = [ln.strip()[2:].strip() for ln in f if ln.lstrip().startswith("- ")]
+    except OSError:
+        return []
+    out = []
+    for ln in reversed(lines):
+        ln = re.sub(r"^\d{4}-\d{2}-\d{2}[^:]*:\s*", "", ln)
+        if ln:
+            out.append(ln if len(ln) <= 110 else ln[:108].rsplit(" ", 1)[0] + "\u2026")
+        if len(out) >= n:
+            break
+    return out
+
+
+class AwarePane(QFrame):
+    """v11 (the presence mockup): what Aeon notices while he works, on the
+    left of the room. The awareness stream (newest first, the fresh ones
+    lit), the body (battery, disk, memory) and Aeon's own goals. Reads two
+    small files every few seconds, only while it is on screen."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("awarePane")
+        self._k = 1.0
+        self._sig = None
+        lay = self._lay = QVBoxLayout(self)
+        lay.setSpacing(2)
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        head.addWidget(mklabel("Aware", "sectionTitle"))
+        head.addStretch(1)
+        head.addWidget(mklabel("while you work", "awareSub"))
+        lay.addLayout(head)
+        lay.addSpacing(6)
+        self._senses = QVBoxLayout()
+        self._senses.setSpacing(2)
+        lay.addLayout(self._senses)
+        lay.addSpacing(14)
+        self._goal_head = mklabel("Goals", "sectionTitle")
+        lay.addWidget(self._goal_head)
+        lay.addSpacing(4)
+        self._goals = QVBoxLayout()
+        self._goals.setSpacing(8)
+        lay.addLayout(self._goals)
+        lay.addSpacing(14)
+        lay.addWidget(mklabel("Remembers", "sectionTitle"))
+        lay.addSpacing(4)
+        self._mem = QVBoxLayout()
+        self._mem.setSpacing(6)
+        lay.addLayout(self._mem)
+        lay.addStretch(1)
+        self.set_scale(1.0)
+
+    def set_scale(self, k: float):
+        self._k = k
+        self.setFixedWidth(round(256 * k))
+        self._lay.setContentsMargins(round(16 * k), round(16 * k),
+                                     round(14 * k), round(14 * k))
+
+    @staticmethod
+    def _clear(box):
+        while box.count():
+            it = box.takeAt(0)
+            w = it.widget()
+            if w is not None:
+                w.hide()           # off screen now, not at the next event loop
+                w.setParent(None)
+                w.deleteLater()
+
+    def _body(self) -> list:
+        rows = []
+        try:
+            import psutil
+            bat = psutil.sensors_battery()
+            if bat is not None:
+                rows.append(("body", f"Battery {bat.percent:.0f}%"
+                             + (" · on AC" if bat.power_plugged else ""),
+                             "charging" if bat.power_plugged and bat.percent < 99
+                             else "body", 0))
+            du = psutil.disk_usage(os.path.expanduser("~"))
+            rows.append(("body", f"Memory {psutil.virtual_memory().percent:.0f}% used",
+                         f"home disk {du.free / 1e9:.0f} GB free", 0))
+        except Exception:  # noqa: BLE001 — a glance, never a crash
+            pass
+        return rows
+
+    def _row(self, icon: str, text: str, sub: str, fresh: bool) -> QWidget:
+        w = QFrame()
+        w.setObjectName("senseRow")
+        w.setProperty("fresh", "true" if fresh else "false")
+        hl = QHBoxLayout(w)
+        k = self._k
+        hl.setContentsMargins(round(6 * k), round(7 * k), round(6 * k), round(7 * k))
+        hl.setSpacing(round(10 * k))
+        ic = icon_label(icon, "senseIcon")
+        ic.setProperty("fresh", "true" if fresh else "false")
+        ic.setFixedSize(round(28 * k), round(28 * k))
+        hl.addWidget(ic, 0, Qt.AlignTop)
+        col = QVBoxLayout()
+        col.setSpacing(1)
+        col.addWidget(mklabel(text, "senseText", wrap=True))
+        if sub:
+            col.addWidget(mklabel(sub, "senseSub", wrap=True))
+        hl.addLayout(col, 1)
+        return w
+
+    def refresh(self, force: bool = False):
+        items = aware_items()
+        goals = aware_goals()
+        body = self._body()
+        mem = aware_memory()
+        sig = (tuple(mem), tuple((k, t, int(ts) // 60) for k, t, ts, _ in items),
+               tuple((g[0], g[3], round(g[2], 2)) for g in goals),
+               tuple(b[1] for b in body), round(self._k, 2))
+        if sig == self._sig and not force:
+            return
+        self._sig = sig
+        self._clear(self._senses)
+        now = time.time()
+        for kind, text, ts, sal in items:
+            # The stream is Aeon's notebook about him ("he spent…"); the
+            # pane speaks to him.
+            text = re.sub(r"^he\b", "you", text)
+            text = re.sub(r"\bhis\b", "your", text)
+            text = text[:1].upper() + text[1:]
+            self._senses.addWidget(self._row(AWARE_ICONS.get(kind, "eye"), text,
+                                             _ago(ts), now - ts < 600 or sal >= 5))
+        for kind, text, sub, _ in body:
+            self._senses.addWidget(self._row("bolt", text, sub, False))
+        if not items and not body:
+            self._senses.addWidget(mklabel("Nothing new. I'll note what changes.",
+                                           "senseSub", wrap=True))
+        self._clear(self._goals)
+        self._goal_head.setText(f"GOALS  ·  {len(goals)} of 5" if goals else "GOALS")
+        for text, why, frac, left in goals:
+            g = QFrame()
+            g.setObjectName("goalCard")
+            gl = QVBoxLayout(g)
+            k = self._k
+            gl.setContentsMargins(round(12 * k), round(10 * k), round(12 * k), round(10 * k))
+            gl.setSpacing(round(6 * k))
+            gl.addWidget(mklabel(text[:1].upper() + text[1:], "senseText", wrap=True))
+            bar = QProgressBar()
+            bar.setObjectName("goalBar")
+            bar.setTextVisible(False)
+            bar.setRange(0, 100)
+            bar.setValue(int(frac * 100))
+            bar.setFixedHeight(max(2, round(3 * k)))
+            gl.addWidget(bar)
+            gl.addWidget(mklabel(f"{left} day{'s' if left != 1 else ''} left"
+                                 + (f" · {why}" if why else ""), "senseSub", wrap=True))
+            self._goals.addWidget(g)
+        if not goals:
+            self._goals.addWidget(mklabel("No goals right now.", "senseSub", wrap=True))
+        self._clear(self._mem)
+        for line in mem:
+            self._mem.addWidget(mklabel(line, "memLine", wrap=True))
+        if not mem:
+            self._mem.addWidget(mklabel("Nothing saved yet.", "senseSub", wrap=True))
+
+
+class VoiceWave(QWidget):
+    """v11: fourteen bars beside the mic in the composer. They follow his mic
+    level while Aeon listens, the voice while it speaks, and a slow sweep
+    while it thinks; at rest they lie flat and nothing repaints."""
+
+    BARS = 14
+
+    def __init__(self):
+        super().__init__()
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self._h = [0.0] * self.BARS
+        self._state = "idle"
+        self._col = {"idle": QColor("#c8ff4d")}
+        self._rng = random.Random(7)
+        self.set_scale(1.0)
+
+    def set_scale(self, k: float):
+        self.setFixedSize(round(62 * k), round(26 * k))
+
+    def set_theme(self, t: dict):
+        self._col = {"idle": QColor(t["accent"]), "speaking": QColor(t["accent"]),
+                     "listening": QColor(t.get("work", t["accent"])),
+                     "thinking": QColor(t.get("mind", t["accent"])),
+                     "working": QColor(t.get("work", t["accent"]))}
+        self.update()
+
+    def tick(self, level: float, state: str):
+        tm = time.monotonic()
+        tgt = []
+        for i in range(self.BARS):
+            if state == "listening":
+                v = 0.08 + min(1.0, level * 2.2) * (0.4 + 0.6 * self._rng.random())
+            elif state == "speaking":
+                v = 0.08 + min(1.0, level * 2.0 + 0.15) * self._rng.random()
+            elif state == "thinking":
+                v = 0.1 + 0.18 * (0.5 + 0.5 * math.sin(tm * 5 + i * 0.7))
+            else:
+                v = 0.0
+            tgt.append(v)
+        moved = False
+        for i, v in enumerate(tgt):
+            nv = self._h[i] + (v - self._h[i]) * 0.5
+            if abs(nv - self._h[i]) > 0.003:
+                moved = True
+            self._h[i] = nv
+        if state != self._state:
+            self._state, moved = state, True
+        if moved and self.isVisible():
+            self.update()
+
+    def paintEvent(self, _ev):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        w, h = self.width(), self.height()
+        gap = 2.0
+        bw = (w - gap * (self.BARS - 1)) / self.BARS
+        c = QColor(self._col.get(self._state, self._col["idle"]))
+        c.setAlphaF(0.75)
+        p.setPen(Qt.NoPen)
+        p.setBrush(c)
+        for i, v in enumerate(self._h):
+            bh = max(3.0, v * h)
+            p.drawRoundedRect(QRectF(i * (bw + gap), (h - bh) / 2, bw, bh), 1.5, 1.5)
 
 
 class CtxMeter(QWidget):
@@ -2332,7 +2835,9 @@ class StepRow(QWidget):
         self.kind = kind
         self.title.setProperty("kind", kind)
         repolish(self.title)
-        if kind != "now":
+        self.thought.setProperty("kind", kind)
+        repolish(self.thought)
+        if kind != "now" and not (self.col._t.get("core") and self.thought.text()):
             self.thought.hide()
         self.update()
 
@@ -3000,6 +3505,15 @@ class WorkColumn(QWidget):
         asyncio.run_coroutine_threadsafe(stop(), g.loop)
 
 
+def _system_move(w: QWidget) -> bool:
+    """Wayland (2026-11-22 Linux port): a client may not place its own
+    window, so a drag is handed to the compositor. True if it took it."""
+    if QGuiApplication.platformName() not in ("wayland", "wayland-egl"):
+        return False
+    h = w.windowHandle()
+    return bool(h and h.startSystemMove())
+
+
 def pin_topmost(w: QWidget):
     """Put a floating window back at the top of the z-order, without focus.
 
@@ -3126,6 +3640,11 @@ class Bubble(QWidget):
         p.setRenderHint(QPainter.Antialiasing, True)
         t = self._t
         accent = QColor(t.get("accent", "#ffb35e"))
+        if t.get("core"):
+            # v11: the ring burns in the state's colour, like the sphere.
+            accent = QColor({"listening": t.get("work"), "working": t.get("work"),
+                             "thinking": t.get("mind")}.get(self._state)
+                            or t.get("accent", "#ffb35e"))
         pad = max(4, self._d // 10)
         disc = QRect(pad, pad, self._d - 2 * pad, self._d - 2 * pad)
 
@@ -3195,6 +3714,11 @@ class Bubble(QWidget):
         # still a click, or the bubble would be impossible to press.
         if (here - self._origin).manhattanLength() > 5:
             self._dragged = True
+            if _system_move(self):
+                self._press = None     # the compositor owns the drag now
+                self.moved.emit()
+                ev.accept()
+                return
         self.move(here - self._press)
         ev.accept()
 
@@ -3250,6 +3774,569 @@ class Bubble(QWidget):
     def hideEvent(self, ev):
         super().hideEvent(ev)
         self._beat_timer.stop()
+
+
+class Island(QWidget):
+    """v11 collapsed form (his order 2026-11-23: "more usable shrinking than a
+    bubble, at the top of my desktop"): Aeon folds into a capsule pinned to
+    the top centre of the screen, and the capsule is the conversation.
+
+      rest       a slim pill: the mini sphere and a word (here, asleep…)
+      listening  the pill widens; his voice runs through a wave in it
+      caption    Aeon speaking: the pill grows a live caption under it. The
+                 sentence stands dim ahead of the voice and each word lights
+                 as it is said, the newest in Aeon's own colour; older lines
+                 roll up and away. It holds a few seconds after the voice.
+      working    Claude's job in one line: what it is doing, and for how long
+      hover      a quick row drops in: mic, a box to type to Aeon, open
+
+    One top-level window of fixed size; the capsule is painted inside it and
+    the window's mask follows the capsule, so the clear area around it never
+    catches a click. Bubble's API (clicked, set_state, place…) so GoatWindow
+    drives either one."""
+
+    clicked = Signal()
+    moved = Signal()
+    relocated = Signal()
+
+    HOLD_MS = 8000           # the caption stays this long after the voice
+    DONE_MS = 4500           # "done" lingers on the pill after a job
+
+    def __init__(self, theme: dict, scale: float = 1.0, win=None):
+        super().__init__(None, Qt.FramelessWindowHint
+                         | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        self.setMouseTracking(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("")
+        self.win = win
+        self._t = _complete_theme(dict(theme))
+        self._state = "idle"
+        self._level = 0.0
+        self._unread = False
+        self._press = None              # Bubble API (the keeper reads it)
+        self._hover = False
+        self._spoken, self._ahead = "", ""
+        self._cap_until = 0.0           # caption visible until (monotonic)
+        self._job, self._step, self._job_t0 = "", "", 0.0
+        self._done_until = 0.0
+        self._kicker, self._tone = "", ""   # a note's head word and colour
+        self._off = 0.0                      # ticker scroll (px)
+        self._heard = ""                     # his words, live, while he talks
+        self._note_t0 = 0.0
+        self._cw, self._ch = 0.0, 0.0   # capsule size now (eased)
+        self._wave = [0.0] * 9
+        self._rng = random.Random(3)
+        self._pres = Presence(compact=True)
+        self._pres.set_theme(self._t)
+        self._timer = QTimer(self)
+        self._timer.setInterval(33)
+        self._timer.timeout.connect(self._frame)
+        # the quick row (hover): mic · type to Aeon · open
+        self.mic = QPushButton("", self)
+        self.mic.setObjectName("islandBtn")
+        self.mic.setToolTip("microphone — mute / unmute")
+        self.mic.clicked.connect(lambda: self.win and self.win.toggle_mic())
+        self.box = QLineEdit(self)
+        self.box.setObjectName("islandBox")
+        self.box.setPlaceholderText("Type to Aeon…")
+        self.box.returnPressed.connect(self._send)
+        self.opn = QPushButton("", self)
+        self.opn.setObjectName("islandBtn")
+        self.opn.setToolTip("open Aeon — ctrl+b")
+        self.opn.clicked.connect(self.clicked.emit)
+        for w in (self.mic, self.box, self.opn):
+            w.hide()
+        self.set_scale(scale)
+
+    # ---- Bubble API --------------------------------------------------------
+    def set_scale(self, scale: float):
+        k = self._k = max(0.8, float(scale or 1.0))
+        self._fit()
+        self._font = QFont()
+        self._font.setFamilies([f.strip(" '") for f in VOICE_FONT.split(",")])
+        self._font.setPixelSize(round(13.5 * k))
+        self._mono = QFont()
+        self._mono.setFamilies([f.strip(" '") for f in MONO_FONT.split(",")])
+        self._mono.setPixelSize(round(11.5 * k))
+        icons = QFont()
+        icons.setFamilies([f.strip(" '") for f in ICON_FONT.split(",")])
+        icons.setPixelSize(round(16 * k))
+        for b, key in ((self.mic, "mic"), (self.opn, "open")):
+            b.setText(IC.get(key, ""))
+            b.setFont(icons)
+            b.setFixedSize(round(30 * k), round(30 * k))
+        self.box.setFixedHeight(round(30 * k))
+        self._restyle()
+        if self.isVisible():
+            self.place(None)
+        self._kick()
+
+    def set_theme(self, t: dict):
+        self._t = _complete_theme(dict(t))
+        self._pres.set_theme(self._t)
+        self._restyle()
+        self.update()
+
+    def _restyle(self):
+        t, k = self._t, self._k
+        self.setStyleSheet(
+            f"QPushButton#islandBtn {{ color: {t['dim']}; background: {rgba(t['paper'], 10)};"
+            f" border: 1px solid {rgba(t['paper'], 22)}; border-radius: {round(15 * k)}px; }}"
+            f"QPushButton#islandBtn:hover {{ color: {t['paper']}; border: 1px solid {rgba(t['accent'], 140)}; }}"
+            f"QPushButton#islandBtn[hot=\"true\"] {{ color: {t.get('work', t['accent'])}; }}"
+            f"QLineEdit#islandBox {{ color: {t['paper']}; background: {rgba(t['paper'], 8)};"
+            f" border: 1px solid {rgba(t['paper'], 22)}; border-radius: {round(15 * k)}px;"
+            f" padding: 0 {round(12 * k)}px; font-size: {round(13.5 * k)}px;"
+            f" selection-background-color: {rgba(t['accent'], 90)}; }}"
+            f"QLineEdit#islandBox:focus {{ border: 1px solid {rgba(t['accent'], 150)}; }}")
+
+    def set_level(self, level: float):
+        self._level = max(0.0, float(level or 0.0))
+
+    def set_state(self, state: str):
+        state = state or "idle"
+        if state != self._state:
+            self._state = state
+            self._kick()
+        muted = bool(self.win and self.win.goat and self.win.goat.mic_muted)
+        if self.mic.property("hot") != ("false" if muted else "true"):
+            self.mic.setProperty("hot", "false" if muted else "true")
+            self.mic.setText(IC.get("mute" if muted else "mic", ""))
+            repolish(self.mic)
+
+    def set_unread(self, on: bool):
+        if bool(on) != self._unread:
+            self._unread = bool(on)
+            self.update()
+
+    def place(self, _pos=None):
+        """Top centre of the screen the main window was on, just under the
+        desktop's own top bar (availableGeometry leaves the bar out)."""
+        scr = ((self.win.screen() if self.win is not None else None)
+               or QApplication.primaryScreen())
+        area = scr.availableGeometry()
+        x = area.left() + (area.width() - self.width()) // 2
+        y = area.top() + round(4 * self._k)
+        if (x, y) != (self.x(), self.y()):
+            self.move(x, y)
+
+    def clamp_to_screen(self):
+        self.place(None)
+
+    # ---- what it shows -----------------------------------------------------
+    def show_caption(self, spoken: str, ahead: str = ""):
+        spoken = " ".join((spoken or "").split())
+        ahead = " ".join((ahead or "").split())
+        if not spoken:
+            return
+        if getattr(self, "_heard_final", False):
+            self._heard, self._heard_final = "", False   # answered: the reply's turn
+        if (spoken, ahead) != (self._spoken, self._ahead):
+            if self._kicker or not spoken.startswith(self._spoken.split(" ")[0] if self._spoken else ""):
+                self._off = 0.0                    # a new line starts at its head
+            self._spoken, self._ahead = spoken, ahead
+            self._kicker, self._tone = "", ""      # the voice, not a note
+            self._cap_until = time.monotonic() + self.HOLD_MS / 1000
+            self._unread = True
+            self._kick()
+
+    def set_hearing(self, text: str):
+        """His words as the ear hears them, word by word ('' clears)."""
+        text = " ".join((text or "").split())
+        self._heard_final = False
+        if text != self._heard:
+            if not text or not self._heard:
+                self._off = 0.0
+            self._heard = text
+            self._kick()
+
+    def show_heard(self, text: str, hold_ms: int = 3500):
+        """His finished line as the ear finally wrote it (his Georgian in
+        Georgian letters), held a moment; the voice's first caption or the
+        hold ends it. Folded, this was never shown: only the live ticker."""
+        text = " ".join((text or "").split())
+        if not text:
+            return
+        self._off = 0.0
+        self._heard, self._heard_final = text, True
+        self._kick()
+        QTimer.singleShot(hold_ms, lambda t=text: (
+            self._heard == t and getattr(self, "_heard_final", False)
+            and self.set_hearing("")))
+
+    def new_turn(self):
+        self._heard_final = False
+        self._heard = ""
+        self._spoken, self._ahead, self._cap_until = "", "", 0.0
+        self._kicker, self._tone = "", ""
+        self._kick()
+
+    def notify(self, text: str, kicker: str = "Aeon", tone: str = "accent"):
+        """A note Aeon sends on its own (a job done, a watcher, a thought):
+        the island drops it as a caption, all lit, under its kicker."""
+        text = " ".join((text or "").split())
+        if not text:
+            return
+        self._spoken, self._ahead = text, ""
+        self._kicker, self._tone = (kicker or "Aeon"), tone
+        self._note_t0, self._off = time.monotonic(), 0.0
+        self._cap_until = time.monotonic() + (self.HOLD_MS + 2000) / 1000
+        self._unread = True
+        self._kick()
+
+    def work_start(self, title: str):
+        self._job, self._step, self._job_t0 = title.strip(), "", time.monotonic()
+        self._done_until = 0.0
+        self._kick()
+
+    def work_step(self, text: str):
+        self._step = " ".join((text or "").split())
+        self._kick()
+
+    def work_end(self, failed: str = ""):
+        if self._job_t0:
+            self._step = ("failed · " + failed[:60]) if failed else "done"
+            self._done_until = time.monotonic() + self.DONE_MS / 1000
+        self._job_t0 = 0.0
+        self._kick()
+
+    # ---- form & motion -----------------------------------------------------
+    def _form(self) -> str:
+        now = time.monotonic()
+        if self._hover or self.box.hasFocus() or self.box.text():
+            return "hover"
+        if self._heard:
+            return "hearing"
+        if self._spoken and (self._ahead or now < self._cap_until):
+            return "caption"
+        if self._job_t0 or now < self._done_until:
+            return "working"
+        if self._state == "listening":
+            return "listening"
+        return "rest"
+
+    def _caption_row(self) -> tuple:
+        """The caption as ONE line of words: ([(x, word, kind)], width,
+        focus x). kind = said / now / ahead; focus is the right edge of the
+        word being said (the end of a note). The row runs through the
+        island like a ticker, so the island never grows a second line
+        (his ask 2026-11-23: the two-line caption covered the screen)."""
+        fm = QFontMetricsF(self._font)
+        said = self._spoken.split()
+        ahead = self._ahead.split()
+        if self._heard:
+            # his own words: the newest one lit in the colour of listening
+            said, ahead = self._heard.split(), []
+            words = [(w, "said") for w in said[:-1]] + ([(said[-1], "you")] if said else [])
+        elif self._kicker or not ahead:
+            words = [(w, "said") for w in said]        # a note, or all said
+        else:
+            words = ([(w, "said") for w in said[:-1]] + [(said[-1], "now")]
+                     if said else []) + [(w, "ahead") for w in ahead]
+        sp = fm.horizontalAdvance(" ")
+        row, x, focus = [], 0.0, 0.0
+        for w, kind in words:
+            ww = fm.horizontalAdvance(w)
+            row.append((x, w, kind))
+            x += ww
+            if kind in ("now", "said", "you"):
+                focus = x
+            x += sp
+        return row, max(0.0, x - sp), focus
+
+    def _caption_area(self) -> tuple:
+        """Left x (from the capsule's left) and width of the ticker."""
+        k = self._k
+        lead = 46 * k
+        head = "you" if self._heard else self._kicker
+        if head:
+            lead += QFontMetricsF(self._mono).horizontalAdvance(head) + 12 * k
+        return lead, max(40 * k, self._cw - lead - 18 * k)
+
+    def _target(self) -> tuple:
+        k = self._k
+        f = self._form()
+        if f == "hover":
+            return 460 * k, 86 * k
+        if f in ("caption", "hearing"):
+            _row, total, _f = self._caption_row()
+            lead, _a = self._caption_area()
+            return max(260 * k, min(520 * k, lead + total + 20 * k)), 40 * k
+        if f == "working":
+            return 440 * k, 40 * k
+        if f == "listening":
+            return 236 * k, 40 * k
+        return 176 * k, 40 * k
+
+    def _kick(self):
+        if self.isVisible() and not self._timer.isActive():
+            self._timer.start()
+
+    def _capsule(self) -> QRectF:
+        x = (self.width() - self._cw) / 2
+        return QRectF(x, 2.0, self._cw, self._ch)
+
+    def _fit(self):
+        """The window IS the capsule (+2 px for the rim): it resizes with it
+        and stays centred, so nothing around it ever catches a click. No
+        setMask: on X11 at a fractional scale (his 125%) Qt mis-scales the
+        shape and the island went nearly invisible while still clickable."""
+        w = max(8, int(math.ceil(self._cw)) + 4)
+        h = max(8, int(math.ceil(self._ch)) + 4)
+        if (w, h) != (self.width(), self.height()):
+            self.setFixedSize(w, h)
+            if self.isVisible():
+                self.place(None)
+
+    def _frame(self):
+        tw, th = self._target()
+        moving = abs(tw - self._cw) > 0.6 or abs(th - self._ch) > 0.6
+        if moving:
+            self._cw += (tw - self._cw) * 0.24
+            self._ch += (th - self._ch) * 0.24
+        else:
+            self._cw, self._ch = tw, th
+        if self._form() in ("caption", "hearing"):
+            _row, total, focus = self._caption_row()
+            _lead, area = self._caption_area()
+            if self._kicker and not self._heard:
+                # a note that doesn't fit reads itself through, then rests
+                run = max(0.0, time.monotonic() - self._note_t0 - 1.4) * 46 * self._k
+                want = min(max(0.0, total - area), run)
+            else:
+                want = max(0.0, min(focus - area * 0.72, total - area))
+            if abs(want - self._off) > 0.3:
+                self._off += (want - self._off) * (0.18 if want > self._off else 0.35)
+                moving = True
+        else:
+            self._off = 0.0
+        alive = self._pres.tick(self._level, self._state,
+                                work=bool(self._job_t0))
+        st = self._state
+        for i in range(len(self._wave)):
+            v = 0.0
+            if st == "listening":
+                v = 0.15 + min(1.0, self._level * 1.6) * (0.3 + 0.7 * self._rng.random())
+            elif st == "speaking":
+                v = 0.12 + min(1.0, self._level * 1.4 + 0.1) * self._rng.random()
+            self._wave[i] += (v - self._wave[i]) * 0.45
+        self._fit()
+        self._layout_row()
+        self.update()
+        f = self._form()
+        busy = (moving or alive or f in ("caption", "hearing", "working", "listening")
+                or st in ("speaking", "thinking", "listening"))
+        if not busy:
+            self._timer.stop()
+
+    def _layout_row(self):
+        k = self._k
+        show = self._form() == "hover" and self._ch > 70 * k
+        if show:
+            r = self._capsule()
+            y = int(r.bottom() - 38 * k)
+            x0 = int(r.left() + 12 * k)
+            x1 = int(r.right() - 12 * k)
+            self.mic.move(x0, y)
+            self.opn.move(x1 - self.opn.width(), y)
+            self.box.move(x0 + self.mic.width() + round(8 * k), y)
+            self.box.setFixedWidth(max(60, x1 - self.opn.width() - round(8 * k)
+                                       - (x0 + self.mic.width() + round(8 * k))))
+        for w in (self.mic, self.box, self.opn):
+            if w.isVisible() != show:
+                w.setVisible(show)
+
+    # ---- paint -------------------------------------------------------------
+    def _accent(self) -> QColor:
+        t, st = self._t, self._state
+        if self._job_t0 and st not in ("speaking",):
+            return QColor(t.get("work", t["accent"]))
+        return QColor({"listening": t.get("work"), "thinking": t.get("mind"),
+                       "working": t.get("work")}.get(st) or t["accent"])
+
+    def paintEvent(self, _ev):
+        if self._cw < 2:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setRenderHint(QPainter.TextAntialiasing, True)
+        t, k = self._t, self._k
+        r = self._capsule()
+        rad = min(r.height() / 2, 22 * k)
+        acc = self._accent()
+        # the capsule: near-black glass, a lit rim in the state's colour
+        g = QLinearGradient(0, r.top(), 0, r.bottom())
+        g.setColorAt(0.0, _qc(_hex_mix(t["bg_top"], t["paper"], 0.06), 246))
+        g.setColorAt(1.0, _qc(t["bg_bot"], 246))
+        p.setPen(Qt.NoPen)
+        p.setBrush(g)
+        p.drawRoundedRect(r, rad, rad)
+        rim = QColor(acc)
+        busy = self._state in ("speaking", "thinking", "listening") or self._job_t0
+        rim.setAlphaF(0.55 if busy else 0.22)
+        p.setPen(QPen(rim, 1.0))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
+        # the mini sphere, left
+        d = 30 * k
+        sx, sy = r.left() + 7 * k, r.top() + (40 * k - d) / 2
+        p.save()
+        p.translate(sx, sy)
+        self._pres.paint_into(p, d, d)
+        p.restore()
+        # the head line
+        form = self._form()
+        x = sx + d + 9 * k
+        mid = r.top() + 20 * k
+        right = r.right() - 16 * k
+        p.setFont(self._mono)
+        fm = QFontMetricsF(self._mono)
+        word, info = self._head(form)
+        p.setPen(QColor(t.get("work", t["accent"]) if form == "hearing"
+                        else t["paper"] if form != "rest" else t["dim"]))
+        p.drawText(QPointF(x, mid + fm.ascent() / 2 - 1), word)
+        if info:
+            p.setPen(QColor(t["faint"]))
+            iw = fm.horizontalAdvance(info)
+            p.drawText(QPointF(right - iw, mid + fm.ascent() / 2 - 1), info)
+            right -= iw + 12 * k
+        wx = x + fm.horizontalAdvance(word) + 14 * k
+        if form == "working" and self._step:
+            step = fm.elidedText(self._step, Qt.ElideRight, max(0.0, right - wx))
+            p.setPen(QColor(t["dim"]))
+            p.drawText(QPointF(wx, mid + fm.ascent() / 2 - 1), step)
+        elif (form not in ("caption", "hearing") and self._state in ("listening", "speaking")
+              and right - wx > 50 * k):
+            # the voice, drawn: nine bars at the right end
+            bw, gap = 3 * k, 3 * k
+            bx = right - len(self._wave) * (bw + gap)
+            p.setPen(Qt.NoPen)
+            c = QColor(acc)
+            c.setAlphaF(0.85)
+            p.setBrush(c)
+            for i, v in enumerate(self._wave):
+                bh = max(3 * k, v * 18 * k)
+                p.drawRoundedRect(QRectF(bx + i * (bw + gap), mid - bh / 2, bw, bh), 1.5, 1.5)
+        if form == "working" and self._job_t0:
+            # Claude at work: a light runs along the island's lower edge
+            ph = (time.monotonic() * 0.55) % 1.0
+            span = r.width() * 0.28
+            x0 = r.left() + rad + (r.width() - 2 * rad) * ph - span / 2
+            lg = QLinearGradient(x0, 0, x0 + span, 0)
+            wc = QColor(t.get("work", t["accent"]))
+            lg.setColorAt(0.0, _qc(wc.name(), 0))
+            lg.setColorAt(0.5, _qc(wc.name(), 210))
+            lg.setColorAt(1.0, _qc(wc.name(), 0))
+            p.save()
+            p.setClipRect(QRectF(r.left() + rad * 0.6, r.top(), r.width() - rad * 1.2, r.height()))
+            p.setPen(QPen(QBrush(lg), 1.6 * k))
+            p.drawLine(QPointF(x0, r.bottom() - 0.8), QPointF(x0 + span, r.bottom() - 0.8))
+            p.restore()
+        if form == "caption" and self._kicker and self._tone in ("danger", "work"):
+            p.setPen(QPen(_qc(t.get(self._tone, t["accent"]), 150), 1.0))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
+        if self._unread and form == "rest":
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(t["accent"]))
+            p.drawEllipse(QPointF(r.right() - 14 * k, mid), 3.5 * k, 3.5 * k)
+        # the live caption: one line running through the island, words
+        # lighting as they are said; edges fade into the glass
+        if form in ("caption", "hearing"):
+            p.setFont(self._font)
+            cfm = QFontMetricsF(self._font)
+            lead, area = self._caption_area()
+            x0 = r.left() + lead
+            base = mid + cfm.ascent() / 2 - 1.5 * k
+            clip = QRectF(x0, r.top() + 4 * k, area, r.height() - 8 * k)
+            p.save()
+            p.setClipRect(clip)
+            row, total, _f = self._caption_row()
+            fade = 26 * k
+            fade_l = self._off > 1
+            fade_r = total - self._off > area + 1
+            fmw = cfm.horizontalAdvance
+            for wx_, w, kind in row:
+                px = x0 + wx_ - self._off
+                ww = fmw(w)
+                if px > clip.right() or px + ww < clip.left():
+                    continue
+                col = (QColor(t["accent"]) if kind == "now"
+                       else QColor(t.get("work", t["accent"])) if kind == "you"
+                       else _qc(t["paper"], 64) if kind == "ahead"
+                       else QColor(t["paper"]))
+                # words thin out as they reach an edge the line runs past
+                c = px + ww / 2
+                a = 1.0
+                if fade_l:
+                    a = min(a, max(0.0, (c - clip.left()) / fade))
+                if fade_r:
+                    a = min(a, max(0.0, (clip.right() - c) / fade))
+                col.setAlphaF(col.alphaF() * min(1.0, a))
+                p.setPen(col)
+                p.drawText(QPointF(px, base), w)
+            p.restore()
+
+    def _head(self, form: str) -> tuple:
+        st = self._state
+        if form == "working":
+            el = int(time.monotonic() - self._job_t0) if self._job_t0 else 0
+            return ("Claude", f"{el // 60}:{el % 60:02d}" if self._job_t0 else "")
+        if form == "caption":
+            return (self._kicker, "")
+        if form == "hearing":
+            return ("you", "")
+        if form == "hover":
+            return ("Aeon", "click to open")
+        muted = bool(self.win and self.win.goat and self.win.goat.mic_muted)
+        if muted:
+            return ("mic muted", "")
+        return ({"listening": "listening", "thinking": "thinking",
+                 "speaking": "speaking", "asleep": "asleep",
+                 "booting": "waking"}.get(st, "Aeon"), "")
+
+    # ---- input -------------------------------------------------------------
+    def _send(self):
+        text = self.box.text().strip()
+        if text and self.win is not None and self.win.on_submit:
+            self.win.on_submit(text)
+        self.box.clear()
+        self.box.clearFocus()
+        self._kick()
+
+    def enterEvent(self, ev):
+        self._hover = True
+        self._kick()
+        super().enterEvent(ev)
+
+    def leaveEvent(self, ev):
+        self._hover = False
+        self._kick()
+        super().leaveEvent(ev)
+
+    def mousePressEvent(self, ev):
+        if ev.button() == Qt.LeftButton:
+            ev.accept()
+
+    def mouseReleaseEvent(self, ev):
+        if ev.button() == Qt.LeftButton and self._capsule().contains(ev.position()):
+            self._unread = False
+            self.clicked.emit()
+        ev.accept()
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self._cw, self._ch = 40 * self._k, 40 * self._k   # grows out of a dot
+        self._fit()
+        self.place(None)
+        self._kick()
+
+    def hideEvent(self, ev):
+        super().hideEvent(ev)
+        self._timer.stop()
+        self._hover = False
 
 
 class MessagePop(QWidget):
@@ -3901,7 +4988,10 @@ class LiveWindow(QWidget):
 
     def mouseMoveEvent(self, ev):
         if self._press is not None and ev.buttons() & Qt.LeftButton:
-            self.move(ev.globalPosition().toPoint() - self._press)
+            if _system_move(self):
+                self._press = None
+            else:
+                self.move(ev.globalPosition().toPoint() - self._press)
             ev.accept()
 
     def mouseReleaseEvent(self, ev):
@@ -3992,6 +5082,7 @@ class GoatWindow(QWidget):
         self._drag: QPoint | None = None
         self._collapsing = False   # guards collapse() <-> changeEvent recursion
         self._reply_label: QLabel | None = None
+        self._hear_label: QLabel | None = None   # his words, live (v11)
         self._you_label: QLabel | None = None
         self._t0 = time.time()
         self._model = "…"
@@ -4031,6 +5122,12 @@ class GoatWindow(QWidget):
         row.setSpacing(0)
         self.rail = self._build_rail()
         row.addWidget(self.rail)
+        # v11: what Aeon notices, beside the rail (themes with "aware",
+        # wide windows, Home and Chat only — _sync_aware decides).
+        self.aware = AwarePane()
+        self._scaled.append(self.aware)
+        row.addWidget(self.aware)
+        self.aware.hide()
         # v8: the centre carries a slim top bar (search, settings and, while
         # Claude's column is out, the window's own buttons).
         mid = QWidget()
@@ -4076,9 +5173,13 @@ class GoatWindow(QWidget):
         self.pcard.anchor = self._pcard_box
         # Collapsed form. Built last so apply_theme() below has something to
         # style, and hidden until he asks for it.
-        self.bubble = Bubble({**THEMES.get(self._theme_name, THEMES["midnight"]),
-                              **(self.cfg.get("colors") or {})},
-                             float(self.cfg.get("scale", 1.0)))
+        _dock_t = {**THEMES.get(self._theme_name, THEMES["midnight"]),
+                   **(self.cfg.get("colors") or {})}
+        if self.cfg.get("dock", "island") == "bubble":
+            self.bubble = Bubble(_dock_t, float(self.cfg.get("scale", 1.0)))
+        else:
+            # v11: the island at the top of the screen (Island)
+            self.bubble = Island(_dock_t, float(self.cfg.get("scale", 1.0)), win=self)
         self.bubble.clicked.connect(self.expand)
         self.bubble.moved.connect(self._save_bubble_pos)
         self.pop = MessagePop({**THEMES.get(self._theme_name, THEMES["midnight"]),
@@ -4112,6 +5213,7 @@ class GoatWindow(QWidget):
         self._ambient_timer = QTimer(self)
         self._ambient_timer.setInterval(5_000)
         self._ambient_timer.timeout.connect(self._refresh_ambient)
+        self._ambient_timer.timeout.connect(self._refresh_aware)
         self._ambient_timer.start()
         # Recent list re-reads the transcript shortly after a turn lands.
         self._recent_timer = QTimer(self)
@@ -4433,6 +5535,11 @@ class GoatWindow(QWidget):
             bits.append(part(t["accent"], "voice", brains[0]))
         bits.append(part(t["work"], "Claude", work, state))
         text = ("&nbsp;" * 10).join(bits)
+        # v11: the top bar's chips say this; the line under the sphere goes
+        core = bool(t.get("core"))
+        self.brains_line.setVisible(not core)
+        if hasattr(self, "chat_brains"):
+            self.chat_brains.setVisible(not core)
         if text != self.brains_line.text():
             self.brains_line.setText(text)
         if hasattr(self, "chat_brains") and text != self.chat_brains.text():
@@ -4670,6 +5777,13 @@ class GoatWindow(QWidget):
         attach.setToolTip("send a file — ctrl+o, or drop / paste it")
         attach.clicked.connect(self._pick_files)
         cl.addWidget(attach)
+        # v11: the voice, drawn — his level while it listens, its own while
+        # it speaks (VoiceWave).
+        self.wave = VoiceWave()
+        self._themed.append(self.wave)
+        self._scaled.append(self.wave)
+        cl.addWidget(self.wave)
+        cl.addSpacing(4)
         self.input = QLineEdit()
         self.input.setObjectName("cmd")
         self.input.setPlaceholderText("Say it or type it…")
@@ -4836,6 +5950,35 @@ class GoatWindow(QWidget):
         bar = QWidget()
         bl = self._topbar_lay = QHBoxLayout(bar)
         bl.setSpacing(8)
+        # v11: what Aeon is doing, in words, and the language it hears.
+        self.status_dot = QLabel("\u25cf")
+        self.status_dot.setObjectName("statusDot")
+        bl.addWidget(self.status_dot)
+        self.status_text = QLabel("")
+        self.status_text.setObjectName("statusText")
+        bl.addWidget(self.status_text)
+        bl.addSpacing(6)
+        self.lang_chip = QPushButton("")
+        self.lang_chip.setObjectName("routeChip")
+        self.lang_chip.setCursor(Qt.PointingHandCursor)
+        self.lang_chip.setToolTip("language Aeon hears — ctrl+l")
+        self.lang_chip.setFocusPolicy(Qt.NoFocus)
+        self.lang_chip.clicked.connect(self.cycle_lang)
+        bl.addWidget(self.lang_chip)
+        # who talks, who works: lit while that brain is the one at it
+        self.talk_chip = QLabel("")
+        self.talk_chip.setObjectName("brainChip")
+        self.talk_chip.setTextFormat(Qt.RichText)
+        self.talk_chip.setToolTip("the voice — answers conversation")
+        self.work_chip = ClickLabel("")
+        self.work_chip.setObjectName("brainChip")
+        self.work_chip.setTextFormat(Qt.RichText)
+        self.work_chip.setCursor(Qt.PointingHandCursor)
+        self.work_chip.setToolTip("Claude's work column — ctrl+j")
+        self.work_chip.clicked.connect(self.toggle_column)
+        bl.addWidget(self.talk_chip)
+        bl.addWidget(self.work_chip)
+        self._status_sig = None
         bl.addStretch(1)
         sf = self._search_frame = QFrame()
         sf.setObjectName("search")
@@ -5064,6 +6207,7 @@ class GoatWindow(QWidget):
             self.side.hide()
             self._center_ctl.show()
         self._fit_chips(self._center_avail())
+        self._sync_aware()
         self._apply_measure()
 
     def _center_avail(self) -> int:
@@ -5119,6 +6263,7 @@ class GoatWindow(QWidget):
         self._paint_nav_icons()
         self.rail.set_page(key, self._theme()["accent"])
         self._composer_hints()
+        self._sync_aware()
         if key == "home":
             self._refresh_desk()
             QTimer.singleShot(0, self._refresh_ambient)
@@ -5494,17 +6639,30 @@ class GoatWindow(QWidget):
 
     def _open_path(self, path: str):
         try:
-            if os.path.isdir(path) or os.path.exists(path):
+            if not (os.path.isdir(path) or os.path.exists(path)):
+                os.makedirs(path, exist_ok=True)
+            if sys.platform == "win32":
                 os.startfile(path)  # noqa: S606 — his own files, his own shell
             else:
-                os.makedirs(path, exist_ok=True)
-                os.startfile(path)
+                import plat_linux
+                if not plat_linux.open_path(path):
+                    raise OSError("no xdg-open")
         except OSError:
             self._on_event("status", "couldn't open " + os.path.basename(path))
 
     def _reveal(self, path: str):
         try:
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+            if sys.platform == "win32":
+                subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+            else:   # Files (Nautilus) selects it through the FileManager1 D-Bus API
+                import plat_linux
+                uri = "file://" + os.path.abspath(path)
+                if not plat_linux.ok(["gdbus", "call", "--session", "--dest",
+                                      "org.freedesktop.FileManager1", "--object-path",
+                                      "/org/freedesktop/FileManager1", "--method",
+                                      "org.freedesktop.FileManager1.ShowItems",
+                                      f"['{uri}']", ""]):
+                    plat_linux.open_path(os.path.dirname(os.path.abspath(path)))
         except OSError:
             pass
 
@@ -5518,6 +6676,13 @@ class GoatWindow(QWidget):
         self.bubble.place(self.cfg.get("bubble"))
         self.bubble.set_state(self._statew)
         self.bubble.set_unread(False)
+        if (isinstance(self.bubble, Island) and self.goat is not None
+                and self.goat.busy and self.work_panel._t0):
+            # folding mid-job: the island picks the job up where it is
+            self.bubble.work_start("")
+            self.bubble._job_t0 = time.monotonic() - (time.time() - self.work_panel._t0)
+            self.bubble.work_step(_step_words(self.work_panel._last_step)[0]
+                                  if self.work_panel._last_step else "")
         self.bubble.show()
         self.bubble.raise_()
         pin_topmost(self.bubble)
@@ -5650,6 +6815,9 @@ class GoatWindow(QWidget):
                   actions: list | None = None, key: str = ""):
         """Say something quietly on screen (design.md motion rules)."""
         if self.bubble.isVisible():
+            if isinstance(self.bubble, Island) and text:
+                # folded: the note drops out of the island instead
+                self.bubble.notify(text, kicker, tone)
             return          # collapsed: the dot's own card already speaks
         self.pcard.push(text, kicker, tone, actions, key)
 
@@ -5862,6 +7030,7 @@ class GoatWindow(QWidget):
         self._hero_gap.setFixedHeight(round(max(8, min(48, self.height() * 0.035)) * k))
         self._titlebar_h = round(TITLEBAR_H * k)
         self._fit_chips(self._center_avail())
+        self._sync_aware()
         self._apply_measure()
 
     def _apply_measure(self):
@@ -6041,12 +7210,20 @@ class GoatWindow(QWidget):
         if self.goat:
             self.goat.set_work_model(self.cfg["work_model"])
         self._save()
+        self._fable_say(self.cfg["work_model"])
 
     def set_hard_opt(self, name: str):
         self.cfg["hard_model"] = name if name in WORK_OPTS else "opus 5.5"
         if self.goat:
             self.goat.set_hard_model(self.cfg["hard_model"])
         self._save()
+        self._fable_say(self.cfg["hard_model"])
+
+    def _fable_say(self, name: str):
+        """Picked Fable while the account can't run it: say so, don't pretend."""
+        gate = getattr(self.goat, "fable", None) if self.goat else None
+        if name == "fable 5.1" and gate is not None and not getattr(gate, "ok", False):
+            self._on_event("status", f"Fable 5.1 {gate.reason} — Opus 5.5 keeps working")
 
     def set_effort_opt(self, level: str):
         """Thinking depth on the work lane. The engine can't re-effort a live
@@ -6087,7 +7264,7 @@ class GoatWindow(QWidget):
             wdg = self.col.itemAt(i).widget()
             if (wdg is not None and wdg.objectName() in ("replyNow", "replyOld")
                     and wdg.text().strip()):
-                QApplication.clipboard().setText(wdg.text())
+                QApplication.clipboard().setText(wdg.property("plain") or wdg.text())
                 self._on_event("status", "reply copied")
                 return
         self._on_event("status", "nothing to copy yet")
@@ -6137,6 +7314,10 @@ class GoatWindow(QWidget):
 
     def restart_goat(self):
         self._on_event("status", "restarting…")
+        if sys.platform != "win32":
+            import plat_linux
+            plat_linux.spawn([os.path.join(GOAT_ROOT, "python", "restart-aeon.sh")])
+            return
         subprocess.Popen(
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
              "-File", os.path.join(GOAT_ROOT, "python", "restart-goat.ps1")],
@@ -6148,6 +7329,8 @@ class GoatWindow(QWidget):
         # click maximize), so this rarely fires. Kept for safety / non-Windows.
         if (ev.button() == Qt.LeftButton and not self.isFullScreen()
                 and ev.position().y() < self._titlebar_h):
+            if _system_move(self):
+                return
             self._drag = ev.globalPosition().toPoint() - self.frameGeometry().topLeft()
 
     def mouseMoveEvent(self, ev):
@@ -6380,15 +7563,179 @@ class GoatWindow(QWidget):
         self.on_files(paths, note)
 
     # ---- per-frame ----
-    def update_spoken(self, text: str):
+    def update_spoken(self, text: str, ahead: str = ""):
         """Word-by-word reveal, driven by the playback clock (not the LLM
-        stream) — the text on screen is exactly what the voice has said."""
-        if self._reply_label is not None and text and self._reply_label.text() != text:
-            self._reply_label.setText(text)
-            self._scroll_down()
-            if self.bubble.isVisible():
+        stream) — the text on screen is exactly what the voice has said.
+        v11 (core themes): the sentence being spoken stands dim ahead of the
+        voice and each word lights as it is said, the newest one in Aeon's
+        own colour; once the voice stops the line settles to plain text."""
+        lbl = self._reply_label
+        if lbl is None or not text:
+            return
+        t = self._theme()
+        lit = bool(t.get("core")) and bool(ahead.strip())
+        sig = (text, ahead if lit else "")
+        if getattr(lbl, "_reveal_sig", None) == sig:
+            return
+        lbl._reveal_sig = sig
+        lbl.setProperty("plain", text)
+        if lit:
+            import html as _html
+            head, _, last = text.rpartition(" ")
+            lbl.setTextFormat(Qt.RichText)
+            lbl.setText(
+                (_html.escape(head) + " " if head else "")
+                + f"<span style='color:{t['accent']}'>{_html.escape(last)}</span> "
+                + f"<span style='color:{rgba(t['paper'], 46)}'>{_html.escape(ahead)}</span>")
+        else:
+            lbl.setTextFormat(Qt.PlainText)
+            lbl.setText(text)
+        self._scroll_down()
+        if self.bubble.isVisible():
+            if isinstance(self.bubble, Island):
+                # the island speaks it itself, words lighting as they're said
+                self.bubble.show_caption(text, ahead)
+            else:
                 # Collapsed: say it beside the dot, word for word with the voice.
                 self.pop.show_text(text, self.bubble.frameGeometry())
+
+    STATUS_WORDS = {"listening": "listening", "thinking": "thinking",
+                    "speaking": "speaking", "idle": "here \u00b7 say \u201cAeon\u201d",
+                    "asleep": "asleep \u00b7 say \u201cAeon\u201d to wake me",
+                    "booting": "waking up"}
+    LANG_CHIP = {"en": "EN", "ka": "\u10e5\u10d0", "auto": "EN \u00b7 \u10e5\u10d0"}
+
+    def _tick_status(self, mic_level: float, state: str):
+        """v11 top bar + composer wave: one look at the state per frame,
+        a relabel only when the words change."""
+        work = bool(self.goat and self.goat.busy)
+        muted = bool(self.goat and self.goat.mic_muted)
+        asleep = bool(self.goat and getattr(self.goat, "_asleep", False))
+        st = "asleep" if (asleep and state in ("idle", "listening")) else state
+        wave_state = "working" if (work and st == "idle") else st
+        self.wave.tick(0.0 if muted else mic_level, wave_state)
+        word = self.stateword.text()
+        if word not in (state, "listening", "idle") and time.time() < self._status_hold:
+            text, key = word, "note"
+        elif work and st in ("idle", "listening"):
+            model = (getattr(self, "_brains", None) or ("", "", ""))[1] or self._work_model
+            model = model.title() if model.islower() else model
+            text, key = "working" + (f" \u00b7 {model}" if model else ""), "working"
+        else:
+            text, key = self.STATUS_WORDS.get(st, st), st
+            if st == "idle" and not self.cfg.get("wake", True):
+                text = "here \u00b7 listening"
+        if muted:
+            text, key = text + " \u00b7 mic muted", ("muted" if key in ("idle", "listening") else key)
+        lang = self.LANG_CHIP.get(self.cfg.get("lang", "en"), "EN")
+        brains = getattr(self, "_brains", None) or ("", "", "")
+        talk = brains[0] or ""
+        wname = brains[1] or self._work_model or self.cfg.get("work_model", "")
+        wname = wname.title() if wname.islower() else wname
+        sig = (text, key, lang, talk, wname, work, st in ("speaking", "thinking"))
+        if sig != self._status_sig:
+            self._status_sig = sig
+            self.status_text.setText(text)
+            self.lang_chip.setText(lang)
+            self.status_dot.setProperty("st", key)
+            repolish(self.status_dot)
+            t = self._theme()
+
+            def chip(lbl, who, name, col, on):
+                lbl.setVisible(bool(name) and bool(t.get("core")))
+                dot = col if on else t["faint"]
+                lbl.setText(f"<span style='color:{dot}'>\u25cf</span>&nbsp; "
+                            f"<span style='color:{t['paper'] if on else t['dim']}'>"
+                            f"{who} \u00b7 {name}</span>")
+                lbl.setProperty("on", "true" if on else "false")
+                repolish(lbl)
+            chip(self.talk_chip, "talk", talk, t["accent"],
+                 st in ("speaking", "thinking") and not work)
+            chip(self.work_chip, "work", wname, t["work"], work)
+
+    def _sync_aware(self):
+        """The Awareness pane shows on themes that have it, on Home and Chat,
+        when the centre keeps at least 640 px (at 1x) beside it."""
+        if not hasattr(self, "aware"):
+            return
+        k = float(self.cfg.get("scale", 1.0))
+        side = self._col_width() if self._col_open else 0
+        room = self.width() - self.rail.width() - side - self.aware.width()
+        want = (bool(self._theme().get("aware")) and self._page in ("home", "chat")
+                and room >= 640 * k)
+        if want != self.aware.isVisible():
+            self.aware.setVisible(want)
+            if want:
+                self.aware.refresh(force=True)
+
+    def _refresh_aware(self):
+        if (hasattr(self, "aware") and self.aware.isVisible()
+                and not self.isMinimized()):
+            self.aware.refresh()
+
+    def _hearing(self, data: str):
+        """v11: his words while he says them — a live line at the foot of
+        the conversation (and the island's ticker when folded). "<end>":
+        he stopped, the line waits for its transcript ("you") a few seconds;
+        "": nothing came of it, the line goes."""
+        if isinstance(self.bubble, Island):
+            if data != "<end>":
+                self.bubble.set_hearing(data)
+        if data == "<end>":
+            QTimer.singleShot(6000, lambda: self._hear_label is not None
+                              and self._hear_label.property("ended") and self._hearing(""))
+            if getattr(self, "_hear_label", None) is not None:
+                self._hear_label.setProperty("ended", True)
+            if isinstance(self.bubble, Island):
+                QTimer.singleShot(2500, lambda: not getattr(
+                    self.bubble, "_heard_final", False) and self.bubble.set_hearing(""))
+            return
+        lbl = getattr(self, "_hear_label", None)
+        if not data:
+            if lbl is not None:
+                self._hear_label = None
+                self.col.removeWidget(lbl)
+                lbl.hide()
+                lbl.deleteLater()
+            return
+        if self._page == "home" and not self.search.hasFocus() and self.isVisible():
+            self.show_page("chat")    # he is talking: the room turns to him
+        if lbl is None:
+            lbl = self._hear_label = self._make_line("", "hearing")
+            lbl.setTextFormat(Qt.RichText)
+            self.col.insertWidget(self.col.count() - 1, lbl)
+            self._pin.follow = True
+        lbl.setProperty("ended", False)
+        import html as _html
+        t = self._theme()
+        head, _, last = data.rpartition(" ")
+        lbl.setText((_html.escape(head) + " " if head else "")
+                    + f"<span style='color:{t.get('work', t['accent'])}'>{_html.escape(last)}</span>")
+        self._scroll_down()
+
+    def _add_ledger(self, data: str):
+        """v11: the turn's latency ledger, small, right under the reply it
+        timed: endpoint + ear + voice = first word (goat_app._lat_sounded)."""
+        try:
+            total, endpoint, ear, voice = (int(float(x)) for x in data.split("|")[:4])
+        except ValueError:
+            return
+        mark = "ok" if total < 500 else ("mid" if total < 1000 else "slow")
+        parts = [f"endpoint {endpoint}"]
+        if ear >= 0:
+            parts.append(f"ear {ear}")
+        if voice >= 0:
+            parts.append(f"voice {voice}")
+        lbl = self._make_line("   \u00b7   ".join(parts) + f"   =   {total} ms to first word",
+                              "ledger")
+        lbl.setProperty("mark", mark)
+        at = self.col.count() - 1
+        if self._reply_label is not None:
+            i = self.col.indexOf(self._reply_label)
+            if i >= 0:
+                at = i + 1
+        self.col.insertWidget(at, lbl)
+        self._trim_page()
 
     # How the presence dot reads each state: green = here and listening,
     # blue = busy (thinking, speaking, working), grey = muted/asleep, red =
@@ -6431,6 +7778,8 @@ class GoatWindow(QWidget):
         if self.bubble.isVisible():
             self.bubble.set_level(mic_level)
             self.bubble.set_state(state)
+        if shown:
+            self._tick_status(mic_level, state)
         if self._page in ("chat", "home"):
             cap = self.stateword.text()
             lab = self.presence_caption if self._page == "chat" else self.home_state
@@ -6563,7 +7912,7 @@ class GoatWindow(QWidget):
         # loaded gun: touching it later is an access violation inside
         # shiboken, not a Python exception — exactly the class of crash
         # logged at 01:56:55 on 2026-09-15. Drop the references here.
-        for attr in ("_you_label", "_reply_label", "epigraph"):
+        for attr in ("_you_label", "_reply_label", "epigraph", "_hear_label"):
             if getattr(self, attr, None) in stale:
                 setattr(self, attr, None)
 
@@ -6578,7 +7927,7 @@ class GoatWindow(QWidget):
             if w is not None:
                 w.setParent(None)
                 w.deleteLater()
-        for attr in ("_you_label", "_reply_label", "epigraph"):
+        for attr in ("_you_label", "_reply_label", "epigraph", "_hear_label"):
             setattr(self, attr, None)
 
     def _make_line(self, text: str, name: str) -> QLabel:
@@ -6662,6 +8011,7 @@ class GoatWindow(QWidget):
             self._voice_note = vnote.strip()
             self.work_panel.set_brains(voice, work.strip())
             self._refresh_side()
+            self.panel.refresh()   # Fable gate result -> which model lights
         elif kind == "talkbrain":
             # The voice model that answered this turn (a hedge may win).
             b = getattr(self, "_brains", None)
@@ -6748,6 +8098,7 @@ class GoatWindow(QWidget):
             self.proactive(str(c.get("text") or ""), str(c.get("kicker") or "Aeon"),
                            str(c.get("tone") or "accent"), acts, str(c.get("key") or ""))
         elif kind == "you":
+            self._hearing("")              # the real line takes its place
             if self.epigraph is not None:
                 self.epigraph.deleteLater()
                 self.epigraph = None
@@ -6764,6 +8115,10 @@ class GoatWindow(QWidget):
                 self._last_you = (time.time(), data.strip())
                 self.work_panel.answered()
             self.pop.hide()  # last reply's card must not stand in for the next one
+            if isinstance(self.bubble, Island):
+                self.bubble.new_turn()
+                if not data.lstrip().startswith("["):
+                    self.bubble.show_heard(_sentence_case(data))
             spacer = self._add_line("", "replyNow")
             spacer.setFixedHeight(2)
         elif kind == "files":
@@ -6801,6 +8156,8 @@ class GoatWindow(QWidget):
             t_you, his = self._last_you
             his = his if time.time() - t_you < 120 else ""
             self.work_panel.start(model.strip(), task, his)
+            if isinstance(self.bubble, Island):
+                self.bubble.work_start(_job_title(task))
             self.live.start(model.strip(), task)
             self._live_check.start()
             # The hand-off: a spark runs from the ring toward Claude's column
@@ -6811,6 +8168,8 @@ class GoatWindow(QWidget):
             QTimer.singleShot(420, self.work_panel.flash)
         elif kind == "work_tool" or kind == "work_step":
             self.work_panel.step(data)
+            if isinstance(self.bubble, Island):
+                self.bubble.work_step(_step_words(data)[0] if data else "")
             self.live.step(data)
             self._sync_live()
             if getattr(self, "_brains", None):
@@ -6820,6 +8179,10 @@ class GoatWindow(QWidget):
             self.live.set_shot(data)
         elif kind == "work_text":
             self.work_panel.text(data)
+        elif kind == "latency_parts":
+            self._add_ledger(data)
+        elif kind == "hearing":
+            self._hearing(data)
         elif kind == "turnlang":
             # Remember it: in bilingual mode the next boot resumes in the
             # language the conversation was actually in.
@@ -6849,6 +8212,8 @@ class GoatWindow(QWidget):
             self.work_panel.files(paths)
         elif kind == "work_done":
             self.work_panel.done()
+            if isinstance(self.bubble, Island):
+                self.bubble.work_end()
             self.live.done()
             self._recent_timer.start(1500)
             # ...and on done the light returns home along the string.
@@ -6858,6 +8223,8 @@ class GoatWindow(QWidget):
             self._col_linger_kick()
         elif kind == "work_fail":
             self.work_panel.fail(data)
+            if isinstance(self.bubble, Island):
+                self.bubble.work_end(data or "failed")
             self.live.done(failed=data)
             if not self._col_dismissed:
                 self._set_column(True)
@@ -6903,6 +8270,9 @@ def main():
         crash_log.write(f"\n==== session {time.strftime('%Y-%m-%d %H:%M:%S')} "
                         f"pid {os.getpid()} ====\n")
         faulthandler.enable(file=crash_log, all_threads=True)
+        if sys.platform != "win32":   # `kill -USR1 <pid>`: every thread's stack, live
+            import signal
+            faulthandler.register(signal.SIGUSR1, file=crash_log, all_threads=True)
     except Exception:  # noqa: BLE001 — never let instrumentation stop the app
         pass
 
@@ -6930,12 +8300,22 @@ def main():
     # phone can always reach it. Screen may still turn off; ends when GOAT
     # exits. ES_CONTINUOUS | ES_SYSTEM_REQUIRED, on the main thread.
     try:
-        import ctypes
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+        if sys.platform == "win32":
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+        else:   # Linux: a systemd-inhibit child, released when we exit
+            import plat_linux
+            plat_linux.keep_awake(True)
     except Exception:  # noqa: BLE001
         pass
     app = QApplication(sys.argv)
     app.setApplicationName("Aeon")
+    if sys.platform != "win32" and os.path.exists(ICON_FONT_FILE):
+        from PySide6.QtGui import QFontDatabase
+        QFontDatabase.addApplicationFont(ICON_FONT_FILE)
+    if sys.platform != "win32":
+        # Wayland takes the dock icon and name from aeon.desktop
+        app.setDesktopFileName("aeon")
     if os.path.exists(ICON):
         app.setWindowIcon(QIcon(ICON))
     win = GoatWindow()
@@ -7017,7 +8397,9 @@ def main():
             level = (goat.audio._raw_rms_ema or 0.0) * 12
             state = "listening" if level > 0.35 else "idle"
         win.hud_tick(level, state, state in ("idle", "listening"))
-        win.update_spoken(goat.tts.spoken_text())
+        tts = goat.tts
+        win.update_spoken(tts.spoken_text(),
+                          tts.ahead_text() if hasattr(tts, "ahead_text") else "")
     timer.timeout.connect(tick)
     timer.start(33)
 

@@ -22,7 +22,8 @@ import ui_qt
 
 _TMP_CFG = os.path.join(tempfile.gettempdir(), "goat-pop-test-config.json")
 with open(_TMP_CFG, "w", encoding="utf-8") as _fh:
-    json.dump({"theme": "ember", "scale": 1.0, "ontop": False}, _fh)
+    json.dump({"theme": "ember", "scale": 1.0, "ontop": False,
+               "dock": "bubble"}, _fh)   # the classic dot (Island: test_island)
 ui_qt.UI_CONFIG = _TMP_CFG
 
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
