@@ -19,7 +19,7 @@ PY_DIR = os.path.dirname(os.path.abspath(__file__))
 # launcher logs that run to goat-app.<stamp>.log instead — read the newest.
 LOG = max(glob.glob(os.path.join(PY_DIR, "goat-app*.log")),
           key=os.path.getmtime, default=os.path.join(PY_DIR, "goat-app.log"))
-ROOT = os.path.dirname(PY_DIR)          # follows the install (2026-11-01)
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 SESSION = os.path.join(ROOT, ".goat-session-py")
 FIXES = os.path.join(ROOT, "stt-fixes.json")
 STT_PORT = 3781

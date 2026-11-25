@@ -98,7 +98,7 @@ MINUTE_DOWN_S = 60.0       # per-minute quota hit: sit out a minute
 BUSY_DOWN_S = 20.0         # 503 "high demand": sit out a little
 HISTORY_TURNS = 24         # messages kept (12 exchanges)
 MEMORY_CAP = 14000         # chars of workspace/memory.md in the persona
-QUOTA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".talk-quota.json")
+QUOTA_FILE = __import__("goat_paths").state(".talk-quota.json")
 
 LABELS = {"gemini-3.6-flash": "Gemini 3.6 Flash",
           "gemini-flash-lite-latest": "Gemini Flash-Lite",
@@ -117,14 +117,10 @@ def label(model: str) -> str:
 
 
 def api_key() -> str | None:
-    k = os.environ.get("GEMINI_API_KEY", "").strip()
-    if k:
-        return k
-    try:
-        with open(SECRETS, encoding="utf-8") as f:
-            return (json.load(f).get("gemini_api_key") or "").strip() or None
-    except (OSError, ValueError):
-        return None
+    """Gemini key: env, then (dev only) .env/.goat-secrets.json, then the
+    OS keychain (aeon_keys). None = no Gemini; Claude covers the voice."""
+    import aeon_keys
+    return aeon_keys.get("gemini")
 
 
 # ---------------------------------------------------------------------------
@@ -1127,7 +1123,7 @@ class FableGate:
     boot, cached for PROBE_TTL; a refusal mid-session flips it off."""
 
     PROBE_TTL = 6 * 3600
-    STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".fable-gate.json")
+    STATE = __import__("goat_paths").state(".fable-gate.json")
 
     def __init__(self):
         self.ok = False

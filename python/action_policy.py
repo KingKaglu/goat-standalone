@@ -112,6 +112,63 @@ def _decode_powershell(command: str) -> str | None:
     return f"{inner} (inside an encoded PowerShell script)" if inner else ""
 
 
+# ---- Aeon app default (2026-11-25): shell commands need the user's yes ----
+# A fresh install belongs to someone who has never seen Aeon work, so every
+# shell command that is not plainly read-only asks first. Read-only ones
+# (looking at files, processes, the network state) run at once, or the
+# working brain could not even look around. AEON_ASK_SHELL=off (Settings →
+# Safety) restores the owner-style "only destructive commands ask".
+SHELL = "it runs a shell command that can change your computer"
+_READ_ONLY = frozenset("""
+ls dir cat type head tail wc grep egrep fgrep rg find fd stat file du df pwd
+echo printf date cal whoami id hostname uname uptime which where whereis
+command env printenv ps pgrep top free lscpu lsblk lsusb lspci ip ifconfig
+ipconfig ping nslookup dig host getent sort uniq cut tr column jq
+less more tree realpath dirname basename readlink sha256sum md5sum
+get-childitem get-content get-item get-process get-service get-date
+select-string measure-object test-path resolve-path get-location
+get-netipaddress get-volume get-computerinfo tasklist systeminfo
+nvidia-smi
+""".split())
+_SEGMENT_SPLIT = re.compile(r"\|\||&&|[|;\n]")
+_WRITE_REDIRECT = re.compile(r"(?<![0-9&])>{1,2}(?!\s*/dev/null)|\b[0-9]>(?!&|\s*/dev/null)")
+_MUTATING_ARGS = re.compile(r"\s-(?:delete|exec|execdir|ok|fprint|fls)\b", re.IGNORECASE)
+
+
+def ask_shell() -> bool:
+    import os
+    v = (os.environ.get("AEON_ASK_SHELL") or "").strip().lower()
+    if v in ("off", "0", "false", "no"):
+        return False
+    if v in ("on", "1", "true", "yes"):
+        return True
+    try:
+        from goat_paths import APP_MODE
+        return APP_MODE
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def read_only(command: str) -> bool:
+    """True when every part of the command only looks, never changes."""
+    command = str(command or "").strip()
+    if not command or _WRITE_REDIRECT.search(command) or _MUTATING_ARGS.search(command):
+        return False
+    if "$(" in command or "`" in command:
+        return False
+    for seg in _SEGMENT_SPLIT.split(command):
+        words = seg.strip().split()
+        while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
+            words = words[1:]          # FOO=bar cmd
+        if not words:
+            continue
+        exe = words[0].strip("'\"").replace("\\", "/").rsplit("/", 1)[-1].lower()
+        exe = exe.removesuffix(".exe")
+        if exe not in _READ_ONLY:
+            return False
+    return True
+
+
 def shell_reason(command: str) -> str | None:
     """Why this command needs his yes first, or None to run it now."""
     command = str(command or "")
@@ -120,4 +177,9 @@ def shell_reason(command: str) -> str | None:
         return encoded
     if _DECODE_AND_EXECUTE.search(command):
         return "the command decodes and executes opaque content"
-    return _rules(command)
+    hard = _rules(command)
+    if hard:
+        return hard
+    if ask_shell() and not read_only(command):
+        return SHELL
+    return None

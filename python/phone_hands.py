@@ -21,7 +21,7 @@ import base64, json, ssl, sys, urllib.request, urllib.parse
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__import__("goat_paths").GOAT_ROOT)
 tok = (ROOT / ".phone" / "token.txt").read_text().strip()
 ctx = ssl.create_default_context()
 ctx.check_hostname = False

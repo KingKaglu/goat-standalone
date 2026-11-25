@@ -27,11 +27,11 @@ import sys
 import urllib.request  # PyPI JSON only
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STATE = os.path.join(HERE, ".update-state.json")      # last check time
-PENDING = os.path.join(HERE, ".update-pending.json")  # engine update to install
-LAST = os.path.join(HERE, ".update-last.json")        # what install changed
-NOTICE = os.path.join(HERE, "update-notice.txt")      # told on his next turn
-ENGINE_UP = os.path.join(HERE, ".engine-up")           # brain connected (watchdog)
+STATE = __import__("goat_paths").state(".update-state.json")      # last check time
+PENDING = __import__("goat_paths").state(".update-pending.json")  # engine update to install
+LAST = __import__("goat_paths").state(".update-last.json")        # what install changed
+NOTICE = __import__("goat_paths").state("update-notice.txt")      # told on his next turn
+ENGINE_UP = __import__("goat_paths").state(".engine-up")           # brain connected (watchdog)
 
 PY313 = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Python",
                      "Python313", "python.exe")   # 2026-11-01: no hardcoded user

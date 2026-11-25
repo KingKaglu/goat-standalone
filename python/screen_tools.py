@@ -42,8 +42,7 @@ import screen_hands
 import screen_policy
 import screen_sense
 
-LOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        "screen-actions.jsonl")
+LOG_PATH = __import__("goat_paths").state("screen-actions.jsonl")
 RECENT = deque(maxlen=120)
 
 _emit = None          # set by goat_app: pushes a line onto the work ledger
@@ -83,8 +82,7 @@ def _record(entry: dict) -> None:
             pass
 
 
-SHOT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                         "live-shot.png")
+SHOT_PATH = __import__("goat_paths").state("live-shot.png")
 
 
 def _show_shot(png: bytes) -> None:

@@ -89,8 +89,8 @@ try:
     TOKEN_MIN = max(4, int(os.environ.get("GOAT_PHONE_TOKEN_MIN", "20")))
 except ValueError:
     TOKEN_MIN = 20
-ROOT = os.path.dirname(HERE)
-SHOT = os.path.join(HERE, "live-shot.png")       # screen_tools.SHOT_PATH
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
+SHOT = __import__("goat_paths").state("live-shot.png")       # screen_tools.SHOT_PATH
 VITALS_S = 3.0
 _SKIP_TITLES = {"Program Manager", "Windows Input Experience", "GOAT", "Aeon",
                 "GOAT live"}

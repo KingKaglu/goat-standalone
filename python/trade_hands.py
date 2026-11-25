@@ -32,7 +32,7 @@ import re
 import urllib.parse
 import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 JOURNAL = os.path.join(ROOT, "workspace", "trading", "demo-journal.md")
 API = "https://api.binance.com/api/v3"
 FEE = 0.001          # Binance spot taker fee per side, for the "after fees" note

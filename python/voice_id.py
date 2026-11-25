@@ -38,8 +38,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import onnxruntime as ort
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                     "..", "voiceid"))
+ROOT = os.path.join(__import__("goat_paths").GOAT_ROOT, "voiceid")
 MODEL_DIR = os.path.join(ROOT, "models")
 CONFIG = os.path.join(ROOT, "config.json")
 PRINTS = os.path.join(ROOT, "prints.npz")

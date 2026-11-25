@@ -63,7 +63,7 @@ import goals
 import metrics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 THOUGHTS = os.path.join(episodes.JOURNAL, "thoughts.md")
 STATE = os.path.join(ROOT, ".inner_life.json")
 T_START, T_END = "<!-- thoughts:start -->", "<!-- thoughts:end -->"

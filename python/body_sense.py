@@ -20,9 +20,9 @@ import time
 import psutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 PLAN_FILE = os.path.join(ROOT, ".plan_usage.json")
-RESTART_LOG = os.path.join(HERE, "restart-goat.log")
+RESTART_LOG = __import__("goat_paths").log("restart-goat.log")
 
 # "how are you", "you ok", "status", "are you working", "how do you feel"
 ASKED_RE = re.compile(

@@ -126,13 +126,13 @@ import subprocess
 # tts_edge is imported where it's used: at the top it pulled scipy.signal
 # and edge_tts (~2s) in FRONT of the window. The engine thread loads it
 # anyway, behind the first paint.
-from goat_paths import GOAT_ROOT
+from goat_paths import GOAT_ROOT, asset
 from ui_palette import CommandPalette, Entry, ProactiveCard
 
 # Linux (2026-11-22 port): a PNG (make_icon.py writes aeon.png next to goat.ico)
-ICON = os.path.join(GOAT_ROOT, "goat.ico" if sys.platform == "win32" else "aeon.png")
+ICON = asset("goat.ico" if sys.platform == "win32" else "aeon.png")
 if not os.path.exists(ICON):
-    ICON = os.path.join(GOAT_ROOT, "goat.ico")
+    ICON = asset("goat.ico")
 INBOX = os.path.join(GOAT_ROOT, "inbox")  # pasted images land here
 UI_CONFIG = os.path.join(GOAT_ROOT, "ui-config.json")
 
@@ -456,7 +456,7 @@ IC = {
 # Linux (2026-11-22 port): Segoe Fluent Icons only ships with Windows, so its
 # private-use glyphs drew as empty boxes. Same names, Material Symbols
 # Rounded glyphs (Apache-2.0, fonts/AeonIcons.ttf = the subset used here).
-ICON_FONT_FILE = os.path.join(GOAT_ROOT, "fonts", "AeonIcons.ttf")
+ICON_FONT_FILE = asset("fonts", "AeonIcons.ttf")
 if sys.platform != "win32":
     ICON_FONT = "'Material Symbols Rounded'"
     IC = {
@@ -8265,7 +8265,7 @@ def main():
 
     try:
         import faulthandler
-        crash_log = open(os.path.join(GOAT_ROOT, "python", "goat-crash.log"),
+        crash_log = open(__import__("goat_paths").log("goat-crash.log"),
                          "a", buffering=1, encoding="utf-8", errors="replace")
         crash_log.write(f"\n==== session {time.strftime('%Y-%m-%d %H:%M:%S')} "
                         f"pid {os.getpid()} ====\n")

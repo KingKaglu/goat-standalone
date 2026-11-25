@@ -38,7 +38,7 @@ import time
 import metrics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 DIR = os.path.join(ROOT, "workspace", "awareness")
 
 AWAY_S = 5 * 60           # no keys, mouse or talk this long = he went quiet

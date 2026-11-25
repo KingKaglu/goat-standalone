@@ -25,7 +25,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = (os.environ.get("GOAT_STT_KA_DIR", "").strip()
-       or os.path.join(os.path.dirname(HERE), "stt", "fastconformer-ka"))
+       or os.path.join(__import__("goat_paths").GOAT_ROOT, "stt", "fastconformer-ka"))
 # Measured 2026-11-10 on his laptop (30 FLEURS clips, 340 s of Georgian):
 #   model.int8.onnx  131 MB file, +266 MB RAM, WER 17.6 %, 112 ms for a 4 s clip
 #   model.onnx       458 MB file, +583 MB RAM, WER 18.0 %,  58 ms for a 4 s clip

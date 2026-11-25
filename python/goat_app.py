@@ -75,6 +75,7 @@ from tts_piper import PiperResident
 
 import os
 
+import aeon_engine
 from goat_paths import GOAT_ROOT
 
 WORKSPACE = os.path.join(GOAT_ROOT, "workspace")
@@ -661,7 +662,7 @@ VOICE_FORGET_RE = re.compile(
 # anything if I don't call the name") ----  On: a voice turn without my name
 # is ignored, even mid-conversation and while Claude works — except his
 # answer to a question I asked a moment ago. Kept across restarts.
-NAME_ONLY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".goat-name-only")
+NAME_ONLY_FILE = __import__("goat_paths").state(".goat-name-only")
 NAME_ONLY_ANSWER_S = 20.0
 # The ear writes "GOAT" as "Gold, ..." / "Good, ..." / "Got, ..." (log
 # 2026-10-31 17:49). Opening the sentence with a pause after it, it's my name.
@@ -5938,6 +5939,9 @@ class GoatApp:
             # CloseMainWindow. The brain's shells now pass the close guard.
             hooks=CLOSE_GUARD_HOOKS,
             resume=saved_session_id(),
+            # The user's own API key, Aeon's own engine folder — never a
+            # claude.ai login or ~/.claude (aeon_engine).
+            env=aeon_engine.engine_env(),
         )
         self._work_options = options
         # Every mouse move and keystroke GOAT makes shows up on the left panel

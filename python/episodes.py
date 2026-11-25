@@ -24,7 +24,7 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+from goat_paths import GOAT_ROOT as ROOT  # data home (repo root in dev)
 WORKSPACE = os.path.join(ROOT, "workspace")
 TRANSCRIPT = os.path.join(WORKSPACE, "transcript.jsonl")
 JOURNAL = os.path.join(WORKSPACE, "journal")
@@ -127,7 +127,8 @@ async def _ask(prompt: str, system: str = SYSTEM) -> str:
                                   TextBlock, query)
     opts = ClaudeAgentOptions(
         model=MODEL, system_prompt=system, tools=[], setting_sources=[],
-        strict_mcp_config=True, max_turns=1, cwd=ROOT)
+        strict_mcp_config=True, max_turns=1, cwd=ROOT,
+        env=__import__("aeon_engine").engine_env())  # user's own API key
     out = []
     async for m in query(prompt=prompt, options=opts):
         if isinstance(m, AssistantMessage):

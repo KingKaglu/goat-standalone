@@ -75,23 +75,14 @@ def _debug_log(audio, sample_rate, text, note):
         pass
 
 
-def _secret(env_name: str, json_key: str) -> str | None:
-    key = os.environ.get(env_name)
-    if key:
-        return key
-    try:
-        with open(SECRETS_FILE, encoding="utf-8") as f:
-            return json.load(f).get(json_key) or None
-    except (OSError, json.JSONDecodeError):
-        return None
-
-
 def _scribe_key() -> str | None:
-    return _secret("ELEVENLABS_API_KEY", "elevenlabs_api_key")
+    import aeon_keys  # env, then (dev only) .env/.goat-secrets.json, then keychain
+    return aeon_keys.get("elevenlabs")
 
 
 def _gladia_key() -> str | None:
-    return _secret("GLADIA_API_KEY", "gladia_api_key")
+    import aeon_keys
+    return aeon_keys.get("gladia")
 
 
 def available() -> bool:

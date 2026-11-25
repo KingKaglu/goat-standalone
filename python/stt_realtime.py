@@ -100,7 +100,7 @@ _down_reason = ""
 # day, and the first phone turn after each one waited on a doomed ElevenLabs
 # connection — "insufficient_funds" — before the batch ear: 8.5 s to his
 # answer). Wall-clock epoch on disk, monotonic in memory.
-_BROKE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".stt-rt-broke.json")
+_BROKE_FILE = __import__("goat_paths").state(".stt-rt-broke.json")
 try:
     with open(_BROKE_FILE, encoding="utf-8") as _f:
         _broke = json.load(_f)

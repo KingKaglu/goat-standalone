@@ -29,7 +29,7 @@ import sys
 
 HOME = os.path.expanduser("~")
 _HERE = os.path.dirname(os.path.abspath(__file__))
-WORKSPACE = os.path.join(os.path.dirname(_HERE), "workspace")
+WORKSPACE = __import__("goat_paths").WORKSPACE
 TRANSCRIPT = os.path.join(WORKSPACE, "transcript.jsonl")
 
 

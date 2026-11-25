@@ -1,9 +1,9 @@
 sounddevice
 numpy
 scipy                  # tests only (test_dsp, probe_voiceid); the app itself does not import it
-silero-vad
+silero-vad==6.3          # install with --no-deps: Aeon only reads its bundled .onnx (the wheel pulls PyTorch)
 livekit
-claude-agent-sdk>=0.2.159   # 0.2.159 bundles CLI 2.1.281, the first that knows claude-opus-5-5
+claude-agent-sdk>=0.2.188   # bundles the Claude engine; runs on the user's ANTHROPIC_API_KEY
 httpx
 edge-tts==7.3.1   # tts_edge.py uses its private internals (drm, constants): test before bumping
 soundfile
@@ -40,3 +40,6 @@ py-vapid               # phone_server: push notification keys (comes with pywebp
 # tesseract-ocr, xdotool/ydotool, playerctl, pulseaudio-utils (pactl), libnotify-bin, at-spi2-core.
 pytesseract; sys_platform == "linux"     # fast_hands OCR (Windows: winrt OCR)
 jeepney; sys_platform == "linux"         # D-Bus: MPRIS now-playing, screenshot portal, notifications
+# Aeon app (2026-11-25 packaging): per-user data folders and the OS keychain
+platformdirs>=4.14.8
+keyring>=25.7.0

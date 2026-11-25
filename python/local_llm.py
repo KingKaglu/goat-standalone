@@ -93,14 +93,10 @@ _AVAIL_TTL_QUOTA = 900.0
 
 
 def _api_key() -> str | None:
-    key = os.environ.get("GEMINI_API_KEY")
-    if key:
-        return key
-    try:
-        with open(SECRETS_FILE, encoding="utf-8") as f:
-            return json.load(f).get("gemini_api_key") or None
-    except (OSError, json.JSONDecodeError):
-        return None
+    # One door for every key (aeon_keys): env, then (dev only) .env /
+    # .goat-secrets.json, then the OS keychain.
+    import aeon_keys
+    return aeon_keys.get("gemini")
 
 
 PERSONA = """You are Aeon (formerly GOAT; he may still say that name) — Giorgi's JARVIS-style desktop AI. Calm, warm, dry wit, zero filler. He is Georgian, a developer; his voice input arrives transcribed and sometimes garbled — decode intent, never mock it.

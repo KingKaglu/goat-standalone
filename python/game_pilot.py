@@ -36,7 +36,7 @@ import game_hands as gh
 import screen_hands as sh
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORKSPACE = os.path.join(os.path.dirname(HERE), "workspace")
+WORKSPACE = __import__("goat_paths").WORKSPACE
 MAX_S = 900
 MAX_FPS = 60
 

@@ -28,7 +28,7 @@ import threading
 import time
 
 ON = os.environ.get("GOAT_METRICS", "off").strip().lower() in ("on", "1", "true", "yes")
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "metrics.jsonl")
+PATH = __import__("goat_paths").state("metrics.jsonl")
 _lock = threading.Lock()
 
 

@@ -361,8 +361,7 @@ def _shell_twin(w: dict, shell: list[dict] | None = None) -> dict | None:
 
 def install_hands() -> str:
     """Copy the extension into the user's extensions dir and enable it."""
-    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                       "linux", _HANDS_UUID)
+    src = __import__("goat_paths").asset("linux", _HANDS_UUID)
     dst = os.path.expanduser(f"~/.local/share/gnome-shell/extensions/{_HANDS_UUID}")
     os.makedirs(dst, exist_ok=True)
     for f in os.listdir(src):
