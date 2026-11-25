@@ -88,7 +88,10 @@ SWEEP_EVERY = 20              # ticks between looks at my goals (10 min)
 
 
 def think_mode() -> str:
-    m = os.environ.get("GOAT_AWARE_THINK", "on").strip().lower()
+    # App default "dry": background thoughts would bill the user's own API
+    # key without them asking; Settings → Background thoughts turns them on.
+    from goat_paths import APP_MODE
+    m = os.environ.get("GOAT_AWARE_THINK", "dry" if APP_MODE else "on").strip().lower()
     return m if m in ("on", "dry", "off") else "on"
 
 

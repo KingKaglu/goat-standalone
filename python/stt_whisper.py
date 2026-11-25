@@ -39,6 +39,11 @@ if sys.platform == "win32":
     WHISPER_SERVER_BIN = os.path.join(GOAT_ROOT, "stt", "bin", "Release", "whisper-server.exe")
 else:   # Linux builds of whisper.cpp (setup-linux.sh): CPU and CUDA
     WHISPER_SERVER_BIN = os.path.join(GOAT_ROOT, "stt", "bin-linux", "whisper-server")
+# The installed app ships its own whisper-server in <install>/bin/whisper/.
+_BUNDLED_WHISPER = __import__("goat_paths").asset(
+    "bin", "whisper", "whisper-server.exe" if sys.platform == "win32" else "whisper-server")
+if os.path.isfile(_BUNDLED_WHISPER):
+    WHISPER_SERVER_BIN = _BUNDLED_WHISPER
 WHISPER_MODEL_SMALL = os.path.join(GOAT_ROOT, "stt", "ggml-small.en.bin")
 WHISPER_MODEL_BASE = os.path.join(GOAT_ROOT, "stt", "ggml-base.en.bin")
 # 8-bit quantized base.en (2026-10-01, RAM): measured on his own recordings

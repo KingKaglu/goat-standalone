@@ -8243,7 +8243,7 @@ class GoatWindow(QWidget):
             self._recent_timer.start(1500)
 
 
-def main():
+def main(app=None):
     # Hard-crash capture (2026-09-15). Aeon died at 01:56:55 that morning with
     # no trace of why: Windows logged "python.exe faulting module
     # shiboken6.abi3.dll, exception 0xc0000005" (an access violation inside
@@ -8307,7 +8307,7 @@ def main():
             plat_linux.keep_awake(True)
     except Exception:  # noqa: BLE001
         pass
-    app = QApplication(sys.argv)
+    app = app or QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("Aeon")
     if sys.platform != "win32" and os.path.exists(ICON_FONT_FILE):
         from PySide6.QtGui import QFontDatabase
@@ -8318,6 +8318,14 @@ def main():
     if os.path.exists(ICON):
         app.setWindowIcon(QIcon(ICON))
     win = GoatWindow()
+    # Help panel (F1 / ? button): "Try saying" lines go straight to Aeon.
+    try:
+        import aeon_help
+        aeon_help.install(win, on_submit=lambda text: (
+            holder["goat"].submit_text(text) if holder.get("goat") else None))
+    except Exception:  # noqa: BLE001 — help must never stop the window
+        import traceback
+        traceback.print_exc()
 
     # Boot latency (2026-07-15, "it needs so much time to turn on"): the
     # goat_app import is heavy (Qt, the SDK, audio stack) — seconds warm,

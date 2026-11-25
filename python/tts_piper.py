@@ -15,6 +15,11 @@ if sys.platform == "win32":
     PIPER_EXE = os.path.join(GOAT_ROOT, "tts", "piper", "piper.exe")
 else:   # Linux build from rhasspy/piper releases, unpacked by setup-linux.sh
     PIPER_EXE = os.path.join(GOAT_ROOT, "tts", "piper-linux", "piper")
+# The installed app ships Piper in <install>/bin/piper/ (models are downloaded).
+_BUNDLED_PIPER = __import__("goat_paths").asset(
+    "bin", "piper", "piper.exe" if sys.platform == "win32" else "piper")
+if os.path.isfile(_BUNDLED_PIPER):
+    PIPER_EXE = _BUNDLED_PIPER
 # The offline voice is the fallback for the Edge voice, so it should be the
 # same person: a woman for the "goat"/Aeon character (Edge's Ava/Sonia, Live's
 # Kore). 2026-11-22, his report: "why do I hear men speaking? I used to hear

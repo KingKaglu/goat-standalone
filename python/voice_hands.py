@@ -715,6 +715,16 @@ def _history_files() -> list:
             # Opera keeps the profile itself in Roaming (and GX's extra ones under _side_profiles)
             os.path.join(roam, "Opera Software", "Opera*", "History"),
             os.path.join(roam, "Opera Software", "Opera*", "_side_profiles", "*", "History"),]
+    if sys.platform != "win32":
+        # Linux profiles (2026-11-25: browser_history found nothing on Linux)
+        cfg = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+        snap = os.path.join(HOME, "snap")
+        pats = [os.path.join(cfg, "google-chrome", "*", "History"),
+                os.path.join(cfg, "chromium", "*", "History"),
+                os.path.join(snap, "chromium", "common", "chromium", "*", "History"),
+                os.path.join(cfg, "BraveSoftware", "Brave-Browser", "*", "History"),
+                os.path.join(cfg, "microsoft-edge", "*", "History"),
+                os.path.join(cfg, "opera", "History")]
     return [f for p in pats for f in glob.glob(p)]
 
 

@@ -238,6 +238,8 @@ STICKY_FULL_CTX = 25_000   # past this, stop bouncing back to the fast model
 ROTATE_CTX = 44_000        # past this, compact (or rotate) at turn end
 VOICE_TOOLS = ["Bash", "PowerShell", "Read", "Write", "Edit", "Glob", "Grep",
                "WebSearch", "WebFetch", "Skill", "ToolSearch"]
+if sys.platform != "win32":
+    VOICE_TOOLS.remove("PowerShell")   # no PowerShell tool off Windows
 HANDOFF_KEEP = 4           # recent exchanges carried across a rotation
 NEW_CHAT_RECAP = 4         # ...and across a New chat, as reference only
 # A transcript that ends mid-word or trails off ("This is-", "so I was…")
@@ -466,6 +468,32 @@ if sys.platform != "win32":
                          .replace("The user's Windows 11 laptop",
                                   "The user's Ubuntu Linux laptop (GNOME on Wayland)")
                          .replace("(Bash, PowerShell, Read", "(Bash, Read"))
+
+# ---- the installed app (2026-11-25) ----
+# The install folder is read-only and has no Python: Aeon's helper scripts
+# run through its own executable (`Aeon --run <module>`), and there is no
+# self-editing, STATE.md journal or rollback. Restart = the menu, or the
+# same executable with --restart.
+from goat_paths import APP_MODE as _APP_MODE, FROZEN as _FROZEN
+if _APP_MODE:
+    _ROOT = GOAT_ROOT.replace("\\", "/")
+    _RUN = (f'"{sys.executable}" --run' if _FROZEN
+            else f'"{sys.executable}" {os.path.dirname(os.path.abspath(__file__))}/aeon_main.py --run')
+    PERSONA = re.sub(r"`(?:\S*python\S*) " + re.escape(_ROOT) + r"/python/(\w+)\.py",
+                     lambda m: f"`{_RUN} {m.group(1)}", PERSONA)
+    PERSONA = re.sub(r"\nRESTART:.*?(?=\n\n)", "\nRESTART: when he asks you to restart Aeon, "
+                     f"say ONE goodbye line and in the SAME turn run `{_RUN.replace(' --run', '')} --restart`. "
+                     "Garbled/out-of-nowhere restart order: confirm first.",
+                     PERSONA, flags=re.DOTALL)
+    PERSONA = re.sub(r"\nSELF-EDIT SAFETY:.*?(?=\n\n)",
+                     "\nYOUR OWN CODE: Aeon is an installed app; its code is read-only and is "
+                     "updated only by a new Aeon installer. Never try to edit it.",
+                     PERSONA, flags=re.DOTALL)
+    PERSONA = re.sub(r" Read \S*STATE\.md only when needed; after significant work update it "
+                     r"with a tight brief \(read first\)\.", "", PERSONA)
+    PERSONA = PERSONA.replace(" Root-cause problems, note lessons in STATE.md.", " Root-cause problems.")
+    PERSONA = PERSONA.replace(' After changing Aeon\'s own code, tell him to "restart Aeon".', "")
+
 
 # ---- the working brain's prompt in TWO_BRAINS mode (2026-10-24) ----
 # Same Aeon, same hands, same rules for doing work — minus everything about
@@ -1347,8 +1375,11 @@ COLD_ROTATE_CTX = 40_000
 def session_weight(sid, projects=None):
     """(last context tokens, seconds since last write) of a saved engine
     session, from the tail of its transcript. (0, 0) when it can't be read."""
-    projects = projects or os.path.join(os.path.expanduser("~"), ".claude",
-                                        "projects")
+    # Aeon's engine keeps its sessions under CLAUDE_CONFIG_DIR (aeon_engine),
+    # not the user's own ~/.claude.
+    projects = projects or os.path.join(
+        os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude"),
+        "projects")
     try:
         path = next(p for p in (os.path.join(projects, d, sid + ".jsonl")
                                 for d in os.listdir(projects))
@@ -5222,10 +5253,12 @@ class GoatApp:
                     # left, don't crash, don't speak (talk owns the voice).
                     self._work_failed = True
                     self._last_work_summary = f"it errored: {err[:150]}"
-                    self.emit("work_fail", f"working brain error: {err[:120]}")
-                    self._say_now(
+                    import aeon_keytest
+                    nice = aeon_keytest.friendly_error(err, self.turn_lang)
+                    self.emit("work_fail", nice or f"working brain error: {err[:120]}")
+                    self._say_now(nice or (
                         (FAIL_LEAD.get(self.turn_lang) or FAIL_LEAD["en"])
-                        + " " + self._first_sentence(err, 120))
+                        + " " + self._first_sentence(err, 120)))
                     self.emit("work_done", "")
                 else:
                     if self.claude_out:
@@ -5355,7 +5388,9 @@ class GoatApp:
         if msg.is_error and not report:
             self._work_failed = True
             self._last_work_summary = f"it errored: {err[:150]}"
-            self.emit("work_fail", f"Claude error: {err[:120]}")
+            import aeon_keytest
+            self.emit("work_fail", aeon_keytest.friendly_error(err, getattr(self, "turn_lang", "en"))
+                      or f"Claude error: {err[:120]}")
             self._worker_finished("failed", err)
             return False
         if self.claude_out:
@@ -5968,7 +6003,12 @@ class GoatApp:
             print(f"[engine] boot connect failed: {type(e).__name__}: {str(e)[:160]}",
                   flush=True)
             self.engine_down = True
-            self.emit("status", "Claude's engine is offline — I'll keep trying; "
+            import aeon_keytest
+            nice = aeon_keytest.friendly_error(f"{type(e).__name__}: {e}", self.turn_lang)
+            if nice:
+                self.emit("status", nice)
+            else:
+                self.emit("status", "Claude's engine is offline — I'll keep trying; "
                                 "talking still works")
         if not stt_ok:
             # Boot self-check, spoken: without this the window looks alive
