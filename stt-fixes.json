@@ -1,3 +1,3 @@
 {
-  "_comment": "Auto-corrections applied to voice transcripts before GOAT reads them. Keys are case-insensitive phrases (word-boundary matched), values are replacements. GOAT adds entries as it learns Giorgi's garbles. Keep phrases specific enough to never break real sentences."
+  "_comment": "Auto-corrections applied to voice transcripts before Aeon reads them. Keys are case-insensitive phrases (word-boundary matched), values are replacements. Aeon adds entries as it learns your speech. Keep phrases specific enough to never break real sentences."
 }
