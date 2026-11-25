@@ -2609,7 +2609,7 @@ class GoatApp:
         self._local_unseen.clear()
         self._pending_handoff = ""
         if recent:
-            lines = "\n".join(f"The user: {u}\nYou: {r}" for u, r in recent)
+            lines = "\n".join(f"User: {u}\nYou: {r}" for u, r in recent)
             self._pending_handoff = (
                 "[new chat] the user started a new chat. Treat this as a fresh "
                 "conversation. For reference only — bring it up just if he "
@@ -5418,7 +5418,7 @@ class GoatApp:
         in Python, packed into the first message of the fresh session."""
         if not self._exchanges:
             return ""
-        lines = [f"The user: {u}\nYou: {r}" for u, r in self._exchanges]
+        lines = [f"User: {u}\nYou: {r}" for u, r in self._exchanges]
         return ("[context-handoff] Your previous session was rotated to save "
                 "The user's usage. Recent conversation, oldest first:\n"
                 + "\n".join(lines)

@@ -54,7 +54,7 @@ _GERUND = {"opening": "open", "closing": "close", "setting": "set",
            "skipping": "skip", "going": "go", "enabling": "enable",
            "disabling": "disable", "waking": "wake"}
 _LEAD_RE = re.compile(
-    r"^(?:(?:hey|hi|hello|ok(?:ay)?|alright|all\s+right|so|well|goat|sir|"
+    r"^(?:(?:hey|hi|hello|ok(?:ay)?|alright|all\s+right|so|well|goat|aeon|sir|"
     r"please|kindly|thanks|thank\s+you|"
     r"be\s+a\s+(?:lad|dear|pal|mate)\s+and|can\s+you|could\s+you|will\s+you|"
     r"would\s+you(?:\s+(?:mind|please|kindly))?|do\s+me\s+a\s+favou?r(?:\s+and)?|"
@@ -63,7 +63,7 @@ _LEAD_RE = re.compile(
     re.IGNORECASE)
 _TAIL_RE = re.compile(
     r"(?:[,\s]+(?:for\s+me|please|thanks|thank\s+you|now|right\s+now|"
-    r"real\s+quick|quickly|ok(?:ay)?|goat|sir|ჩემთვის|გთხოვ|ახლა))+\s*[.!?]*$",
+    r"real\s+quick|quickly|ok(?:ay)?|goat|aeon|sir|ჩემთვის|გთხოვ|ახლა))+\s*[.!?]*$",
     re.IGNORECASE)
 _PC_RE = re.compile(
     r"\s*\b(?:on|in|from|at)\s+(?:my|the|this)\s+(?:laptop|pc|computer|"
@@ -619,17 +619,17 @@ _W_RADIO_RE = re.compile(
 _W_RESTART_RE = re.compile(
     # Bare "reload" is the page (reflex _REFRESH_RE) and bare "reboot" is the
     # machine — only a bare "restart" means me.
-    r"^(?:(?:re-?start|relaunch)(?:\s+(?:goat|yourself|the\s+goat|goat\s+app))?|"
-    r"(?:reboot|reload)\s+(?:goat|yourself)|goat\s+restart(?:\s+yourself)?|"
+    r"^(?:(?:re-?start|relaunch)(?:\s+(?:goat|aeon|yourself|the\s+(?:goat|aeon)|goat\s+app))?|"
+    r"(?:reboot|reload)\s+(?:goat|aeon|yourself)|(?:goat|aeon)\s+restart(?:\s+yourself)?|"
     r"გადაიტვირთე|გადატვირთე\s+(?:გოატ\w*|თავი)|დარესტარტდი)\s*[.!?]*$",
     re.IGNORECASE)
 
 
 _W_QUIT_RE = re.compile(
-    r"^(?:(?:shut|turn|switch|power)\s+(?:yourself|goat)\s+(?:down|off)|"
-    r"(?:shut|turn|switch|power)\s+(?:down|off)\s+(?:yourself|goat|the\s+goat)|"
-    r"(?:close|quit|exit|kill)\s+(?:yourself|goat|the\s+goat(?:\s+app)?)|"
-    r"goat\s+(?:shut\s+down|turn\s+off|quit|exit)|"
+    r"^(?:(?:shut|turn|switch|power)\s+(?:yourself|goat|aeon)\s+(?:down|off)|"
+    r"(?:shut|turn|switch|power)\s+(?:down|off)\s+(?:yourself|goat|aeon|the\s+(?:goat|aeon))|"
+    r"(?:close|quit|exit|kill)\s+(?:yourself|goat|aeon|the\s+(?:goat|aeon)(?:\s+app)?)|"
+    r"(?:goat|aeon)\s+(?:shut\s+down|turn\s+off|quit|exit)|"
     r"გამოირთე|გაითიშე|გამორთე\s+(?:თავი|გოატ\w*))\s*[.!?]*$", re.IGNORECASE)
 
 

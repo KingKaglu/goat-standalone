@@ -194,7 +194,7 @@ def chat_lines(first: datetime.date, last: datetime.date, path: str = "") -> lis
             day = t.date()
             out.append("")
             out.append(f"===== {day:%A %d %B %Y} =====")
-        who = "Event" if user.startswith("[event") else "The user"
+        who = "Event" if user.startswith("[event") else "User"
         out.append(f"{t:%H:%M}  {who}: {user}")
         if reply:
             out.append(f"       Aeon: {reply}")

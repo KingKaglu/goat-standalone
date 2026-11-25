@@ -1,3 +1,4 @@
+import sys
 """Engine logic tests — one brain with sight (2026-09-23 redesign).
 
 No audio, no SDK subprocess, no API cost: the clients and TTS are mocks.
@@ -886,7 +887,8 @@ async def main():
           lh.execute("run_shell", {"cmd": "del /f"}).startswith("ERROR"))
     check("hands: run_command executes, never pre-refuses",
           "goat-ok" in lh.execute(
-              "run_command", {"command": "Write-Output goat-ok"}))
+              "run_command", {"command": ("Write-Output goat-ok" if sys.platform == "win32"
+                                          else "echo goat-ok")}))
     check("hands: write_file + read_file round-trip", _hands_roundtrip(lh))
     check("hands: delete_file deletes file+folder, honest ERROR when gone",
           _hands_delete(lh))

@@ -251,7 +251,7 @@ async def main():
 
     # ---- 1. the voice hands Claude a job; Claude works silently ----------
     def script1(text):
-        if "The user: clean my downloads" in text:
+        if "User: clean my downloads" in text:
             return (["Sir, handing that to Claude."],
                     [("hand_to_worker", {"task": "Delete installers older than 30 days "
                                                  "in Downloads.", "depth": "quick"})])
@@ -693,13 +693,13 @@ async def main():
     reflex.match = fake_match
     try:
         def script_do(text):
-            if "The user: yo pop open spotify" in text:
+            if "User: yo pop open spotify" in text:
                 return ([], [("do_now", {"command": "open spotify"})])
-            if "The user: skip it" in text:
+            if "User: skip it" in text:
                 return (["Sir, skipping."], [("do_now", {"command": "media next"})])
-            if "The user: kill chrome" in text:
+            if "User: kill chrome" in text:
                 return ([], [("do_now", {"command": "close chrome"})])
-            if "The user: set up my vpn" in text:
+            if "User: set up my vpn" in text:
                 return (["Sir, on it."], [("do_now", {"command": "configure the vpn"})])
             return (["Sir, noted."], [])
         t = FakeTalker(script_do)
@@ -749,12 +749,12 @@ async def main():
     mail_hands.open_draft = lambda to, su, body: (sent.append(("draft", to, su)), f"draft open to {to[0]}")[1]
     try:
         def script_mail(text):
-            if "The user: email me" in text:
+            if "User: email me" in text:
                 return ([], [("email", {"to": "me", "subject": "Call mom", "body": "Call mom at 6.",
                                         "send": True})])
-            if "The user: email nika" in text:
+            if "User: email nika" in text:
                 return ([], [("email", {"to": "nika", "subject": "Late", "body": "Running late."})])
-            if "The user: email the landlord" in text:
+            if "User: email the landlord" in text:
                 return ([], [("email", {"to": "landlord@example.com", "subject": "Rent",
                                         "body": "Paid.", "send": False})])
             return (["Sir, noted."], [])

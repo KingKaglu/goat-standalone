@@ -12,6 +12,7 @@ Run:  python test_self_update.py   (prints PASS/FAIL per case)
 import io
 import json
 import os
+import sys
 import tempfile
 
 import self_update as su
@@ -66,7 +67,8 @@ def setup(tmp, env):
     su._check_models = lambda: []
 
 
-WIN = "claude_agent_sdk-{v}-py3-none-win_amd64.whl"
+WIN = ("claude_agent_sdk-{v}-py3-none-win_amd64.whl" if sys.platform == "win32"
+       else "claude_agent_sdk-{v}-py3-none-manylinux_2_17_x86_64.whl")
 MAC = "claude_agent_sdk-{v}-py3-none-macosx_11_0_arm64.whl"
 SDIST = "claude_agent_sdk-{v}.tar.gz"
 

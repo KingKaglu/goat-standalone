@@ -89,14 +89,14 @@ _CONFIRM_RE = re.compile(
 # A question about the world is chat even when it names a machine word
 # ("what is python?", "how does git work?").
 _QUESTION_RE = re.compile(
-    r"^\W*(?:(?:hey|ok(?:ay)?|so|and|goat)\W+)*"
+    r"^\W*(?:(?:hey|ok(?:ay)?|so|and|goat|aeon)\W+)*"
     r"(?:what|what's|whats|who|who's|when|where|why|how|which|is|are|was|were|"
     r"do|does|did|can|could|should|would|will|explain|tell\s+me\s+(?:about|what|why|how))\b",
     re.IGNORECASE)
 # ...unless it asks about HIS machine or files.
 _HIS_THINGS_RE = re.compile(
     r"\b(?:my|our|this|the)\s+(?:laptop|computer|pc|files?|folders?|downloads|"
-    r"documents|desktop|drive|disk|repo|code|project|app|goat)\b", re.IGNORECASE)
+    r"documents|desktop|drive|disk|repo|code|project|app|goat|aeon)\b", re.IGNORECASE)
 
 # Talk about the running job: the voice handles it (status, cancel, change).
 _JOB_TALK_RE = re.compile(
@@ -239,7 +239,7 @@ def backref_job(his: str, history) -> str:
 
 
 _FILLER_RE = re.compile(
-    r"^\W*(?:(?:okay|ok|hey|now|please|so|and|alright|goat|yes|yeah|then|just|also|"
+    r"^\W*(?:(?:okay|ok|hey|now|please|so|and|alright|goat|aeon|yes|yeah|then|just|also|"
     r"thanks|thank\s+you|"
     r"uh|um|hmm|well|actually|can\s+you|could\s+you|would\s+you|will\s+you)\W+)*",
     re.IGNORECASE)

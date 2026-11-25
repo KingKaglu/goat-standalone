@@ -114,6 +114,11 @@ def test_alt_f4_refused_on_self():
 
 
 if __name__ == "__main__":
+    if sys.platform != "win32":
+        # Job Objects, taskkill and user32 are the Windows half; on Linux
+        # the engine dies with Aeon through the systemd cgroup + atexit reaper.
+        print("[SKIP] Windows-only (Job Objects / user32); Linux uses the cgroup reaper")
+        sys.exit(0)
     test_alt_f4_refused_on_self()
     test_engine_dies_with_goat()
     print("ALL PASS")

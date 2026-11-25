@@ -38,7 +38,7 @@ _ENTER_RE = re.compile(
     r"\bcall(?:ing)?\s+(?:my|your|his|her)\s+(?:dad|mom|mum|mother|father|"
     r"brother|sister|wife|girlfriend|boss|friend)\b|"
     r"\b(?:hold\s+on|one\s+(?:sec|second|moment)|give\s+me\s+a\s+(?:sec|second|minute))"
-    r"\W+goat\b|"
+    r"\W+(?:goat|aeon)\b|"
     r"ტელეფონზე\s+ვლაპარაკობ|დამირეკეს|ზარი\s+მაქვს|ვურეკავ|დავურეკავ",
     re.IGNORECASE)
 

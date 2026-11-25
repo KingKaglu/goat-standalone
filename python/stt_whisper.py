@@ -231,7 +231,7 @@ def _apply_fixes(text: str) -> str:
 # "next" — the exact words a voice assistant lives on (2026-10-18 audit).
 SHORT_OK = re.compile(
     r"^\W*(yes|yep|yeah|no|nope|stop|wait|cancel|pause|play|next|back|go|"
-    r"continue|resume|repeat|louder|quieter|mute|unmute|hello|hi|hey|goat|"
+    r"continue|resume|repeat|louder|quieter|mute|unmute|hello|hi|hey|goat|aeon|"
     r"sir|sure|right|really|why|how|what|who|when|where|again|more|done|"
     r"help|thanks?|thank you|okay|ok|"
     # his Georgian yes / no / stop / wait / ok / thanks

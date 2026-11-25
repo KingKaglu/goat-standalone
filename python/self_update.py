@@ -229,6 +229,11 @@ def _check_models():
 def check():
     """The daily sweep. Every part is independent — one failing (offline,
     site changed) never blocks the others."""
+    from goat_paths import FROZEN
+    if FROZEN:
+        # The installed app is read-only: the engine and models update with
+        # a new Aeon installer, never by pip inside the install folder.
+        return ["app build: updates come with a new Aeon installer"]
     state = _load(STATE, {}) or {}
     log = []
     try:

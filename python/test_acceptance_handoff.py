@@ -77,7 +77,7 @@ async def main():
             return (["Sir, Claude needs you: should it include hidden files?"], [])
         if "[event] The watch thinks Claude may be stuck" in text:
             return (["Sir, Claude seems stuck listing a locked folder — keep going or stop?"], [])
-        if "The user: What's it doing?" in text:
+        if "User: What's it doing?" in text:
             step = "sorting" if "Sort-Object Length" in text else "?"
             return ([f"Sir, it's {step} your Downloads by size."], [])
         return (["Sir, okay."], [])

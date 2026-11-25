@@ -73,7 +73,7 @@ with open(tx, "w", encoding="utf-8") as f:
 dh.TRANSCRIPT = tx
 lines = dh.chat_lines(datetime.date(2026, 10, 28), datetime.date(2026, 10, 28), tx)
 text = "\n".join(lines)
-check("the chat log keeps his words and mine", "The user: set an alarm" in text
+check("the chat log keeps his words and mine", "User: set an alarm" in text
       and "Aeon: Sir, done." in text, text[:200])
 check("the 20-minute limit spam folds into one line",
       text.count("[event: Claude's job failed]") == 1 and "the same 38 more" in text, text)

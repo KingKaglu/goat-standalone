@@ -56,13 +56,13 @@ _CODE_RE = re.compile(
     # Reviews of code or a bug (his order 2026-10-18: "when I tell you to
     # overview a code or bug, do it with the highest model").
     r"(?:code\s+)?review\w*|overview\w*|audit\w*|glitch\w*|bugfix\w*|broken|"
-    r"(?:look|go)\s+(?:over|through|into)\s+(?:the|this|that|my|your|it|goat)|"
+    r"(?:look|go)\s+(?:over|through|into)\s+(?:the|this|that|my|your|it|goat|aeon)|"
     r"(?:your|goat'?s|the\s+app'?s)\s+(?:own\s+)?(?:code|source|files)|"
     # Installing is work; "installed" is a question ("which drive is Aeon
     # installed on?" went to Opus xhigh, 8.7 s to first word, 2026-10-19).
     r"(?:un|re)?install(?:s|ing|er|ers|ation)?|config\w*|"
     r"(?:fix|build|rebuild|update|upgrade|patch|optimi[sz]e|migrate)\s+"
-    r"(?:the|this|that|it|my|your|a|an|those|these|goat)\b|"
+    r"(?:the|this|that|it|my|your|a|an|those|these|goat|aeon)\b|"
     r"\w+\.(?:py|js|ts|tsx|json|md|ps1|bat|toml|yml|yaml|css|html))\b",
     re.IGNORECASE)
 
@@ -96,7 +96,7 @@ _SERIOUS_RE = re.compile(
     # "the" only for his own things: "why is the sky blue" is trivia, and
     # sending it to the working brain at xhigh cost ~6 s (2026-10-18 23:08).
     r"why\s+(?:is|does|did|won'?t|isn'?t)\s+the\s+(?:\w+\s+)?(?:app|build|code|site|"
-    r"server|laptop|phone|pc|computer|goat|bubble|engine|script|page|test|mic|"
+    r"server|laptop|phone|pc|computer|goat|aeon|bubble|engine|script|page|test|mic|"
     r"voice|wifi|internet|network|bot|api|database|db|deploy\w*)|"
     r"compare|comparison|which\s+(?:is|one(?:\s+is)?)\s+better|"
     r"should\s+i|recommend\w*|pros\s+and\s+cons|trade-?offs?|"
@@ -112,7 +112,7 @@ _KA_CODE_RE = re.compile(
 # A simple order to the computer: an imperative at the start of a sentence,
 # or "can you / could you <verb>".
 _TASK_RE = re.compile(
-    r"(?:^|[.!?;]\s+)\W*(?:(?:okay|ok|hey|now|please|so|and|alright|goat|"
+    r"(?:^|[.!?;]\s+)\W*(?:(?:okay|ok|hey|now|please|so|and|alright|goat|aeon|"
     r"yes|yeah|no|then|just|also|uh|um|uhm|hmm|mm|well|actually)\W+)*"
     r"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?"
     r"(?:open|close|click|tap|press|scroll|search|google|look\s+up|find|show|"

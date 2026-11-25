@@ -101,7 +101,7 @@ _OPEN = (r"(?:open|launch|start|show|bring\s+up|pull\s+up|fire\s+up|"
 _OPEN_KA = r"(?:გა?მ?ი?ხსენ\w*|ჩართ\w*|გაუშვ\w*|შედ\w*|ამომიგდ\w*|გახსნ\w*)"
 
 # Politeness and filler that must never change the meaning.
-_LEAD = (r"(?:\s*(?:hey|ok(?:ay)?|goat|please|can\s+you|could\s+you|"
+_LEAD = (r"(?:\s*(?:hey|ok(?:ay)?|goat|aeon|please|can\s+you|could\s+you|"
          r"would\s+you|i\s+want\s+you\s+to|i\s+need\s+you\s+to|just|now|"
          r"go\s+ahead\s+and|გთხოვ|ახლა|აბა|კაი|ოკეი|ოქეი)\b[,!\s]*)*")
 
@@ -1061,7 +1061,7 @@ def match(text: str, lang: str = "en") -> Reflex | None:
     # "shut down Aeon": normalize drops the name as a vocative, so ask first
     q = re.sub(r"^(?:(?:ok(?:ay)?|please|hey|now)\W+)+|\W+please\W*$", "", t,
                flags=re.IGNORECASE)
-    if device_reflex._W_QUIT_RE.match(q) and re.search(r"goat|გოატ", q, re.IGNORECASE):
+    if device_reflex._W_QUIT_RE.match(q) and re.search(r"goat|aeon|ეონ|გოატ", q, re.IGNORECASE):
         return device_reflex.pc(q)
     bare, device = device_reflex.normalize(t)
     if device == "phone":
