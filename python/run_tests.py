@@ -67,6 +67,7 @@ DEFAULT = [
     "test_game_mind",
     "test_trade_hands",
     "test_watchers",
+    "test_avatar_life",     # the face's behaviour (blinks, gaze, expressions)
 ]
 QT = ["test_bubble", "test_presence", "test_palette", "test_scroll",
       "test_statusword", "test_message_pop", "test_home_desk"]

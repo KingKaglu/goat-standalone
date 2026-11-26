@@ -1,0 +1,54 @@
+"""Aeon's face behaviour (avatar_life): runs offline, no Qt, no frames."""
+import random
+import sys
+
+import avatar_life as al
+
+fails = []
+
+
+def check(name, ok, info=""):
+    print(("PASS " if ok else "FAIL ") + name + (f"  - {info}" if info and not ok else ""))
+    if not ok:
+        fails.append(name)
+
+
+def run(states, seconds=12.0, level=0.1, seed=1):
+    life, out = al.Life(random.Random(seed)), []
+    for st in states:
+        for i in range(int(seconds * 60)):
+            lv = level * (0.5 + 0.5 * ((i // 9) % 2)) if st == "speaking" and (i // 120) % 3 else 0.0
+            life.step(1 / 60, lv, st, {"lv": lv, "aa": 0.5, "ee": 0.3, "oo": 0.2, "ss": 0.0} if lv else None)
+            out.append((st, life.open, life.smile, life.brow, life.blink, life.gaze, life.tilt, life.nod,
+                        life.round, life.wide))
+    return out
+
+
+def main():
+    rows = run(["idle", "listening", "thinking", "speaking", "working", "idle", "asleep"])
+    ok = all(0 <= r[1] <= 1 and 0 <= r[2] <= 1.3 and -1 <= r[3] <= 1 and 0 <= r[4] <= 1
+             and abs(r[6]) < 8 and abs(r[7]) < 8 and r[8] + r[9] <= 0.851 for r in rows)
+    check("all outputs stay in range", ok)
+    by = lambda st, i: [r[i] for r in rows if r[0] == st]
+    blinks = sum(1 for a, b in zip(by("idle", 4), by("idle", 4)[1:]) if a < 0.5 <= b)
+    check("blinks happen at a human rate when idle", 4 <= blinks <= 16, blinks)
+    check("thinking knits the brows", min(by("thinking", 3)) < -0.6)
+    check("thinking looks up", min(g[1] for g in by("thinking", 5)) < -0.4)
+    check("listening raises the brows a little", 0.2 < sorted(by("listening", 3))[len(by("listening", 3)) // 2] < 0.6)
+    check("speaking opens the mouth", max(by("speaking", 1)) > 0.5)
+    check("speaking smiles", sum(by("speaking", 2)) / len(by("speaking", 2)) > 0.12)
+    check("asleep shuts the eyes", by("asleep", 4)[-1] > 0.97)
+    check("idle mouth shut", max(by("idle", 1)) < 0.05)
+    # no jumps: per-frame change of the slow channels stays small
+    jump = max(max(abs(a[i] - b[i]) for i in (2, 3, 6)) for a, b in zip(rows, rows[1:]))
+    check("expressions move smoothly (no pops)", jump < 0.12, round(jump, 3))
+    nod = max(abs(a[7] - b[7]) for a, b in zip(rows, rows[1:]))
+    check("nods move, never snap", nod < 0.6, round(nod, 3))
+    w = al.grid(2.5, range(7))
+    check("grid weights sum to 1", abs(sum(x[1] for x in w) - 1) < 1e-9 and w[0][0] == 2)
+    print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED: {fails}")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
