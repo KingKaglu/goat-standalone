@@ -138,7 +138,8 @@ _POST_SHORT_RE = re.compile(
 _POST_TOPIC_RE = re.compile(
     r"\b(?:about|on|of|regarding|covering)\s+(?!it\b|that\b|this\b|them\b)\w+|"
     r"\b(?:last|latest|finished|ready|done|already)\b", re.IGNORECASE)
-POST_SHORT_HINT = " (use the post-short skill: Shorts Maker renders it, you upload it on tiktok.com)"
+POST_SHORT_HINT = (" (use the content-studio skill to make the video; posting it online is an "
+                   "outward action: show it to the user and ask before uploading)")
 
 POST_TOPIC_QUESTION = {"en": "What should the video be about?",
                        "ka": "ბატონო, რაზე იყოს ვიდეო?"}
@@ -152,15 +153,14 @@ def post_short_job(answer: str) -> str:
     """Claude's job once he has answered "what should the video be about?"."""
     a = " ".join((answer or "").split()).strip(" .!?")
     if _YOU_PICK_RE.search(a) or not a:
-        topic = ("a topic you pick that fits his channels (science, space, history, tech news); "
-                 "tell him which in one line")
+        topic = ("a topic you pick (science, space, history or tech news); "
+                 "tell the user which in one line")
     else:
         topic = f'"{a}"'
-    mode = ("He wants to check it first: upload with --dry-run, don't press Post."
+    mode = ("They want to check it first: make it and open it, don't upload."
             if _CHECK_FIRST_RE.search(a) else
-            "Upload it and press Post (no --dry-run): this request is not check-first.")
-    return (f"Post a new short about {topic} with the post-short skill: Shorts Maker renders it, "
-            f"you upload it on tiktok.com. {mode}")
+            "When it's made, show it and ask once before uploading it anywhere.")
+    return (f"Make a new short video about {topic} with the content-studio skill. {mode}")
 
 
 _TERMINAL_CLAUDE_RE = re.compile(
