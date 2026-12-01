@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -10,8 +11,19 @@ import dsp
 
 from goat_paths import GOAT_ROOT
 
-PIPER_EXE = os.path.join(GOAT_ROOT, "tts", "piper", "piper.exe")
-PIPER_VOICE = os.path.join(GOAT_ROOT, "tts", "en_GB-alan-low.onnx")
+if sys.platform == "win32":
+    PIPER_EXE = os.path.join(GOAT_ROOT, "tts", "piper", "piper.exe")
+else:   # Linux build from rhasspy/piper releases, unpacked by setup-linux.sh
+    PIPER_EXE = os.path.join(GOAT_ROOT, "tts", "piper-linux", "piper")
+# The offline voice is the fallback for the Edge voice, so it should be the
+# same person: a woman for the "goat"/Aeon character (Edge's Ava/Sonia, Live's
+# Kore). 2026-11-22, his report: "why do I hear men speaking? I used to hear
+# women" - Edge failed and the only Piper voice was male Alan. GOAT_PIPER_VOICE
+# picks another .onnx; Alan stays the fallback when Jenny isn't downloaded.
+_FEMALE = os.path.join(GOAT_ROOT, "tts", "en_GB-jenny_dioco-medium.onnx")
+_MALE = os.path.join(GOAT_ROOT, "tts", "en_GB-alan-low.onnx")
+PIPER_VOICE = (os.environ.get("GOAT_PIPER_VOICE")
+               or (_FEMALE if os.path.exists(_FEMALE) else _MALE))
 
 
 def synth_to_16k(text: str, target_rate: int = 16000) -> np.ndarray:

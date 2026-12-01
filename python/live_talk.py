@@ -73,7 +73,9 @@ THINK_BUDGET = int(os.environ.get("GOAT_LIVE_THINK", "0"))
 # REST voice, 3.5-12 s to his first word. A model that refuses it is
 # remembered and the session opened without it; one that takes it keeps
 # budget 0.
-_NO_THINK: set = set()
+# Known refusers start in the set: the refused first dial cost ~1 s on every
+# fresh session (Linux port 2026-11-22, measured: 2.4 s -> 1.4 s first word).
+_NO_THINK: set = {"gemini-3.8-live"}
 
 
 def _think_refused(err: str) -> bool:
@@ -245,6 +247,16 @@ class LiveTalk:
 
     async def _ensure(self):
         ws = self.ws
+        if ws is not None and getattr(self, "_recycle", False):
+            print("[live] last turn was cut before Google answered — "
+                  "redialling clean", flush=True)
+            self.ws, self._handle = None, None
+            try:
+                await ws.close()
+            except Exception:  # noqa: BLE001
+                pass
+            ws = None
+        self._recycle = False
         if ws is not None and getattr(ws, "close_code", None) is None and self._stale():
             # resume on a fresh socket (the handle keeps the conversation)
             print("[live] session idle/closing — redialling before his turn", flush=True)
@@ -281,6 +293,7 @@ class LiveTalk:
                 except ValueError:
                     continue
                 self._rx_t = time.monotonic()
+                self._rx_n = getattr(self, "_rx_n", 0) + 1
                 upd = m.get("sessionResumptionUpdate")
                 if upd and upd.get("resumable") and upd.get("newHandle"):
                     self._handle = upd["newHandle"]
@@ -388,6 +401,14 @@ class LiveTalk:
                 await self._ensure()
             except Exception as e:  # noqa: BLE001
                 return self._fail(f"connect: {type(e).__name__}: {e}")
+            # The wait for his answer starts once the turn is sent: a slow
+            # dial (CONNECT_S bounds it) must not eat the answer's 4 s - at
+            # startup on 2026-11-22 every Live turn failed that way.
+            t_dial = time.monotonic() - t0
+            if t_dial > 0.3:
+                print(f"[live] dial took {t_dial * 1000:.0f}ms", flush=True)
+            t_send = time.monotonic()
+            rx0 = getattr(self, "_rx_n", 0)
             sink = _Turn(on_text, on_call, on_audio)
             parts = [p for p in user_parts if p.get("text") or p.get("inlineData")]
             try:
@@ -399,9 +420,15 @@ class LiveTalk:
                 while not sink.over():
                     now = time.monotonic()
                     if not sink.t_first:
-                        if now >= t0 + FIRST_S:
-                            return self._fail(f"no answer in {FIRST_S:.0f}s")
-                        wait = t0 + FIRST_S - now
+                        if now >= t_send + FIRST_S:
+                            chars = sum(len(p.get("text") or "") for p in parts)
+                            imgs = sum(1 for p in parts if p.get("inlineData"))
+                            return self._fail(
+                                f"no answer in {FIRST_S:.0f}s (sent {chars} chars"
+                                f"{f' + {imgs} image(s)' if imgs else ''}, "
+                                f"{getattr(self, '_rx_n', 0) - rx0} msgs back, "
+                                f"queue {len(self._q)})")
+                        wait = t_send + FIRST_S - now
                     elif sink.pending:
                         if now - sink.t_last >= TOOL_RUN_S:
                             break                 # a hand that never came back
@@ -427,6 +454,16 @@ class LiveTalk:
                 # His words cut this turn off. It keeps its place in line, so
                 # whatever Google still sends for it is recognised and dropped,
                 # and his next turn makes Google close it.
+                if not sink.t_first:
+                    # ...unless Google hadn't started on it: then Google may
+                    # fold his next words into the SAME turn and answer once,
+                    # under this dead entry - the answer is dropped and his
+                    # new turn waits forever (2026-11-22: "Okay, I'm gonna" +
+                    # "Can it wait?" -> "no answer in 4s, 43 msgs back, queue
+                    # 2"). A NEW session (history replayed by _seed) makes the
+                    # line clean: resuming the old one hangs the same way,
+                    # Google still holding the half-taken turn (measured).
+                    self._recycle = True
                 raise
             except Exception as e:  # noqa: BLE001
                 return self._fail(f"{type(e).__name__}: {e}")
@@ -447,6 +484,11 @@ class LiveTalk:
     def _fail(self, why: str) -> dict:
         self.fail_streak += 1
         self.last_error = why
+        # A failed turn may still be pending on Google's side, and a session
+        # resumed from it stays silent the same way (measured 2026-11-22:
+        # resumed -> "no answer in 4s" again -> 120 s rest). Start the next
+        # one fresh; _seed replays the conversation.
+        self._handle = None
         if self.fail_streak >= 2:
             self._down_until = time.monotonic() + DOWN_S
             print(f"[live] resting {DOWN_S:.0f}s after: {why}", flush=True)

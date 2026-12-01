@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Aeon
+GenericName=Voice assistant
+Comment=Aeon (formerly GOAT), your voice assistant
+Exec=@APP_DIR@/start-aeon.sh
+Icon=@APP_DIR@/aeon.png
+Terminal=false
+Categories=Utility;
+StartupWMClass=aeon
+Keywords=GOAT;assistant;voice;

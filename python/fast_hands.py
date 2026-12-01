@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import threading
 import time
 
@@ -32,7 +33,12 @@ import screen_hands
 DEFER = "DEFER"
 
 BROWSERS = {"brave.exe": "Brave", "chrome.exe": "Chrome", "msedge.exe": "Edge",
-            "firefox.exe": "Firefox", "opera.exe": "Opera", "vivaldi.exe": "Vivaldi"}
+            "firefox.exe": "Firefox", "opera.exe": "Opera", "vivaldi.exe": "Vivaldi",
+            # Linux process names (2026-11-22 port)
+            "brave": "Brave", "brave-browser": "Brave", "chrome": "Chrome",
+            "google-chrome": "Chrome", "chromium": "Chromium", "firefox": "Firefox",
+            "firefox-bin": "Firefox", "opera": "Opera", "vivaldi-bin": "Vivaldi",
+            "msedge": "Edge"}
 # Top-level windows that are part of the desktop, not something he means.
 _SHELL_TITLES = {"program manager", "windows input experience", "settings",
                  "microsoft text input application", "nvidia geforce overlay"}
@@ -129,6 +135,8 @@ def _uia():
 
 
 def warm() -> None:
+    if sys.platform != "win32":
+        return
     try:
         _uia()
     except Exception:  # noqa: BLE001 — click-by-name just defers to the brain
@@ -164,6 +172,8 @@ def _score(name: str, want: str) -> int:
 def find_named(label: str, hwnd: int, timeout: float = 2.5) -> dict | None:
     """Best clickable element whose accessible name matches `label`, as
     {"name", "x", "y"} in screen pixels, or None."""
+    if sys.platform != "win32":
+        return _find_named_linux(label, hwnd, timeout)
     import comtypes
     import comtypes.client
     try:
@@ -210,6 +220,21 @@ def find_named(label: str, hwnd: int, timeout: float = 2.5) -> dict | None:
     return best
 
 
+def _find_named_linux(label: str, hwnd: int, timeout: float) -> dict | None:
+    """AT-SPI instead of UI Automation. The hit carries its accessible ref so
+    click_named can press it directly where Wayland hides coordinates."""
+    import atspi_lite
+    want = _norm(label)
+    ref = screen_hands.ref_of(hwnd)
+    if not want or ref is None:
+        return None
+    hit = atspi_lite.find(ref, lambda n: _score(n, want), timeout=timeout)
+    if hit is None:
+        return None
+    return {"name": hit["name"], "x": hit["x"], "y": hit["y"],
+            "ref": hit["ref"], "has_xy": hit["has_xy"]}
+
+
 # --------------------------------------------------------------------------
 # Click by visible text — Windows' own OCR engine
 # --------------------------------------------------------------------------
@@ -223,6 +248,8 @@ _ocr_engine = None
 
 def _ocr(x: int, y: int, w: int, h: int):
     """OcrResult for one screen rectangle (real pixels)."""
+    if sys.platform != "win32":
+        return ocr_linux(x, y, w, h)
     import asyncio
     import mss
     from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
@@ -241,6 +268,67 @@ def _ocr(x: int, y: int, w: int, h: int):
     async def run():
         return await _ocr_engine.recognize_async(bmp)
     return asyncio.run(run())
+
+
+class _Box:
+    __slots__ = ("x", "y", "width", "height")
+
+    def __init__(self, x, y, w, h):
+        self.x, self.y, self.width, self.height = x, y, w, h
+
+
+class _Word:
+    __slots__ = ("text", "bounding_rect")
+
+    def __init__(self, text, rect):
+        self.text, self.bounding_rect = text, rect
+
+
+class _Line:
+    __slots__ = ("text", "words")
+
+    def __init__(self, words):
+        self.words = words
+        self.text = " ".join(w.text for w in words)
+
+
+class _OcrResult:
+    __slots__ = ("lines", "text")
+
+    def __init__(self, lines):
+        self.lines = lines
+        self.text = "\n".join(ln.text for ln in lines)
+
+
+def ocr_image_linux(img, langs: str | None = None) -> "_OcrResult":
+    """Tesseract on a PIL image, shaped like Windows' OcrResult (lines of
+    words with bounding_rect), so find_text/screen_sense need no changes."""
+    import pytesseract
+    langs = langs or os.environ.get("GOAT_OCR_LANGS", "eng+kat")
+    try:
+        d = pytesseract.image_to_data(img, lang=langs,
+                                      output_type=pytesseract.Output.DICT)
+    except pytesseract.TesseractError:
+        d = pytesseract.image_to_data(img, lang="eng",
+                                      output_type=pytesseract.Output.DICT)
+    lines: dict = {}
+    for i, text in enumerate(d["text"]):
+        text = (text or "").strip()
+        try:
+            conf = float(d["conf"][i])
+        except (TypeError, ValueError):
+            conf = -1
+        if not text or conf < 30:
+            continue
+        key = (d["block_num"][i], d["par_num"][i], d["line_num"][i])
+        lines.setdefault(key, []).append(_Word(text, _Box(
+            d["left"][i], d["top"][i], d["width"][i], d["height"][i])))
+    return _OcrResult([_Line(ws) for _k, ws in sorted(lines.items())])
+
+
+def ocr_linux(x: int, y: int, w: int, h: int) -> "_OcrResult":
+    img, _ = screen_hands._grab((x, y, w, h), None)
+    return ocr_image_linux(img)
 
 
 def find_text(label: str, hwnd: int) -> dict | None:
@@ -294,5 +382,11 @@ def click_named(label: str) -> str:
             return f"{DEFER}: ocr failed ({e})"
     if hit is None:
         return f"{DEFER}: no '{label}' in {w['app']}"
+    if hit.get("ref") is not None:   # Linux AT-SPI hit
+        import atspi_lite
+        if atspi_lite.press(hit["ref"]):
+            return f"clicked '{hit['name'][:60]}' in {w['app']} (ui)"
+        if not hit.get("has_xy"):
+            return f"{DEFER}: '{label}' found but it won't take a press"
     screen_hands.click(hit["x"], hit["y"])
     return f"clicked '{hit['name'][:60]}' in {w['app']} ({how})"

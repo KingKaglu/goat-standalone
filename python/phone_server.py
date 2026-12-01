@@ -130,6 +130,8 @@ def _net_profiles() -> list:
     this laptop, category as Windows has it: Private / Public /
     DomainAuthenticated. Blocking (one PowerShell call): run in a thread."""
     import psutil
+    if sys.platform != "win32":
+        return _net_profiles_linux(psutil)
     nowin = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         r = subprocess.run(
@@ -161,6 +163,35 @@ def _net_profiles() -> list:
             except ValueError:
                 continue
             out.append((net, alias, name, cat))
+    return out
+
+
+def _net_profiles_linux(psutil) -> list:
+    """Linux (2026-11-22 port): NetworkManager names, no category. Linux has
+    no Private/Public flag, so a LAN gets in only once he trusts it by name
+    (`phone_qr.py trust-lan`) or sets GOAT_PHONE_LAN=on."""
+    import plat_linux
+    names = {}
+    for line in plat_linux.run(["nmcli", "-t", "-f", "DEVICE,CONNECTION",
+                                "device"]).splitlines():
+        dev, _, con = line.partition(":")
+        if dev and con:
+            names[dev] = con.replace("\\:", ":")
+    out = []
+    for alias, addrs in psutil.net_if_addrs().items():
+        for a in addrs:
+            if a.family not in (socket.AF_INET, socket.AF_INET6) or not a.netmask:
+                continue
+            try:
+                ip = a.address.split("%")[0]
+                if a.family == socket.AF_INET6:
+                    bits = bin(int(ipaddress.IPv6Address(a.netmask))).count("1")
+                    net = ipaddress.ip_network(f"{ip}/{bits}", strict=False)
+                else:
+                    net = ipaddress.ip_network(f"{ip}/{a.netmask}", strict=False)
+            except ValueError:
+                continue
+            out.append((net, alias, names.get(alias, ""), ""))
     return out
 
 
@@ -727,13 +758,24 @@ def grab_screen(max_w: int = 1280, quality: int = 68,
     import io
 
     from PIL import ImageDraw, ImageGrab
-    img = ImageGrab.grab().convert("RGB")
+    if sys.platform != "win32":
+        import screen_hands
+        img, _ = screen_hands._grab(None, None)
+        # Wayland never reveals the pointer: draw it only where X11 tells us
+        cursor = cursor and not __import__("plat_linux").wayland()
+    else:
+        img = ImageGrab.grab().convert("RGB")
     sw, sh = img.size
     if img.width > max_w:
         img = img.resize((max_w, round(img.height * max_w / img.width)))
     if cursor:
-        pt = (ctypes.c_long * 2)()
-        if ctypes.windll.user32.GetCursorPos(pt) and 0 <= pt[0] < sw                 and 0 <= pt[1] < sh:
+        if sys.platform != "win32":
+            import screen_hands
+            pt = screen_hands.cursor_pos()
+        else:
+            pt = (ctypes.c_long * 2)()
+            ctypes.windll.user32.GetCursorPos(pt)
+        if 0 <= pt[0] < sw and 0 <= pt[1] < sh:
             k = img.width / sw
             x, y = pt[0] * k, pt[1] * k
             s = max(1.0, img.width / 1280)
@@ -753,7 +795,24 @@ _VK = {"volup": 0xAF, "voldown": 0xAE, "mute": 0xAD, "playpause": 0xB3,
        "space": 0x20, "pgup": 0x21, "pgdn": 0x22}
 
 
+_LINUX_MEDIA = {0xAF: "volup", 0xAE: "voldown", 0xAD: "mute", 0xB3: "play_pause",
+                0xB0: "next", 0xB1: "previous"}
+
+
 def _key(vk: int, times: int = 1):
+    if sys.platform != "win32":
+        import plat_linux
+        what = _LINUX_MEDIA.get(vk)
+        for _ in range(times):
+            if what == "volup":
+                plat_linux.set_volume(min(100, (plat_linux.volume()["vol"] or 0) + 2))
+            elif what == "voldown":
+                plat_linux.set_volume(max(0, (plat_linux.volume()["vol"] or 0) - 2))
+            elif what == "mute":
+                plat_linux.set_mute(None)
+            elif what:
+                plat_linux.media_key(what)
+        return
     import ctypes
     u = ctypes.windll.user32
     for _ in range(times):
@@ -773,8 +832,10 @@ def do_action(d: dict):
     import ctypes
 
     import phone_ctl
-    u = ctypes.windll.user32
     a = str(d.get("a", ""))
+    if sys.platform != "win32" and a in ("lock", "click", "dclick", "rclick", "scroll"):
+        return _do_pointer_linux(a, d)
+    u = ctypes.windll.user32 if sys.platform == "win32" else None
     if a == "vol":
         return {"msg": "volume", **phone_ctl.set_volume(d.get("v", 50))}
     if a == "mute":
@@ -821,6 +882,26 @@ def do_action(d: dict):
     if a == "type":
         return phone_ctl.type_text(d.get("text", ""), bool(d.get("enter")))
     raise ValueError("unknown action")
+
+
+def _do_pointer_linux(a: str, d: dict):
+    """Lock and the phone's touchpad on Linux: loginctl + ydotool."""
+    import plat_linux
+    import screen_hands
+    if a == "lock":
+        plat_linux.lock_screen()
+        return "locked"
+    _l, _t, w, h = screen_hands.virtual_screen()
+    if "x" in d and "y" in d:
+        x = int(max(0.0, min(1.0, float(d["x"]))) * (w - 1))
+        y = int(max(0.0, min(1.0, float(d["y"]))) * (h - 1))
+        screen_hands.move(x, y)
+    if a == "scroll":
+        screen_hands.scroll(int(max(-15, min(15, int(d.get("dy", 0))))))
+        return "scroll"
+    screen_hands.click(button="right" if a == "rclick" else "left",
+                       clicks=2 if a == "dclick" else 1)
+    return a
 
 
 _LOGIN = """<!doctype html><html><head><meta charset="utf-8">
@@ -1510,7 +1591,8 @@ class PhoneServer:
             out["bat"] = round(bat.percent)
             out["plugged"] = bool(bat.power_plugged)
         try:
-            out["disk_free_gb"] = round(psutil.disk_usage("C:\\").free / 2**30)
+            out["disk_free_gb"] = round(psutil.disk_usage(
+                "C:\\" if sys.platform == "win32" else os.path.expanduser("~")).free / 2**30)
         except OSError:
             pass
         try:
@@ -2079,6 +2161,10 @@ class PhoneServer:
         self._sync_route()
 
     def _from_phone(self):
+        # When HE last really spoke/typed/opened the mic here. Not t_in: that
+        # also moves on echo clips the phone mic catches of my own voice, and
+        # kept the laptop mic from ever taking the voice back (2026-11-23).
+        self.t_heard = time.time()
         route = getattr(self.app, "_route", None)
         if route is not None:
             route("phone")

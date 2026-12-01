@@ -65,3 +65,19 @@ python/.stt-rt-broke.json
 
 # graphify knowledge graph (rebuild with /graphify)
 graphify-out/
+
+# Linux port (2026-11-22): venv, local builds and binaries, launch flag
+.venv/
+stt/bin-linux/
+stt/bin-linux-cuda/
+stt/whisper.cpp/
+tts/piper-linux/
+tts/*.tgz
+python/.launch-awake
+python/.engine-up
+python/.update-*.json
+python/update-notice.txt
+
+# avatar models (third-party, non-commercial licence; not for the public repo)
+python/avatar3d/*.glb
+python/avatar3d/photo/

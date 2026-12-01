@@ -36,10 +36,13 @@ TARGET_PY = (3, 13)
 if sys.version_info[:2] != TARGET_PY and not os.environ.get("GOAT_SELFCHECK_REEXEC"):
     _env = dict(os.environ, GOAT_SELFCHECK_REEXEC="1")
     try:
-        _rc = subprocess.call(
-            ["py", "-%d.%d" % TARGET_PY, os.path.abspath(__file__)] + sys.argv[1:],
-            env=_env,
-        )
+        if sys.platform == "win32":
+            _py = ["py", "-%d.%d" % TARGET_PY]
+        else:   # Linux: the project venv (setup-linux.sh)
+            _py = [os.path.join(os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__))), ".venv", "bin", "python")]
+        _rc = subprocess.call(_py + [os.path.abspath(__file__)] + sys.argv[1:],
+                              env=_env)
     except FileNotFoundError:
         print("[FAIL] Python launcher 'py' not found — cannot reach Python %d.%d" % TARGET_PY)
         print("PREFLIGHT FAIL — do NOT restart; fix or run rollback.")
@@ -68,6 +71,10 @@ CORE = [
     "self_update.py",
     "child_guard.py",
     "screen_hands.py",
+    "screen_hands_win.py",
+    "screen_hands_linux.py",
+    "plat_linux.py",
+    "atspi_lite.py",
     "fast_hands.py",
     "close_guard.py",
     "guards.py",
@@ -93,15 +100,26 @@ CORE = [
 IMPORT_TEST = "import goat_paths, stt_whisper, tts_edge, tts_piper, audio_io, goat_app, ui_qt, child_guard, fast_hands, close_guard, dsp, endpoint, phone_server, voice_id, body_sense, episodes, inner_life, awareness, goals, screen_sense, game_hands, game_pilot"
 
 # Things the app dies or goes deaf/mute without.
-ASSETS = [
-    os.path.join(ROOT, "stt", "bin", "Release", "whisper-server.exe"),
-    os.path.join(ROOT, "stt", "ggml-base.en.bin"),
-    os.path.join(ROOT, "tts", "piper", "piper.exe"),
-    os.path.join(ROOT, "tts", "en_GB-alan-low.onnx"),
-    os.path.join(ROOT, "workspace"),
-    os.path.join(PY_DIR, "start-goat-app.vbs"),
-    os.path.join(PY_DIR, "restart-goat.ps1"),
-]
+if sys.platform == "win32":
+    ASSETS = [
+        os.path.join(ROOT, "stt", "bin", "Release", "whisper-server.exe"),
+        os.path.join(ROOT, "stt", "ggml-base.en.bin"),
+        os.path.join(ROOT, "tts", "piper", "piper.exe"),
+        os.path.join(ROOT, "tts", "en_GB-alan-low.onnx"),
+        os.path.join(ROOT, "workspace"),
+        os.path.join(PY_DIR, "start-goat-app.vbs"),
+        os.path.join(PY_DIR, "restart-goat.ps1"),
+    ]
+else:   # Linux (2026-11-22 port)
+    ASSETS = [
+        os.path.join(ROOT, "stt", "bin-linux", "whisper-server"),
+        os.path.join(ROOT, "stt", "ggml-base.en.bin"),
+        os.path.join(ROOT, "tts", "piper-linux", "piper"),
+        os.path.join(ROOT, "tts", "en_GB-alan-low.onnx"),
+        os.path.join(ROOT, "workspace"),
+        os.path.join(ROOT, "start-aeon.sh"),
+        os.path.join(PY_DIR, "restart-aeon.sh"),
+    ]
 
 
 def preflight() -> list:

@@ -29,6 +29,7 @@ import collections
 import ctypes
 import ctypes.wintypes as wt
 import os
+import sys
 import threading
 import time
 
@@ -44,7 +45,12 @@ UIA_BUSY_S = 8.0          # controls refresh while busy (UIA is the costly part)
 FACTOR = 4                # downscale for change detection
 EVENTS_MAX = 300
 
-_user32 = ctypes.windll.user32
+# Linux (2026-11-22 port): no WinEvent hooks, and on Wayland a screenshot
+# costs a portal round trip (~0.3 s + a file), so 5 Hz watching is off there.
+# start() returns None, exactly as with GOAT_LIVE_EYES=off; screen_sense
+# takes a fresh look each time instead.
+_WIN = sys.platform == "win32"
+_user32 = ctypes.windll.user32 if _WIN else None
 _ME = os.getpid()
 
 # WinEvent ids
@@ -54,8 +60,8 @@ EV_DESTROY, EV_SHOW, EV_HIDE, EV_NAMECHANGE = 0x8001, 0x8002, 0x8003, 0x800C
 WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS = 0x0000, 0x0002
 GA_ROOT = 2
 
-_WINEVENTPROC = ctypes.WINFUNCTYPE(None, wt.HANDLE, wt.DWORD, wt.HWND, wt.LONG,
-                                   wt.LONG, wt.DWORD, wt.DWORD)
+_WINEVENTPROC = (ctypes.WINFUNCTYPE(None, wt.HANDLE, wt.DWORD, wt.HWND, wt.LONG,
+                                    wt.LONG, wt.DWORD, wt.DWORD) if _WIN else None)
 
 
 def _title(hwnd) -> str:
@@ -585,6 +591,8 @@ def start() -> LiveEyes | None:
     """Start once per process. Off with GOAT_LIVE_EYES=off."""
     global _EYES
     if os.environ.get("GOAT_LIVE_EYES", "").lower() in ("off", "0", "false"):
+        return None
+    if not _WIN:
         return None
     if _EYES is None:
         _EYES = LiveEyes().start()

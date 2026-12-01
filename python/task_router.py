@@ -140,7 +140,7 @@ _POST_TOPIC_RE = re.compile(
     r"\b(?:last|latest|finished|ready|done|already)\b", re.IGNORECASE)
 POST_SHORT_HINT = " (use the post-short skill: Shorts Maker renders it, you upload it on tiktok.com)"
 
-POST_TOPIC_QUESTION = {"en": "Sir, what should the video be about?",
+POST_TOPIC_QUESTION = {"en": "What should the video be about?",
                        "ka": "ბატონო, რაზე იყოს ვიდეო?"}
 _YOU_PICK_RE = re.compile(r"\b(?:you\s+(?:pick|choose|decide)|anything|whatever|surprise\s+me|"
                           r"up\s+to\s+you|your\s+choice|შენ\s+აირჩიე|რაც\s+გინდა)\b", re.IGNORECASE)
@@ -339,8 +339,8 @@ def route(text: str, *, job_running: bool = False) -> dict:
 
 
 HANDOFF_LINES = {
-    "en": ("Sir, handing that to Claude.", "Sir, Claude's taking that one.",
-           "Sir, passing that to Claude now."),
+    "en": ("Handing that to Claude.", "Claude's taking that one.",
+           "Passing that to Claude now."),
     "ka": ("ბატონო, Claude-ს გადავცემ.",),
 }
 

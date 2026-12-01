@@ -25,6 +25,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import threading
 import time
 
@@ -34,7 +35,10 @@ import dsp
 
 from goat_paths import GOAT_ROOT
 
-WHISPER_SERVER_BIN = os.path.join(GOAT_ROOT, "stt", "bin", "Release", "whisper-server.exe")
+if sys.platform == "win32":
+    WHISPER_SERVER_BIN = os.path.join(GOAT_ROOT, "stt", "bin", "Release", "whisper-server.exe")
+else:   # Linux builds of whisper.cpp (setup-linux.sh): CPU and CUDA
+    WHISPER_SERVER_BIN = os.path.join(GOAT_ROOT, "stt", "bin-linux", "whisper-server")
 WHISPER_MODEL_SMALL = os.path.join(GOAT_ROOT, "stt", "ggml-small.en.bin")
 WHISPER_MODEL_BASE = os.path.join(GOAT_ROOT, "stt", "ggml-base.en.bin")
 # 8-bit quantized base.en (2026-10-01, RAM): measured on his own recordings
@@ -62,7 +66,9 @@ LANGUAGE = "en"  # set via set_language(); "ka" switches model + decode lang
 # Georgian stays with the cloud ear. The vocabulary prompt made it worse
 # ("How are you GOAT?" -> "Hóaí, Björn"), so the GPU ear sends none.
 # Used when both files are present; GOAT_STT_GPU=off brings back the CPU ear.
-WHISPER_GPU_BIN = os.path.join(GOAT_ROOT, "stt", "bin-cuda", "whisper-server.exe")
+WHISPER_GPU_BIN = (os.path.join(GOAT_ROOT, "stt", "bin-cuda", "whisper-server.exe")
+                   if sys.platform == "win32" else
+                   os.path.join(GOAT_ROOT, "stt", "bin-linux-cuda", "whisper-server"))
 WHISPER_MODEL_TURBO = os.path.join(GOAT_ROOT, "stt", "ggml-large-v3-turbo-q8_0.bin")
 GPU = (os.environ.get("GOAT_STT_GPU", "on").strip().lower() not in ("off", "0", "no")
        and os.path.exists(WHISPER_GPU_BIN) and os.path.exists(WHISPER_MODEL_TURBO))
@@ -304,9 +310,12 @@ EN_KA_CLOUD = os.environ.get("GOAT_STT_EN_KA_CLOUD", "on").strip().lower() \
 # GOAT_STT_EN_STICKY=off = check every turn, as before.
 EN_STICKY = os.environ.get("GOAT_STT_EN_STICKY", "on").strip().lower() \
     in ("on", "1", "true", "yes")
-STICKY_S = 120.0
+# 2026-11-22: 120 s / every 4th left ~half his turns on the slow path (the
+# check adds ~0.5 s to the endpoint: 1.1 s vs 0.55 s in his session log).
+# Georgian still turns it off at once (note_georgian / _ASKS_KA).
+STICKY_S = float(os.environ.get("GOAT_STT_STICKY_S", "900"))
 STICKY_P_EN = 0.9
-STICKY_RECHECK = 4
+STICKY_RECHECK = max(2, int(os.environ.get("GOAT_STT_STICKY_RECHECK", "8")))
 _en_sure_until = 0.0
 _sticky_n = 0
 
@@ -674,6 +683,18 @@ def _post(audio: np.ndarray, sample_rate: int, data: dict):
 # ---------------------------------------------------------------------------
 
 _POOL = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="whisper-live")
+# Live words (his ask 2026-11-23: "see when it records my voice word by word"):
+# while he talks, a peek transcribes what he has said so far, so the window
+# can show his words as they come. Display only: the turn's transcript still
+# comes from the soft-commit job above. A peek in flight when he stops can
+# delay that job on the one Whisper server by up to a peek (~0.5 s on his
+# GPU); GOAT_STT_LIVE_WORDS=off removes it, GOAT_STT_PEEK_S paces it.
+LIVE_WORDS = os.environ.get("GOAT_STT_LIVE_WORDS", "on").strip().lower() != "off"
+try:
+    PEEK_S = max(0.5, float(os.environ.get("GOAT_STT_PEEK_S", "0.9")))
+except ValueError:
+    PEEK_S = 0.9
+_PEEK_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="whisper-peek")
 STREAM_RESULT_S = 8.0       # the final transcript never waits longer than this
 
 
@@ -705,6 +726,10 @@ class Stream:
                          and time.monotonic() - _ka_at < KA_WARM_S)
         self._live = None             # (n_chunks, Future of _live_job)
         self._said_en = False         # a partial came back plainly English
+        self.on_partial = None        # live words for the window (display only)
+        self._samples = 0
+        self._peek_at = 0
+        self._peek = None             # Future of the running peek
         if EN_KA_CLOUD and time.monotonic() - _ka_at < KA_WARM_S:
             # he's talking Georgian lately: have the Live ear's session
             # dialled while he speaks (saves ~1.4 s, measured 3.2 -> 1.75 s)
@@ -723,6 +748,40 @@ class Stream:
     def feed(self, chunk):
         if not self._closed:
             self._chunks.append(chunk)
+            self._samples += len(chunk)
+            if (LIVE_WORDS and self.on_partial is not None
+                    and self._samples - self._peek_at >= PEEK_S * 16000
+                    and (self._peek is None or self._peek.done())
+                    and not self.pending):
+                self._peek_at = self._samples
+                n = len(self._chunks)
+                self._peek = _PEEK_POOL.submit(self._peek_job, n)
+
+    def _peek_job(self, n: int):
+        """What he has said so far, for the screen. Never touches
+        last_partial (the endpoint reads it) or the turn's transcript."""
+        if self._closed:
+            return
+        try:
+            audio = np.concatenate(self._chunks[:n])
+            if self._ka_lately():
+                # He's been speaking Georgian: a peek pinned to English wrote
+                # his Georgian as English words on the folded window
+                # (2026-11-24). Check the language first; Georgian is shown
+                # by the Live ear's answers (_start_live), never as English.
+                text, heard = transcribe_lang(audio, 16000, "en", cloud=False)
+                if heard != "en":
+                    return
+            else:
+                text, _ = _pinned(audio, 16000, "en")
+        except Exception:  # noqa: BLE001 — a missed peek is just a missed frame
+            return
+        cb = self.on_partial
+        if text and not self._closed and cb is not None:
+            try:
+                cb(text)
+            except Exception:  # noqa: BLE001
+                pass
 
     def soft_commit(self):
         if not self._closed:
@@ -756,12 +815,32 @@ class Stream:
             if lv is None or lv[1].done():
                 self._start_live(n)
 
+    def _ka_lately(self) -> bool:
+        """Georgian is likely this utterance: he spoke it lately and no
+        partial has come back plainly English."""
+        return (not self._said_en
+                and (self._ka_warm or time.monotonic() - _ka_at < KA_WARM_S))
+
     def _start_live(self, n: int):
         try:
-            self._live = (n, _KA_POOL.submit(_live_job, np.concatenate(self._chunks[:n])))
+            fut = _KA_POOL.submit(_live_job, np.concatenate(self._chunks[:n]))
+            self._live = (n, fut)
+            fut.add_done_callback(self._show_live)
         except Exception:  # noqa: BLE001 — result() asks the Georgian ear itself
             self._live = None
         return self._live
+
+    def _show_live(self, fut):
+        """The Live ear's Georgian, on screen while he is still talking."""
+        cb = self.on_partial
+        if cb is None or self._closed:
+            return
+        try:
+            text = (fut.result() or (None, 0))[0]
+            if text and re.search(r"[\u10a0-\u10ff]", text):
+                cb(text)
+        except Exception:  # noqa: BLE001 — display only
+            pass
 
     def _run(self, n: int):
         with self._lock:
@@ -789,6 +868,15 @@ class Stream:
             # still ignore any genuinely superseded partial.
             if self._latest is None or self._latest[0] == n:
                 self.last_partial = text
+                cb = self.on_partial
+                # "ka?"/"ka?script": maybe his Georgian, and this text is
+                # Whisper's English guess at it. Not for the screen.
+                if (text and cb is not None and not self._closed
+                        and not str(heard).startswith("ka?")):
+                    try:
+                        cb(text)
+                    except Exception:  # noqa: BLE001
+                        pass
                 if heard in ("en", "ka"):
                     self.heard = heard
             self._maybe_ka[n] = heard if str(heard).startswith("ka?") else None

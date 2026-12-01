@@ -103,11 +103,18 @@ def test_window():
     for key in ("open", "days", "ask"):
         check(w.desk_cols[key].count() >= 1, f"desk column '{key}' has rows")
     check(w.desk_cols["ask"].count() == 4, "Ask me has its four rows")
-    # v8 shell (mockup A): the rail's small presence is the logo mark, on every page.
-    check(w.presence_mini.isVisible(), "Home: rail's mark (small presence) shown")
+    # v8 shell (mockup A): the rail's small presence is the logo mark, on every
+    # page; v12 (the default face) drops it for the AEON wordmark and a quiet Home.
+    v12 = bool(w._theme().get("v12"))
+    check(w.presence_mini.isVisible() != v12, "Home: rail's mark follows the face")
     w.show_page("skills")
-    check(w.presence_mini.isVisibleTo(w), "other pages: rail's mark still shown")
+    check(w.presence_mini.isVisibleTo(w) != v12, "other pages: rail's mark follows the face")
     w.show_page("home")
+    if v12:
+        check(w.wordmark.isVisibleTo(w) and not w.desk.isVisibleTo(w),
+              "v12: wordmark shown, desk hidden")
+        w.apply_theme("aeon v11")
+        QApplication.processEvents()
 
     # Search swaps the desk for results, clearing gives it back.
     w.search.setText("zzqq-no-such-thing")

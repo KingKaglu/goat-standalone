@@ -25,6 +25,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 HOME = os.path.expanduser("~")
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,6 +83,10 @@ def _free_name(path: str) -> str:
 
 
 def _open(path: str):
+    if sys.platform != "win32":
+        import plat_linux
+        plat_linux.open_path(path)
+        return
     try:
         os.startfile(path)
     except OSError:
@@ -228,7 +233,23 @@ def save_chat_log(args: dict) -> str:
 # fraction of a day, column C = week number, I12/I13/I18/I20/I21 totals)
 # ---------------------------------------------------------------------------
 
-WORKBOOK = os.environ.get("GOAT_WORK_HOURS") or os.path.join(_desktop(), "Work-Hours-Pay.xlsx")
+def _find_workbook() -> str:
+    """Env first, then Work-Hours-Pay.xlsx/.ods on the Desktop, in Documents
+    or Downloads (on Linux it's a LibreOffice .ods in Downloads)."""
+    env = os.environ.get("GOAT_WORK_HOURS")
+    if env:
+        return env
+    home = os.path.expanduser("~")
+    for base in (_desktop(), os.path.join(home, "Documents"), os.path.join(home, "Downloads")):
+        for ext in ((".xlsx", ".ods") if sys.platform == "win32" else (".ods", ".xlsx")):
+            p = os.path.join(base, "Work-Hours-Pay" + ext)
+            if os.path.exists(p):
+                return p
+    return os.path.join(_desktop(), "Work-Hours-Pay.xlsx")
+
+
+WORKBOOK = _find_workbook()
+LO_HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lo_sheet.py")
 
 
 def _hours(s) -> float | None:
@@ -258,6 +279,9 @@ class _Book:
     sees it change). Closed: opened hidden, saved, closed again."""
 
     def __enter__(self):
+        if sys.platform != "win32":
+            raise RuntimeError("the work-hours workbook is filled through Excel, "
+                               "which this Linux laptop doesn't have yet")
         import pythoncom
         import win32com.client
         pythoncom.CoInitialize()
@@ -302,10 +326,74 @@ class _Book:
         return False
 
 
+class _Cell:
+    def __init__(self, v):
+        self.Value2 = v
+
+
+class _Sheet:
+    def __init__(self, vals: dict, name: str):
+        self.vals, self.name = vals, name
+
+    def Range(self, cell: str) -> _Cell:  # noqa: N802 — Excel COM shape
+        return _Cell(self.vals.get(f"{self.name}!{cell}"))
+
+
+class _LoBook:
+    """Values fetched from LibreOffice in one go (lo_sheet.py), shaped like
+    _Book so _summary works on both."""
+
+    def __init__(self, names: list, vals: dict):
+        self.names, self.vals = set(names), vals
+
+    def sheet(self, d: datetime.date):
+        n = d.strftime("%b %Y")
+        return _Sheet(self.vals, n) if n in self.names else None
+
+
+def _work_hours_lo(action: str, d: datetime.date, today: datetime.date, args: dict) -> str:
+    path = _find_workbook()
+    if not os.path.exists(path):
+        return f"ERROR: work-hours workbook not found at {path}"
+    sets = []
+    if action in ("log", "set", "add"):
+        h = _hours(args.get("hours"))
+        if h is None or not 0 <= h <= 24:
+            return f"ERROR: couldn't read hours from {args.get('hours')!r}"
+        sets.append({"sheet": d.strftime("%b %Y"), "cell": f"D{5 + d.day}",
+                     "value": h / 24, "add": action == "add"})
+    monday = d - datetime.timedelta(days=d.weekday())
+    gets = []
+    for i in range(7):
+        x = monday + datetime.timedelta(days=i)
+        gets.append([x.strftime("%b %Y"), f"D{5 + x.day}"])
+    gets += [[d.strftime("%b %Y"), c] for c in ("I12", "I13", "I18", "I20", "I21")]
+    try:
+        r = subprocess.run(["/usr/bin/python3", LO_HELPER],
+                           input=json.dumps({"path": path, "sets": sets, "gets": gets}),
+                           capture_output=True, text=True, timeout=90)
+        res = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception as e:  # noqa: BLE001
+        return f"ERROR: LibreOffice: {type(e).__name__}: {e}"
+    if res.get("error"):
+        if "no sheet named" in res["error"]:
+            return f"ERROR: the workbook has no sheet for {d:%B %Y}"
+        return f"ERROR: LibreOffice: {res['error']}"
+    book = _LoBook(res.get("sheets") or [], res.get("values") or {})
+    if sets:
+        old = float(res["old"][0] or 0) * 24
+        new = float(book.sheet(d).Range(f"D{5 + d.day}").Value2 or 0) * 24
+        was = f" (was {_hm(old)})" if old else ""
+        return f"logged {_hm(new)} for {d:%A %d %B}{was}; saved. " + _summary(book, d, today)
+    return _summary(book, d, today, detail=True)
+
+
 def work_hours(args: dict) -> str:
     action = str(args.get("action") or "read").lower()
     today = datetime.date.today()
     d = _day(str(args.get("date") or ""), today) or today
+    if sys.platform != "win32":
+        return _work_hours_lo(action, d, today, args)
     try:
         with _Book() as book:
             if action in ("log", "set", "add"):
@@ -380,7 +468,7 @@ DECLS = [
          "to": {"type": "string", "description": "last day, default today"},
          "path": {"type": "string"}}}},
     {"name": "work_hours",
-     "description": "His work-hours & pay workbook (Work-Hours-Pay.xlsx). "
+     "description": "His work-hours & pay workbook (Work-Hours-Pay .ods/.xlsx; LibreOffice on Linux). "
                     "action 'read' = this week's and this month's hours and pay "
                     "(date picks another week); 'log' = set the hours for a day "
                     "(date default today); 'add' = add hours to that day. The "

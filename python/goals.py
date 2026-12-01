@@ -24,6 +24,7 @@ copy, rewritten on every change (never edit it by hand).
 """
 from __future__ import annotations
 
+import sys
 import datetime
 import difflib
 import json
@@ -45,8 +46,14 @@ ALIKE = 0.8               # two goal texts this similar are the same goal
 DISK_OK_GB = 30           # the same line watchers.py re-arms at
 
 
+# Linux (2026-11-22 port): the disk his home is on, named as such
+DISK_ROOT = (os.environ.get("SystemDrive", "C:") + "\\" if sys.platform == "win32"
+             else os.path.expanduser("~"))
+DISK_NAME = "the C: drive" if sys.platform == "win32" else "the home disk"
+
+
 def _disk_ok() -> bool:
-    drive = os.environ.get("SystemDrive", "C:") + "\\"
+    drive = DISK_ROOT
     return psutil.disk_usage(drive).free / 1e9 > DISK_OK_GB
 
 
@@ -56,8 +63,10 @@ CHECKS = {"disk": _disk_ok}
 # What my code turns into a goal by itself: (event kind, its "what"/"part")
 # -> text, done-test, days, check key. The key also stops a second copy.
 DRIVES = {
-    ("alert", "disk"): ("free up space on the C: drive",
-                        f"C: has more than {DISK_OK_GB} GB free", 7, "disk"),
+    ("alert", "disk"): (f"free up space on {DISK_NAME}",
+                        (f"C: has more than {DISK_OK_GB} GB free" if sys.platform == "win32"
+                         else f"the home disk has more than {DISK_OK_GB} GB free"),
+                        7, "disk"),
     ("body", "rollback"): ("find out why a build of me was rolled back and "
                            "tell him the cause", "I told him the cause", 2, None),
 }

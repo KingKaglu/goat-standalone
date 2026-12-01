@@ -28,6 +28,7 @@ import fnmatch
 import hmac
 import json
 import os
+import sys
 import re
 import time
 
@@ -39,7 +40,11 @@ TERMINALS = {
     "wezterm-gui.exe", "hyper.exe", "conemu.exe", "conemu64.exe",
     "tabby.exe", "warp.exe", "kitty.exe", "putty.exe", "mobaxterm.exe",
 }
-SESSIONS = {"claude.exe"}     # Claude desktop / Claude Code itself
+# Linux process names (2026-11-22 port): same roles, no .exe
+TERMINALS |= {"ptyxis", "ptyxis-agent", "gnome-terminal-server", "gnome-terminal",
+              "kgx", "konsole", "xterm", "alacritty", "kitty", "wezterm-gui",
+              "tilix", "terminator", "foot", "xfce4-terminal", "tmux: server"}
+SESSIONS = {"claude.exe", "claude"}     # Claude desktop / Claude Code itself
 # Apps that hold documents. WM_CLOSE on one is safe — the app asks to save —
 # unless the title already says there are unsaved changes; a force-kill
 # never asks, so killing one always needs his yes.
@@ -48,13 +53,19 @@ EDITORS = {
     "sublime_text.exe", "winword.exe", "excel.exe", "powerpnt.exe",
     "idea64.exe", "pycharm64.exe", "rider64.exe", "webstorm64.exe",
     "obsidian.exe", "photoshop.exe", "blender.exe", "audacity.exe",
+    # Linux
+    "gnome-text-editor", "gedit", "code", "cursor", "soffice.bin", "gimp",
+    "blender", "audacity", "obsidian", "kate", "inkscape", "krita",
 }
 _LABEL = {"windowsterminal.exe": "Windows Terminal", "openconsole.exe": "a console",
           "conhost.exe": "a console", "cmd.exe": "Command Prompt",
           "powershell.exe": "PowerShell", "pwsh.exe": "PowerShell",
           "claude.exe": "Claude", "code.exe": "VS Code", "winword.exe": "Word",
           "excel.exe": "Excel", "powerpnt.exe": "PowerPoint",
-          "notepad.exe": "Notepad"}
+          "notepad.exe": "Notepad", "ptyxis": "Terminal", "ptyxis-agent": "Terminal",
+          "gnome-terminal-server": "Terminal", "claude": "Claude",
+          "gnome-text-editor": "Text Editor", "code": "VS Code",
+          "soffice.bin": "LibreOffice"}
 UNSAVED_RE = re.compile(r"^\s*[*●•]|[*●]\s*$|\s●\s|\bunsaved\b|\bnot saved\b",
                         re.IGNORECASE)
 
@@ -230,6 +241,12 @@ def process_reason(pid: int, kill: bool = False, title: str = "") -> str | None:
 
 
 def window_reason(hwnd: int, title: str = "") -> str | None:
+    if sys.platform != "win32":   # Linux: the AT-SPI window list knows the pid
+        import screen_hands
+        for w in screen_hands.windows(all_windows=True):
+            if w["hwnd"] == int(hwnd):
+                return process_reason(w["pid"], kill=False, title=title or w["title"])
+        return None
     pid = ctypes.c_ulong()
     try:
         ctypes.windll.user32.GetWindowThreadProcessId(int(hwnd), ctypes.byref(pid))

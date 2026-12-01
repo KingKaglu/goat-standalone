@@ -35,6 +35,7 @@ import os
 import re
 import ssl
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -320,7 +321,12 @@ def open_path(path: str) -> str:
     if os.path.splitext(path)[1].lower() in NEVER_OPEN:
         return "ERROR: that's a program or script — running it is Claude's job"
     try:
-        os.startfile(path)
+        if sys.platform != "win32":
+            import plat_linux
+            if not plat_linux.open_path(path):
+                return "ERROR: nothing can open that (xdg-open missing)"
+        else:
+            os.startfile(path)
     except Exception as e:  # noqa: BLE001
         return f"ERROR: {e}"
     return f"opened {path}"
@@ -562,6 +568,8 @@ def _claude_exe() -> str | None:
     would go through cmd.exe again, so only a real .exe is used."""
     import shutil
     exe = shutil.which("claude")
+    if sys.platform != "win32":   # a real ELF binary (or its symlink), no shim issue
+        return exe
     return exe if exe and exe.lower().endswith(".exe") else None
 
 

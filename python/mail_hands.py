@@ -27,6 +27,9 @@ import re
 import time
 import urllib.parse
 import webbrowser
+if __import__("sys").platform != "win32":
+    import plat_linux as _pl
+    _pl.route_webbrowser()
 
 from goat_paths import GOAT_ROOT
 

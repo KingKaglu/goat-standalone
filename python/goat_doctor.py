@@ -4,6 +4,7 @@ while the app is live. Prints a compact report; the brain speaks ONE line.
 
 Run:  python C:/Users/giorg/projects/goat-standalone-master/python/goat_doctor.py
 """
+import sys
 import glob
 import json
 import os
@@ -32,7 +33,21 @@ def check(name, ok, detail=""):
 
 
 # 1. Is the app itself running (exactly one instance)?
+def _linux_app_count() -> int:
+    import psutil
+    n = 0
+    for p in psutil.process_iter(["cmdline"]):
+        cmd = " ".join(p.info.get("cmdline") or [])
+        if "ui_qt" in cmd and "python" in cmd:
+            n += 1
+    return n
+
+
 try:
+    if sys.platform != "win32":
+        n = _linux_app_count()
+        check("app process", n == 1, f"{n} instance(s)")
+        raise StopIteration
     out = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
          "(Get-CimInstance Win32_Process -Filter \"Name='python.exe' OR Name='pythonw.exe'\""
@@ -40,6 +55,8 @@ try:
         capture_output=True, text=True, timeout=20)
     n = int((out.stdout or "0").strip() or 0)
     check("app process", n == 1, f"{n} instance(s)")
+except StopIteration:
+    pass
 except Exception as e:  # noqa: BLE001
     check("app process", False, repr(e))
 

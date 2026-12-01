@@ -1,0 +1,11 @@
+# ydotool's daemon as a user service: Aeon's mouse/keyboard on Wayland.
+# Works without root because the logged-in user has rw on /dev/uinput.
+[Unit]
+Description=ydotool input daemon (for Aeon)
+
+[Service]
+ExecStart=/usr/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-own=%U:%G
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

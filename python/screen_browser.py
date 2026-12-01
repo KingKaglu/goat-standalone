@@ -22,6 +22,7 @@ Two layers, because his everyday browser is not debuggable:
 """
 from __future__ import annotations
 
+import sys
 import json
 import os
 import re
@@ -53,6 +54,14 @@ BROWSERS = {
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     ],
 }
+if sys.platform != "win32":   # Linux (2026-11-22 port): apt, snap and flatpak installs
+    BROWSERS = {
+        "chrome": ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable",
+                   "/usr/bin/chromium", "/snap/bin/chromium"],
+        "brave": ["/usr/bin/brave-browser", "/snap/bin/brave",
+                  "/var/lib/flatpak/exports/bin/com.brave.Browser"],
+        "edge": ["/usr/bin/microsoft-edge", "/usr/bin/microsoft-edge-stable"],
+    }
 
 
 _SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*:")

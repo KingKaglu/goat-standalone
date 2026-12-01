@@ -211,10 +211,34 @@ def _loop():
         _wake.clear()
 
 
+LINUX_ENGINE_NAMES = {"claude", "whisper-server", "piper"}
+
+
+def _reap_linux() -> None:
+    """Kill our engine children at exit. Crashes are covered by systemd:
+    aeon.service's cgroup takes every child down with the main process."""
+    try:
+        import psutil
+        for c in psutil.Process().children(recursive=True):
+            try:
+                if c.name() in LINUX_ENGINE_NAMES:
+                    c.terminate()
+            except psutil.Error:
+                pass
+    except Exception:  # noqa: BLE001 — a guard must never take GOAT down
+        pass
+
+
 def start() -> None:
-    """Start the adopter thread once. No-op off Windows."""
+    """Start the adopter thread once. Linux (2026-11-22 port): no Job Objects;
+    an atexit reaper here, and the systemd --user unit's cgroup for crashes."""
     global _started
-    if _started or sys.platform != "win32":
+    if _started:
+        return
+    if sys.platform != "win32":
+        import atexit
+        _started = True
+        atexit.register(_reap_linux)
         return
     _started = True
     threading.Thread(target=_loop, name="child-guard", daemon=True).start()

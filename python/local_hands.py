@@ -20,9 +20,13 @@ import json
 import os
 import re
 import subprocess
+import sys
 import urllib.parse
 import urllib.request
 import webbrowser
+if __import__("sys").platform != "win32":
+    import plat_linux as _pl
+    _pl.route_webbrowser()
 
 # ---- tool schemas (Ollama /api/chat "tools" format) ----
 TOOLS = [
@@ -199,11 +203,48 @@ _APPS = {
     "spotify": "spotify:",
 }
 
+# Linux (2026-11-22 port): GNOME's own apps under the same names. Values are
+# argv lists (never a shell); the first one installed wins.
+_LINUX = sys.platform != "win32"
+_APPS_LINUX = {
+    "notepad": [["gnome-text-editor"], ["gedit"]],
+    "calculator": [["gnome-calculator"]], "calc": [["gnome-calculator"]],
+    "explorer": [["nautilus"]], "files": [["nautilus"]],
+    "terminal": [["ptyxis"], ["gnome-terminal"], ["kgx"], ["x-terminal-emulator"]],
+    "cmd": [["ptyxis"], ["gnome-terminal"]], "powershell": [["ptyxis"], ["gnome-terminal"]],
+    "settings": [["gnome-control-center"]],
+    "task manager": [["resources"], ["gnome-system-monitor"]],
+    "taskmgr": [["resources"], ["gnome-system-monitor"]],
+    "vscode": [["code"]], "code": [["code"]],
+    "spotify": [["spotify"], ["xdg-open", "spotify:"]],
+}
+
+
+def _launch_linux(app: str) -> bool:
+    import plat_linux
+    for argv in _APPS_LINUX.get(app, []):
+        if plat_linux.have(argv[0]):
+            return plat_linux.launch(argv)
+    return False
+
+
 _VK = {"up": 0xAF, "down": 0xAE, "mute": 0xAD,
        "play_pause": 0xB3, "next": 0xB0, "prev": 0xB1, "stop": 0xB2}
 
 
 def _press(vk: int, times: int = 1):
+    if _LINUX:
+        import plat_linux
+        name = {v: k for k, v in _VK.items()}[vk]
+        for _ in range(times):
+            if name in ("up", "down"):
+                cur = plat_linux.volume().get("vol") or 0
+                plat_linux.set_volume(cur + (2 if name == "up" else -2))
+            elif name == "mute":
+                plat_linux.set_mute(None)
+            else:
+                plat_linux.media_key({"prev": "previous"}.get(name, name))
+        return
     for _ in range(times):
         ctypes.windll.user32.keybd_event(vk, 0, 0, 0)
         ctypes.windll.user32.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
@@ -249,6 +290,10 @@ def execute(name: str, args: dict) -> str:
             if target is None:
                 webbrowser.open("about:blank")
                 return "opened the browser"
+            if _LINUX:
+                app = str(args.get("app", "")).strip().lower()
+                return (f"opened {args.get('app')}" if _launch_linux(app)
+                        else f"ERROR: {app} isn't installed on this Linux")
             if target.endswith(":"):
                 os.startfile(target)  # URI scheme (ms-settings:, spotify:)
             elif target == "code":
@@ -273,6 +318,13 @@ def execute(name: str, args: dict) -> str:
             return f"media {action} sent"
         if name == "brightness":
             pct = max(0, min(100, int(args.get("percent") or 50)))
+            if _LINUX:
+                import plat_linux
+                plat_linux.set_brightness(pct)
+                got = plat_linux.brightness()
+                return (f"brightness set to {pct}%" if got is not None
+                        and abs(got - pct) <= 5
+                        else "ERROR: brightness control not available")
             r = subprocess.run(
                 ["powershell", "-NoProfile", "-Command",
                  "(Get-WmiObject -Namespace root/WMI -Class "
@@ -282,6 +334,10 @@ def execute(name: str, args: dict) -> str:
             return (f"brightness set to {pct}%" if r.returncode == 0
                     else "ERROR: brightness control not available")
         if name == "lock_screen":
+            if _LINUX:
+                import plat_linux
+                return ("screen locked" if plat_linux.lock_screen()
+                        else "ERROR: couldn't lock (loginctl)")
             ctypes.windll.user32.LockWorkStation()
             return "screen locked"
         if name == "web_search":
@@ -334,6 +390,26 @@ def execute(name: str, args: dict) -> str:
 
 
 # ---- internet ----
+def _news_rss(query: str, n: int = 6) -> str:
+    """Google News search as RSS (public feed, no key): '- title (source,
+    date)\n  url' lines, "" when nothing came back."""
+    url = ("https://news.google.com/rss/search?" + urllib.parse.urlencode(
+        {"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"}))
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=_UA),
+                                    timeout=10) as r:
+            feed = r.read().decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001
+        return ""
+    out = []
+    for item in re.findall(r"<item>(.*?)</item>", feed, re.S)[:n]:
+        def tag(t):
+            m = re.search(rf"<{t}[^>]*>(.*?)</{t}>", item, re.S)
+            return html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", m.group(1))).strip() if m else ""
+        out.append(f"- {tag('title')} ({tag('pubDate')[:16]})\n  {tag('link')}")
+    return ("News results:\n" + "\n".join(out)) if out else ""
+
+
 def _web_search(query: str) -> str:
     query = (query or "").strip()
     if not query:
@@ -352,6 +428,21 @@ def _web_search(query: str) -> str:
         r'result__a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', page, re.S)
     snips = re.findall(
         r'result__snippet[^>]*>(.*?)</a>', page, re.S)
+    if not hits and re.search(r"bots use DuckDuckGo|anomaly|challenge", page, re.I):
+        # 2026-11-22: DuckDuckGo answers this endpoint with a "select the
+        # ducks" bot check, so every search came back empty and the voice
+        # said "the news search didn't go through". Not worked around: news
+        # comes from Google News' public RSS instead, anything else goes to
+        # Claude, whose own web search works.
+        news = _news_rss(query)
+        tail = ("\n\n(General web search is blocked by a bot check right now. "
+                "If this doesn't answer it, hand the search to Claude with "
+                "hand_to_worker, depth quick.)")
+        if news:
+            return news + tail
+        return ("ERROR: web search is blocked by a bot check right now. "
+                "Hand this search to Claude (hand_to_worker, depth quick) - "
+                "it can search the web.")
     if not hits:
         return "no results found"
     out = []
@@ -482,9 +573,9 @@ def _run_command(command: str) -> str:
     if not command:
         return "ERROR: empty command"
     try:
-        r = subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
-            capture_output=True, text=True, timeout=30)
+        shell = (["bash", "-lc", command] if _LINUX else
+                 ["powershell", "-NoProfile", "-NonInteractive", "-Command", command])
+        r = subprocess.run(shell, capture_output=True, text=True, timeout=30)
     except subprocess.TimeoutExpired:
         return "ERROR: command timed out at 30 s"
     except Exception as e:  # noqa: BLE001

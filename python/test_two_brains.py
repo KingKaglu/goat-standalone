@@ -267,7 +267,7 @@ async def main():
     check("voice speaks its hand-off line", "Sir, handing that to Claude." in " ".join(app.tts.spoken),
           app.tts.spoken)
     check("Claude gets a job with his own words and the voice's task",
-          "[job from GOAT's voice" in q and 'Giorgi said: "clean my downloads"' in q
+          "[job from Aeon's voice" in q and 'Giorgi said: "clean my downloads"' in q
           and "Delete installers older than 30 days" in q, q[-300:])
     check("the job runs on Opus 5.5 while Fable has no credits",
           app.busy and app._job_silent and (app.model == g.MODEL_FULL), (app.model, app.client.models))
@@ -674,7 +674,7 @@ async def main():
           and "IDENTITY IS ABSOLUTE" not in g.WORKER_PERSONA
           and "spoken aloud" not in g.WORKER_BASE_PROMPT)
     check("worker prompt: knows its partner and how to report",
-          "GOAT's VOICE is Gemini" in g.WORKER_PERSONA and "REPORT" in g.WORKER_PERSONA)
+          "Aeon's VOICE is Gemini" in g.WORKER_PERSONA and "REPORT" in g.WORKER_PERSONA)
     check("voice prompt: knows its partner and its tools",
           "YOUR PARTNER: Claude" in tb.TALK_SYSTEM and "hand_to_worker" in tb.TALK_SYSTEM
           and "[event]" in tb.TALK_SYSTEM)
@@ -765,7 +765,7 @@ async def main():
         await settle()
         check("'email me' sends straight away, to his own address",
               sent[-1:] == [("send", ["giorgi@example.com"], "Call mom")], sent)
-        check("he hears it was sent", app.tts.spoken[-1] == "Sir, it's sent.", app.tts.spoken[-2:])
+        check("he hears it was sent", app.tts.spoken[-1] == "It's sent.", app.tts.spoken[-2:])
         await app._talk("email nika I'm late")
         await app._front_task
         await settle()
@@ -888,10 +888,20 @@ async def main():
           g.silent_turn("user", [], ["web_search"]) and not g.silent_turn("user", ["Sir."], [])
           and not g.silent_turn("user", [], ["phone"]) and not g.silent_turn("event", [], [])
           and not g.silent_turn("user", [], [], probe=True))
+    _sir = g.SIR_ON
+    g.SIR_ON = True          # the old "Sir, ..." style (GOAT_SIR=on)
     check("'სირ' in an English reply becomes 'Sir'",
           g.sir_first("სირ, with the euro at about 2.92 lari") == "Sir, with the euro at about 2.92 lari"
           and g.sir_first("ბატონო, კარგი").startswith("ბატონო"),
           g.sir_first("სირ, with the euro at about 2.92 lari"))
+    g.SIR_ON = False         # the default since 2026-11-22: no "Sir" at all
+    check("Sir off: the opener and a trailing 'sir' are taken out",
+          g.sir_first("Sir, it's done.") == "It's done."
+          and g.sir_first("სირ, with the euro at about 2.92 lari") == "With the euro at about 2.92 lari"
+          and g.sir_first("Done, sir.") == "Done."
+          and g.sir_first("Tokyo.") == "Tokyo.",
+          [g.sir_first(x) for x in ("Sir, it's done.", "სირ, with the euro", "Done, sir.")])
+    g.SIR_ON = _sir
 
     # ---- 20. soft voice filter (lock off) -----------------------------------
     import voice_id

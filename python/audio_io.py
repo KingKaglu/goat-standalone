@@ -5,6 +5,7 @@ from collections import deque
 
 import importlib.util
 import os
+import sys
 
 import numpy as np
 import onnxruntime as ort
@@ -123,6 +124,16 @@ NOISE_FLOOR_MARGIN = 3.0    # cleaned-block RMS must clear floor*margin to count
 # 0.0005 added one. So: 2x.
 PLAY_FLOOR_MARGIN = 2.0
 PLAY_GATE_MIN = 0.0008
+# Linux (2026-11-22, his USB headset, PipeWire): GOAT's own voice leaking from
+# the ear cups reached the canceller's output at rms 0.003-0.012 with only
+# 0-3 dB taken off (logged with every "confirmed interrupt"), against a
+# headset-quiet room floor of ~0.0003 - so the 0.0008 laptop gate let echo
+# confirm barge-ins and GOAT cut its own answers off ("A little what?"). His
+# real barge-in in the same log: rms 0.058. 0.004 sits between the two.
+# GOAT_PLAY_GATE_MIN tunes it on any system.
+if sys.platform != "win32":
+    PLAY_GATE_MIN = 0.004
+PLAY_GATE_MIN = float(os.environ.get("GOAT_PLAY_GATE_MIN", PLAY_GATE_MIN))
 # Once GOAT has ducked for a possible interrupt (2026-11-02, his report "I
 # can't cut GOAT off on the laptop"). Root cause, measured offline through
 # this same canceller (test_barge_doubletalk.py): his own voice is ~88% voiced
@@ -145,9 +156,25 @@ def _wasapi_devices():
     own latency before the AEC even sees a sample. WASAPI shared mode is
     normally 20-40ms and far more consistent, so pick it explicitly instead
     of trusting whatever the system default happens to be."""
+    if sys.platform != "win32":
+        return _linux_devices()
     for i, api in enumerate(sd.query_hostapis()):
         if "WASAPI" in api["name"]:
             return api["default_input_device"], api["default_output_device"]
+    return None, None
+
+
+def _linux_devices():
+    """Linux (2026-11-22 port): PortAudio's ALSA "pipewire" (or "pulse")
+    device. It follows the desktop's default mic and speaker — the ones in
+    GNOME Settings > Sound, so switching there switches GOAT — and resamples
+    to our 16 kHz. GOAT_AUDIO_DEVICE=<name part> pins another one."""
+    want = os.environ.get("GOAT_AUDIO_DEVICE", "").strip().lower()
+    names = [d["name"].lower() for d in sd.query_devices()]
+    for cand in ([want] if want else []) + ["pipewire", "pulse", "default"]:
+        for i, n in enumerate(names):
+            if n == cand or (want and cand == want and want in n):
+                return i, i
     return None, None
 
 
@@ -255,7 +282,8 @@ class LoopbackTap:
             # just without music cancellation, exactly as before this existed
             print(f"[loopback] unavailable: {e!r}")
             return
-        warnings.filterwarnings("ignore", category=sc.SoundcardRuntimeWarning)
+        warnings.filterwarnings("ignore", category=getattr(
+            sc, "SoundcardRuntimeWarning", RuntimeWarning))   # Windows backend only
         cap = int(SAMPLE_RATE * self.MAX_MS / 1000)
         while self._running:
             try:
@@ -335,6 +363,10 @@ class DuplexAudio:
         self.duck_gain = 1.0
         self._duck_active = False
         self.out_level = 0.0  # smoothed speaker level, read by the UI orb
+        self.out_bright = 0.0  # spectral brightness of the voice (lip-sync vowel shape)
+        self.lip = None        # lipsync.LipSync: per-block mouth features, stamped at hearing time
+        self._out_lat = None
+        self._lip_pos = 0      # absolute sample index the lip analysis has reached (runs ahead)
         self.played_samples = 0  # monotonic count of real samples actually
                                   # sent to the speaker — the clock the UI's
                                   # word-by-word text reveal is synced to
@@ -410,7 +442,8 @@ class DuplexAudio:
             dtype="float32",
             blocksize=BLOCK_SAMPLES,
             device=(in_dev, out_dev),
-            extra_settings=sd.WasapiSettings(auto_convert=True),
+            extra_settings=(sd.WasapiSettings(auto_convert=True)
+                            if sys.platform == "win32" else None),
             callback=self._callback,
         )
 
@@ -502,13 +535,46 @@ class DuplexAudio:
             self._playback_buf = np.zeros(0, dtype=np.float32)
             self.is_tts_playing = False
             self._play_last_t = 0.0   # cut off: GOAT is silent now, no hold
+            self._lip_pos = self.played_samples
+            if getattr(self, "lip", None):
+                self.lip.clear()      # the analysed-ahead audio will never be heard
             self.duck_gain = 1.0
             self._duck_active = False
+
+    LIP_AHEAD_S = 0.15    # analyse this far into the queued voice: lips move before the sound
+
+    def _lip_push(self, buf, played, t):
+        """Feed the faces' lip-sync from the voice still QUEUED (up to LIP_AHEAD_S),
+        each hop stamped with when it will be heard, so the face can lead the
+        sound like a real mouth instead of trailing it. buf = playback buffer
+        before this block was taken, played = played_samples before the take."""
+        try:
+            if self.lip is None:
+                import lipsync
+                self.lip = lipsync.LipSync(SAMPLE_RATE)
+            if self._out_lat is None:
+                lat = getattr(getattr(self, "_stream", None), "latency", 0.0)
+                lat = lat[1] if isinstance(lat, (tuple, list)) else lat
+                self._out_lat = min(0.3, max(0.0, float(lat or 0.0)))
+            hop = BLOCK_SAMPLES
+            if getattr(self, "_lip_pos", -1) < played or self._lip_pos > played + len(buf):
+                self._lip_pos = played
+            end = played + min(len(buf), int(self.LIP_AHEAD_S * SAMPLE_RATE))
+            if not len(buf):                     # silence: keep the analysis ring ticking
+                self.lip.push(np.zeros(hop, np.float32), t, self._out_lat)
+                return
+            while self._lip_pos + hop <= end:
+                j = self._lip_pos - played
+                self.lip.push(buf[j:j + hop] * self.duck_gain, t + j / SAMPLE_RATE, self._out_lat)
+                self._lip_pos += hop
+        except Exception:  # noqa: BLE001 — never let the face hurt the audio callback
+            self.lip = False
 
     def _callback(self, indata, outdata, frames, time_info, status):
         self._last_cb = time.monotonic()
         try:
             with self._playback_lock:
+                lip_buf, lip_played = self._playback_buf, self.played_samples
                 available = len(self._playback_buf)
                 take = min(available, frames)
                 block = self._playback_buf[:take]
@@ -537,6 +603,12 @@ class DuplexAudio:
             # Output level, for the UI only (orb pulses with GOAT's own voice).
             out_rms = float(np.sqrt(np.mean(block.astype(np.float64) ** 2)))
             self.out_level = self.out_level * 0.6 + out_rms * 0.4
+            if out_rms > 1e-4:   # rms(diff)/rms: ~0.2 "oo", ~0.45 "aa", ~0.8 "ee", >1.1 "s"
+                br = float(np.sqrt(np.mean(np.diff(block).astype(np.float64) ** 2))) / out_rms
+                self.out_bright = self.out_bright * 0.5 + br * 0.5
+            lip = getattr(self, "lip", None)        # tests build DuplexAudio via __new__
+            if lip is not False and (self.is_tts_playing or lip is not None):
+                self._lip_push(lip_buf, lip_played, self._last_cb)
             self._cleaned_q.put((cleaned, self.is_tts_playing, raw_rms))
         except Exception as e:  # noqa: BLE001 — an exception escaping this
             # callback makes PortAudio ABORT the stream: one bad block would
@@ -609,6 +681,8 @@ class DuplexAudio:
                 gate = self._noise_floor * margin
             loud_enough = rms > gate
             voiced = prob >= VAD_THRESHOLD and loud_enough
+            # the evidence a barge-in decision is made on, for its log line
+            self._last_ev = (rms, self._raw_rms_ema or 0.0, prob, gate)
             if prob >= VAD_THRESHOLD and not loud_enough:
                 self._status(f"vad said speech (p={prob:.2f}) but rms={rms:.4f} <= "
                               f"floor*{margin}={gate:.4f} — "
@@ -690,7 +764,7 @@ class DuplexAudio:
                 # He was already talking and GOAT started (or went on)
                 # speaking over him: the same half-second rule stops it.
                 self._vote_hist.clear()
-                self._status("confirmed interrupt — stopping playback")
+                self._status("confirmed interrupt — stopping playback" + self._evidence())
                 self.clear_playback()
                 if self.on_interrupt:
                     self.on_interrupt(self.preroll_audio())
@@ -706,7 +780,7 @@ class DuplexAudio:
                 self._status("someone else talking — not stopping")
                 return
             if was_playing:
-                self._status("confirmed interrupt — stopping playback")
+                self._status("confirmed interrupt — stopping playback" + self._evidence())
                 self.clear_playback()
                 if self.on_interrupt:
                     self.on_interrupt(self.preroll_audio())
@@ -723,6 +797,18 @@ class DuplexAudio:
                     self.on_utt_start(self._ear_level(self._utt_chunks[0]))
                 except Exception:  # noqa: BLE001
                     pass
+
+    def _evidence(self) -> str:
+        """What the last chunk looked like: cleaned and raw mic level, the
+        canceller's reduction and the VAD - so a self-interrupt in the log
+        says whether the echo got through the canceller or the VAD misjudged."""
+        ev = getattr(self, "_last_ev", None)
+        if not ev:
+            return ""
+        rms, raw, prob, gate = ev
+        erle = 20 * np.log10(max(raw, 1e-9) / max(rms, 1e-9))
+        return (f" (rms={rms:.4f} raw={raw:.4f} erle={erle:.0f}dB p={prob:.2f} "
+                f"gate={gate:.4f} veto={'on' if self.voice_veto else 'off'})")
 
     def _vetoed(self) -> bool:
         fn = self.voice_veto

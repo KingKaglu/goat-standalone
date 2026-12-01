@@ -213,6 +213,8 @@ if __name__ == "__main__":
     frames[256].save(os.path.join(root, "goat.ico"), format="ICO",
                      sizes=[(n, n) for n in frames],
                      append_images=[frames[n] for n in frames if n != 256])
+    # Linux (2026-11-22 port): desktops want a PNG (aeon.desktop, the window)
+    big.resize((256, 256), Image.LANCZOS).save(os.path.join(root, "aeon.png"))
     big.resize((512, 512), Image.LANCZOS).save(
         os.path.join(root, "python", "goat-icon-preview.png"))
     small.resize((64, 64), Image.LANCZOS).save(

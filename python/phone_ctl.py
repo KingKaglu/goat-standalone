@@ -9,12 +9,15 @@ phone shows the true level instead of guessing from key presses.
 import ctypes
 import os
 import subprocess
+import sys
 import threading
 import time
 
 _NOWIN = 0x08000000
 _tls = threading.local()
-_user32 = ctypes.windll.user32
+# Linux (2026-11-22 port): plat_linux stands in for pycaw / WMI / WinRT.
+_LINUX = sys.platform != "win32"
+_user32 = None if _LINUX else ctypes.windll.user32
 _MEDIA_INIT_LOCK = threading.Lock()
 _MEDIA_READY = threading.Event()
 _MEDIA_LOOP = None
@@ -51,6 +54,9 @@ def _endpoint():
 
 # ---- volume ----
 def volume() -> dict:
+    if _LINUX:
+        import plat_linux
+        return plat_linux.volume()
     try:
         ev = _endpoint()
         return {"vol": round(ev.GetMasterVolumeLevelScalar() * 100),
@@ -61,6 +67,9 @@ def volume() -> dict:
 
 def set_volume(pct) -> dict:
     pct = max(0, min(100, int(round(float(pct)))))
+    if _LINUX:
+        import plat_linux
+        return plat_linux.set_volume(pct)
     ev = _endpoint()
     ev.SetMasterVolumeLevelScalar(pct / 100.0, None)
     if pct > 0 and ev.GetMute():
@@ -69,6 +78,9 @@ def set_volume(pct) -> dict:
 
 
 def set_mute(on=None) -> dict:
+    if _LINUX:
+        import plat_linux
+        return plat_linux.set_mute(None if on is None else bool(on))
     ev = _endpoint()
     on = (not ev.GetMute()) if on is None else bool(on)
     ev.SetMute(1 if on else 0, None)
@@ -101,6 +113,9 @@ def _read_brightness():
 def brightness(max_age: float = 60.0):
     """Cached value now; a stale cache refreshes in the background so the
     tab never waits on PowerShell."""
+    if _LINUX:
+        import plat_linux
+        return plat_linux.brightness()
     if time.time() - _bright["t"] > max_age and not _bright["busy"]:
         _bright["busy"] = True
         threading.Thread(target=_read_brightness, daemon=True).start()
@@ -109,6 +124,9 @@ def brightness(max_age: float = 60.0):
 
 def set_brightness(pct) -> int:
     pct = max(0, min(100, int(round(float(pct)))))
+    if _LINUX:
+        import plat_linux
+        return plat_linux.set_brightness(pct)
     _ps("Get-CimInstance -Namespace root/WMI -ClassName "
         "WmiMonitorBrightnessMethods -ErrorAction Stop | Invoke-CimMethod "
         f"-MethodName WmiSetBrightness -Arguments @{{Timeout=1;Brightness={pct}}}"
@@ -188,6 +206,9 @@ def media():
     request. WinRT media session interfaces are apartment-bound, so keep all
     calls on one persistent loop thread and return only plain Python data.
     """
+    if _LINUX:
+        import plat_linux
+        return plat_linux.media()
     try:
         import asyncio
 
@@ -217,7 +238,11 @@ def _pname(pid: int) -> str:
 
 def windows(limit: int = 14) -> list:
     import screen_hands
-    fg = _user32.GetForegroundWindow()
+    if _LINUX:
+        w = screen_hands.foreground()
+        fg = w["hwnd"] if w else 0
+    else:
+        fg = _user32.GetForegroundWindow()
     me = os.getpid()
     out = []
     for w in screen_hands.windows():
@@ -263,6 +288,12 @@ def type_text(text: str, enter: bool = False) -> str:
 
 
 def screen_off() -> str:
+    if _LINUX:   # GNOME blanks on its own power-saving path
+        import plat_linux
+        plat_linux.ok(["busctl", "--user", "call", "org.gnome.ScreenSaver",
+                       "/org/gnome/ScreenSaver", "org.gnome.ScreenSaver",
+                       "SetActive", "b", "true"])
+        return "screen off"
     # PostMessage, not SendMessage: a hung window must not hang the remote.
     _user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)
     return "screen off"

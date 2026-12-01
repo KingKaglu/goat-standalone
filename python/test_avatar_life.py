@@ -44,6 +44,28 @@ def main():
     check("expressions move smoothly (no pops)", jump < 0.12, round(jump, 3))
     nod = max(abs(a[7] - b[7]) for a, b in zip(rows, rows[1:]))
     check("nods move, never snap", nod < 0.6, round(nod, 3))
+    def rate(st, secs=120.0):
+        life, n, prev = al.Life(random.Random(7)), 0, 0.0
+        for _ in range(int(secs * 60)):
+            life.step(1 / 60, 0.0, st)
+            n += prev < 0.5 <= life.blink
+            prev = life.blink
+        return n
+    sp, wk = rate("speaking"), rate("working")
+    check("blinks more while talking than while reading", sp > 1.5 * wk, (sp, wk))
+    life = al.Life(random.Random(3))
+    life.step(1 / 60, 0.0, "idle")
+    life._gtx, life._gty, life._gaze_at = 0.8, 0.0, 1e9
+    for _ in range(9):                      # 150 ms: a 24-degree saccade is ~100 ms
+        life.step(1 / 60, 0.0, "idle")
+    check("a big saccade lands in ~0.1 s", abs(life.gx - 0.8) < 0.01, round(life.gx, 3))
+    import lipsync
+    ls = lipsync.LipSync(16000)
+    import numpy as np
+    ls.push(np.zeros(160, np.float32), t=1.0)
+    ls.push(np.full(160, 0.3, np.float32), t=1.07)
+    check("lip-sync reads ahead of the sound", ls.now(t=1.0, ahead=0.13)["lv"] > 0.1
+          and ls.now(t=1.0)["lv"] < 0.01)
     w = al.grid(2.5, range(7))
     check("grid weights sum to 1", abs(sum(x[1] for x in w) - 1) < 1e-9 and w[0][0] == 2)
     print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED: {fails}")

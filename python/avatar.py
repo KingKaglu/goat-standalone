@@ -23,7 +23,7 @@ import random
 import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import (QBrush, QColor, QImage, QPainter, QPainterPath, QPen,
+from PySide6.QtGui import (QBrush, QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
                            QPixmap, QRadialGradient)
 
 import avatar_life
@@ -278,7 +278,7 @@ class AvatarWindow(QWidget):
             add(lo_b, "e0_m0" if lv == 0 else f"e0_o{lv}", wn * ro * w)
             add(lo_b, "e0_m0" if lv == 0 else f"w_m{lv}", wn * wi * w)
             add(lo_b, f"S_m{lv}", big * w)
-        hp = min(1.0, s * 1.15) if "bh_e0" in up_b else 0.0
+        hp = min(1.0, getattr(L, "cheek", s) * 1.15) if "bh_e0" in up_b else 0.0   # cheeks lag the mouth
         u, f = max(0.0, L.brow), max(0.0, -L.brow)
         if "bu_e0" not in up_b:
             u = f = 0.0
@@ -314,8 +314,36 @@ class AvatarWindow(QWidget):
         for pm, w in layers:
             q.setOpacity(min(1.0, w))
             q.drawPixmap(0, 0, pm)
+        q.setOpacity(1.0)            # fill any alpha the weighted blend lost with the neutral face,
+        q.setCompositionMode(QPainter.CompositionMode_DestinationOver)   # so nothing shows through her
+        lo_b, up_b = self._split
+        q.drawPixmap(0, 0, lo_b["e0_m0"])
+        q.drawPixmap(0, 0, up_b["e0_m0"])
+        if os.environ.get("GOAT_AVATAR_LIGHT") == "on":   # off by his ask: no added light on her
+            self._light(q, buf.width(), buf.height())
         q.end()
         return buf
+
+    def _light(self, q, w, h):
+        """Light rig on the cut-out face (SourceAtop keeps the alpha): soft warm
+        key from upper left, gentle falloff to the lower right, and a cyan rim
+        from the aura behind her that brightens while she speaks."""
+        L = self._life
+        talk = min(1.0, max(0.0, L.open))
+        q.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+        key = QLinearGradient(QPointF(w * 0.15, h * 0.05), QPointF(w * 0.85, h * 0.95))
+        key.setColorAt(0.0, QColor(255, 236, 214, 34))
+        key.setColorAt(0.45, QColor(255, 236, 214, 0))
+        key.setColorAt(0.75, QColor(10, 20, 30, 0))
+        key.setColorAt(1.0, QColor(10, 20, 30, 70))
+        q.fillRect(0, 0, w, h, QBrush(key))
+        a = int(26 + 34 * talk)
+        for x0, x1 in ((0.0, 0.22), (1.0, 0.78)):        # rim on both edges
+            rim = QLinearGradient(QPointF(w * x0, 0), QPointF(w * x1, 0))
+            rim.setColorAt(0.0, QColor(90, 240, 230, a))
+            rim.setColorAt(1.0, QColor(90, 240, 230, 0))
+            q.fillRect(0, 0, w, h, QBrush(rim))
+        q.setCompositionMode(QPainter.CompositionMode_SourceOver)
 
     def _pick(self, fr):
         """Frames to draw: [(pixmap, opacity)] from blink, mouth level and gaze."""
@@ -351,12 +379,13 @@ class AvatarWindow(QWidget):
             bob = 0.0
         x = (self.width() - w) / 2
         y = (self.height() - h) / 2 + bob if self._centred else 10 + bob
-        aura = QRadialGradient(QPointF(x + w / 2, y + h * 0.36), w * 0.75)
-        aura.setColorAt(0.0, QColor(80, 235, 225, int(40 + 70 * g)))
-        aura.setColorAt(1.0, QColor(80, 235, 225, 0))
-        p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(aura))
-        p.drawEllipse(QPointF(x + w / 2, y + h * 0.36), w * 0.75, w * 0.75)
+        if not split:            # living bust: no aura (it clipped into a teal box), just her
+          aura = QRadialGradient(QPointF(x + w / 2, y + h * 0.36), w * 0.75)
+          aura.setColorAt(0.0, QColor(80, 235, 225, int(40 + 70 * g)))
+          aura.setColorAt(1.0, QColor(80, 235, 225, 0))
+          p.setPen(Qt.NoPen)
+          p.setBrush(QBrush(aura))
+          p.drawEllipse(QPointF(x + w / 2, y + h * 0.36), w * 0.75, w * 0.75)
         if split:            # living face: head tilt/nod, sway, breathing (avatar_life)
             L, k = self._life, w / 300.0
             p.translate(x + w / 2 + L.sway * k, y + h + (L.nod + L.breath * 0.6) * k)
@@ -650,6 +679,24 @@ class AvatarWindow(QWidget):
     def moveEvent(self, e):
         super().moveEvent(e)
         self._save_pos()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if self.isWindow():          # the floating face follows him across workspaces
+            QTimer.singleShot(200, self._sticky)
+
+    def _sticky(self):
+        """xcb/GNOME: Qt.Tool windows live on one workspace only; pin to all (2026-11-27)."""
+        import shutil
+        import subprocess
+        from PySide6.QtGui import QGuiApplication
+        if (self.isVisible() and QGuiApplication.platformName() == "xcb"
+                and shutil.which("xdotool")):
+            try:
+                subprocess.Popen(["xdotool", "set_desktop_for_window", str(int(self.winId())), "-1"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:  # noqa: BLE001 — cosmetic
+                pass
 
     def mouseDoubleClickEvent(self, _e):
         self.activated.emit()

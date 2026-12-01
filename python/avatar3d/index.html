@@ -1,0 +1,302 @@
+<!doctype html>
+<!-- Aeon's human face (his ask 2026-11-25): a realistic 3D head with ARKit
+     blendshapes + visemes, lip-synced to Aeon's own voice.
+     Python drives it: aeon.feed(level, state, bright, lip) where lip =
+     {lv, aa, ee, oo, ss} from python/lipsync.py (spectral mouth shapes,
+     stamped at the moment the sound leaves the speaker).
+     Realism pass (11-25, "she looks plastic / AI slop"): soft-wrap skin
+     shading (fake subsurface), shadows from hair and head, non-metal hair with
+     real alpha blending, wet eyes, neutral tone mapping, film grain; eyes lock
+     on the camera (counter-rotate against head motion) with real saccades. -->
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+#wrap{position:fixed;inset:0;-webkit-mask-image:radial-gradient(ellipse 62% 78% at 50% 40%,#000 55%,transparent 100%),linear-gradient(#000 70%,transparent 98%);-webkit-mask-composite:source-in;mask-composite:intersect}
+canvas{display:block}
+#grain{position:absolute;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./jsm/"}}</script>
+</head><body><div id="wrap"><canvas id="grain"></canvas></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const Q = new URLSearchParams(location.search);
+const wrap = document.getElementById('wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.max(2, Math.min(devicePixelRatio * 1.5, 3)));   // supersampled: fine skin and hair detail
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;     // keeps skin hues true (ACES pushed it orange/waxy)
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+// film grain: a camera image always has some; perfectly clean CG reads as fake
+const grain = document.getElementById('grain'); grain.width = grain.height = 256;
+{ const g = grain.getContext('2d'), d = g.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (Math.random() - 0.5) * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0); grain.style.width = grain.style.height = '200%';
+  grain.style.backgroundImage = `url(${grain.toDataURL()})`; grain.getContext('2d').clearRect(0, 0, 256, 256); grain.style.backgroundSize = '256px'; }
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.5, 100);
+camera.position.set(0.45, 0.55, 9.2);          // a touch off-axis: a dead-centre mirror pose looks synthetic
+camera.lookAt(0.05, 0.15, 0);
+
+// Portrait lighting: one soft warm key that casts shadows, a weak fill, a faint cool
+// edge for separation (the old strong cyan rims painted blue streaks in her hair).
+scene.add(new THREE.HemisphereLight(0xfff4ec, 0x2a1d18, 0.35));
+const key = new THREE.DirectionalLight(0xfff2e8, 2.5); key.position.set(-4.2, 3.4, 4.6);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025;
+Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 20 });
+scene.add(key); scene.add(key.target); key.target.position.set(0, 0.3, 0);
+const fill = new THREE.DirectionalLight(0xe9e4f0, 0.38); fill.position.set(4, 0.5, 4); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbfe6ff, 0.9); rim.position.set(2.5, 3, -5); scene.add(rim);
+
+// Soft-wrap diffuse: light bleeds past the terminator, more in red (light travels
+// under skin), so shadows on the face are warm and soft instead of grey plastic.
+function skinShader(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
+    THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+      'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+      `float nlw = dot( geometryNormal, directLight.direction );
+       vec3 wrapK = vec3( 0.40, 0.22, 0.18 );
+       vec3 sss = clamp( ( vec3( nlw ) + wrapK ) / ( 1.0 + wrapK ), 0.0, 1.0 );
+       sss *= mix( vec3( 1.0 ), vec3( 1.0, 0.88, 0.84 ), 1.0 - saturate( nlw * 2.0 ) );
+       reflectedLight.directDiffuse += sss * directLight.color * BRDF_Lambert( material.diffuseColor );`));
+}
+
+let head = null, face = null, ready = false;
+const ktx2 = new KTX2Loader().setTranscoderPath('./jsm/libs/basis/').detectSupport(renderer);
+const MODEL = Q.get('model') || 'woman.glb';
+let morphs = [], lidMeshes = [], bone = null, neck = null, baseQ = null, neckQ = null;
+const eyes = [];   // {b: bone, rest: local quat, fwd: local forward axis}
+new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).load('./' + MODEL, (g) => {
+  head = g.scene;
+  scene.add(head);
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  head.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      const mats = [].concat(o.material);
+      const out = mats.map((m) => {
+        for (const t of ['map', 'normalMap', 'roughnessMap', 'aoMap']) if (m[t]) { m[t].anisotropy = aniso; m[t].needsUpdate = true; }
+        const n = (m.name || '') + ' ' + o.name;
+        if (/^(Head|Body)\b/.test(m.name || '') || /Head_Mesh|Body_Mesh/.test(o.name)) {
+          const p = new THREE.MeshPhysicalMaterial();
+          THREE.MeshStandardMaterial.prototype.copy.call(p, m);
+          p.metalness = 0; p.roughness = 1.0; p.envMapIntensity = 0.3;
+          if (p.normalScale) p.normalScale.set(1.15, 1.15);
+          p.specularIntensity = 0.4; p.specularColor = new THREE.Color(0xffffff);
+          p.sheen = 0; p.clearcoat = 0.06; p.clearcoatRoughness = 0.5;   // thin oily layer = skin, not wax
+          p.onBeforeCompile = skinShader; p.customProgramCacheKey = () => 'skin-wrap';
+          return p;
+        }
+        if (/hair/i.test(n)) {          // card hair: no metal (that was the pink/blue chrome), true alpha
+          m.metalness = 0; m.roughness = 0.62; m.envMapIntensity = 0.25;
+          m.color?.multiplyScalar(0.8);
+          if (m.transparent || m.alphaMode === 'BLEND' || /_1/.test(o.name)) {
+            m.transparent = true; m.depthWrite = false; m.alphaTest = 0.3; o.renderOrder = 3;   // low cutoff left a brown veil on her forehead
+          } else { m.transparent = false; m.alphaTest = 0.5; m.alphaToCoverage = true; m.depthWrite = true; o.renderOrder = 2; }
+          o.receiveShadow = true; o.castShadow = false;   // card hair threw a hard-edged slab of shadow over the face
+          return m;
+        }
+        if (/^Eyes$/.test(m.name || '')) { m.metalness = 0; m.roughness = 0.06; m.envMapIntensity = 0.9; o.castShadow = false; }   // wet eye: catches the key light
+        if (/Teeth/i.test(n)) { m.metalness = 0; m.roughness = 0.35; m.color?.multiply(new THREE.Color(0.7, 0.67, 0.62)); /* teeth sit in shade; bright ones read as dentures */ o.castShadow = false; }
+        if (/Tongue/i.test(n)) { m.metalness = 0; m.roughness = 0.4; o.castShadow = false; }
+        if (/EyeAO|Eyelash/i.test(n)) { o.castShadow = false; m.metalness = 0; }
+        if (/look|shoes/i.test(n)) { m.metalness = 0; }
+        return m;
+      });
+      o.material = Array.isArray(o.material) ? out : out[0];
+      if (o.morphTargetDictionary) { morphs.push(o); if (!/Eye_Mesh/.test(o.name)) lidMeshes.push(o); }
+    }
+    if (o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary.jawOpen !== undefined && !face) face = o;
+    if (o.isBone && /^(LeftEye|RightEye)$/.test(o.name)) eyes.push({ b: o });
+    if (o.isBone && o.name === 'Head') bone = o;
+    if (o.isBone && o.name === 'Neck') neck = o;
+  });
+  if (bone) {                     // rigged full body: lower the arms, frame head + shoulders
+    head.traverse((o) => { if (o.isBone && /^(Left|Right)Arm$/.test(o.name)) o.rotation.x += 1.25; });
+    head.updateMatrixWorld(true);
+    const p = bone.getWorldPosition(new THREE.Vector3());
+    const k = 3.0 / 0.40; head.scale.setScalar(k);
+    head.position.set(-p.x * k, -p.y * k - 0.35, -p.z * k);
+    baseQ = bone.quaternion.clone(); neckQ = neck ? neck.quaternion.clone() : null;
+    head.updateMatrixWorld(true);
+    // at rest the face looks down world +Z; remember that axis in each eye's own frame
+    for (const e of eyes) {
+      e.rest = e.b.quaternion.clone();
+      const qw = e.b.getWorldQuaternion(new THREE.Quaternion());
+      e.fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(qw.invert()).normalize();
+    }
+  } else {                        // bare head (facecap)
+    const box = new THREE.Box3().setFromObject(head), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const k = 3.4 / s.y; head.scale.multiplyScalar(k); head.position.sub(c.multiplyScalar(k));
+  }
+  head.userData.base = head.position.clone();
+  ready = !!face;
+  document.title = ready ? 'aeon-face:ready' : 'aeon-face:no-morphs';
+}, undefined, (e) => { document.title = 'aeon-face:error ' + e; });
+
+// ---- driving state (Python calls aeon.feed) ----
+const S = { level: 0, state: 'idle', bright: 0, lip: null, lipAt: -9, t: 0,
+            open: 0, v: { aa: 0, ee: 0, oo: 0, ss: 0 }, lvSlow: 0, nodV: 0, nod: 0,
+            blink: 0, blinkAt: 1.2, dbl: false,
+            gx: 0, gy: 0, gxTo: 0, gyTo: 0, gazeAt: 0.5, away: 0,
+            hx: 0, hy: 0 };
+window.aeon = {
+  feed(level, state, bright, lip) {
+    S.level = Math.max(0, +level || 0); S.state = state || 'idle'; S.bright = +bright || 0;
+    if (lip) { S.lip = lip; S.lipAt = S.t; }
+  },
+  snap() { return renderer.domElement.toDataURL('image/png'); },
+  ok() { return ready; },
+  dbg() { return JSON.stringify(eyes.map(e => { const q = e.b.getWorldQuaternion(new THREE.Quaternion()); const f = e.fwd.clone().applyQuaternion(q); const p = e.b.getWorldPosition(new THREE.Vector3()); const d = camera.position.clone().sub(p).normalize(); return {n: e.b.name, f: f.toArray().map(x => +x.toFixed(3)), d: d.toArray().map(x => +x.toFixed(3)), fwd: e.fwd.toArray().map(x => +x.toFixed(3))}; })); },
+};
+const alias = (n) => n.replace(/_L$/, 'Left').replace(/_R$/, 'Right');
+const setOn = (list, n, v) => { v = Math.max(0, Math.min(1, v)); const a = alias(n);
+  for (const m of list) { const d = m.morphTargetDictionary; const i = d[n] ?? d[a]; if (i !== undefined) m.morphTargetInfluences[i] = v; } };
+const set = (n, v) => setOn(morphs, n, v);
+const M = {};
+const follow = (cur, to, up, down, dt) => cur + (to - cur) * (1 - Math.exp(-dt * (to > cur ? up : down)));
+const want = (n, v, rate, dt) => { M[n] = follow(M[n] || 0, v, rate, rate, dt); set(n, M[n]); };
+// smooth value noise, for idle drift that never visibly loops
+const noise = (x, seed) => { const i = Math.floor(x), f = x - i, h = (n) => { const s = Math.sin((n + seed * 57.3) * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const u = f * f * (3 - 2 * f); return (h(i) * (1 - u) + h(i + 1) * u) * 2 - 1; };
+
+const clock = new THREE.Clock();
+const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tgt = new THREE.Vector3(), eul = new THREE.Euler();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.1); S.t += dt;
+  grain.style.transform = `translate(${(Math.random() * 30) | 0}px,${(Math.random() * 30) | 0}px)`;
+  if (ready) animate(dt);
+  renderer.render(scene, camera);
+}
+function animate(dt) {
+  const st = S.state, speaking = st === 'speaking', think = st === 'thinking' || st === 'working';
+
+  // ---- mouth: loudness = how far it opens, spectrum = which shape ----
+  const fresh = S.lip && S.t - S.lipAt < 0.15;
+  const lv = speaking ? (fresh ? S.lip.lv : S.level) : 0;
+  S.pk = Math.max(lv, 0.03, (S.pk || 0.08) * Math.exp(-dt / 2.5));   // auto-level: loud or quiet voice, same mouth range
+  const target = speaking ? Math.min(1, Math.pow(lv / S.pk, 0.8)) * 0.85 : 0;
+  S.open = follow(S.open, target, 32, 20, dt);            // fast attack, quick but not snapping close
+  let sh;
+  if (fresh) sh = S.lip;
+  else {                                                   // older feed: brightness only
+    const br = S.bright || 0, hiss = br > 0.95 ? Math.min(1, (br - 0.95) * 3) : 0;
+    sh = { aa: Math.max(0, 1 - Math.abs(br - 0.3) * 3), ee: Math.max(0, Math.min(1, (br - 0.36) / 0.25)) * (1 - hiss),
+           oo: Math.max(0, Math.min(1, (0.2 - br) / 0.09)), ss: hiss };
+  }
+  for (const k of ['aa', 'ee', 'oo', 'ss']) S.v[k] = follow(S.v[k], speaking ? (sh[k] || 0) : 0, 26, 16, dt);
+  const o = S.open, V = S.v, gap = speaking && lv < 0.006;
+  const sum = V.aa + V.ee + V.oo + 1e-3, neutral = Math.max(0, 1 - V.aa - V.ee - V.oo);
+  if (face && face.morphTargetDictionary.viseme_aa !== undefined) {
+    want('viseme_aa', o * (V.aa / sum * (1 - neutral) + 0.5 * neutral) * 0.8, 40, dt);
+    want('viseme_E', o * (V.ee / sum) * (1 - neutral) * 0.75, 40, dt);
+    want('viseme_I', o * (V.ee / sum) * (1 - neutral) * 0.3, 40, dt);
+    want('viseme_O', o * (V.oo / sum) * (1 - neutral) * 0.85, 40, dt);
+    want('viseme_U', o * (V.oo / sum) * (1 - neutral) * 0.4, 40, dt);
+    want('viseme_SS', speaking ? V.ss * 0.55 : 0, 40, dt);
+    want('jawOpen', o * (0.06 + 0.12 * V.aa), 40, dt);
+    want('viseme_PP', gap ? 0.3 : 0, 25, dt);              // lips meet between words
+  } else {
+    want('jawOpen', o * 0.5, 30, dt);
+    want('mouthFunnel', o * V.oo * 0.7, 25, dt); want('mouthPucker', o * V.oo * 0.4, 25, dt);
+    want('mouthStretch_L', o * V.ee * 0.5, 25, dt); want('mouthStretch_R', o * V.ee * 0.5, 25, dt);
+  }
+
+  // ---- expression: small and slow; a fixed grin is the "AI avatar" look ----
+  const warm = st === 'listening' ? 0.2 : speaking ? 0.12 + 0.06 * noise(S.t * 0.3, 7) : st === 'idle' || st === 'booting' ? 0.08 : 0.02;
+  want('mouthSmile_L', warm, 1.5, dt); want('mouthSmile_R', warm * 0.9, 1.5, dt);
+  want('cheekSquint_L', warm * 0.5, 1.5, dt); want('cheekSquint_R', warm * 0.45, 1.5, dt);
+  want('eyeSquint_L', warm * 0.35, 1.5, dt); want('eyeSquint_R', warm * 0.35, 1.5, dt);
+  S.lvSlow = follow(S.lvSlow, lv, 3, 3, dt);
+  const onset = speaking && lv - S.lvSlow > 0.025;         // a stressed syllable
+  want('browInnerUp', st === 'listening' ? 0.22 : think ? 0.15 : speaking ? (onset ? 0.3 : 0.06) : 0.04, onset ? 12 : 2, dt);
+  want('browOuterUp_L', speaking && onset ? 0.18 : 0, 8, dt); want('browOuterUp_R', speaking && onset ? 0.15 : 0, 8, dt);
+  want('browDown_L', think ? 0.22 : 0, 2, dt); want('browDown_R', think ? 0.18 : 0, 2, dt);
+  want('noseSneer_L', 0.04 * o, 10, dt);
+
+  // ---- gaze: eyes hold on him (the camera); saccades, glances away only to think ----
+  if (S.t >= S.gazeAt) {
+    if (think && S.away <= 0) {                           // recall: look up and to one side, then back
+      const side = Math.random() < 0.7 ? -1 : 1;
+      S.gxTo = side * (0.16 + Math.random() * 0.1); S.gyTo = 0.08 + Math.random() * 0.08;
+      S.away = 1; S.gazeAt = S.t + 1.0 + Math.random() * 1.4;
+    } else if (!think && !speaking && st !== 'listening' && Math.random() < 0.18 && S.away <= 0) {
+      S.gxTo = (Math.random() - 0.5) * 0.3; S.gyTo = -0.06 - Math.random() * 0.06;   // idle: brief glance down-aside
+      S.away = 1; S.gazeAt = S.t + 0.5 + Math.random() * 0.8;
+    } else {                                              // back on him, tiny fixational jitter
+      const small = st === 'listening' || speaking ? 0.012 : 0.02;
+      S.gxTo = (Math.random() - 0.5) * small * 2; S.gyTo = (Math.random() - 0.5) * small * 1.5;
+      S.away = 0; S.gazeAt = S.t + (think ? 0.8 : 0.7 + Math.random() * 2.2);
+    }
+    if (Math.abs(S.gxTo - S.gx) > 0.12 && Math.random() < 0.6) S.blinkAt = S.t + 0.02;   // big saccades come with a blink
+  }
+  S.gx = follow(S.gx, S.gxTo, 28, 28, dt); S.gy = follow(S.gy, S.gyTo, 28, 28, dt);   // saccade: ~60 ms
+
+  // ---- blink: fast close, slower open, sometimes double ----
+  if (S.t >= S.blinkAt) { S.blink = 0.0001; S.blinkAt = S.t + 2 + Math.random() * 4.5; if (Math.random() < 0.12) S.dbl = true; }
+  let b = 0;
+  if (S.blink > 0) { S.blink += dt; const x = S.blink; b = x < 0.07 ? x / 0.07 : x < 0.1 ? 1 : Math.max(0, 1 - (x - 0.1) / 0.16);
+    if (x > 0.26) { S.blink = 0; if (S.dbl) { S.dbl = false; S.blinkAt = S.t + 0.12; } } }
+  set('eyeBlink_L', b); set('eyeBlink_R', b);
+
+  // ---- head: slow noise drift, nod on stressed syllables, turn a bit toward a glance ----
+  if (onset) S.nodV += 0.6;
+  S.nodV += (-S.nod * 60 - S.nodV * 11) * dt; S.nod += S.nodV * dt;    // damped spring
+  const drift = speaking ? 1 : 0.6;
+  S.hx = follow(S.hx, S.gy * 0.35, 2.2, 2.2, dt); S.hy = follow(S.hy, S.gx * 0.4, 2.2, 2.2, dt);
+  const pitch = (noise(S.t * 0.23, 1) * 0.025 + S.nod * 0.05) * drift - S.hx + Math.sin(S.t * 1.4) * 0.004;
+  const yaw = Q.has('hy') ? +Q.get('hy') : noise(S.t * 0.17, 2) * 0.05 * drift + S.hy;
+  const roll = (st === 'listening' ? 0.06 : 0) + noise(S.t * 0.13, 3) * 0.025;
+  if (bone) {
+    eul.set(-pitch, yaw, roll); bone.quaternion.copy(baseQ).multiply(tmpQ.setFromEuler(eul));
+    if (neck) { eul.set(-pitch * 0.4, yaw * 0.4, 0); neck.quaternion.copy(neckQ).multiply(tmpQ.setFromEuler(eul)); }
+    head.updateMatrixWorld(true);
+    // eyes: aim at the camera (+ saccade offset), whatever the head does
+    tgt.set(camera.position.x + S.gx * 9, camera.position.y + S.gy * 9, camera.position.z);
+    let down = 0;
+    for (const e of eyes) {
+      if (!e.rest || Q.has('noeyes')) continue;
+      e.b.quaternion.copy(e.rest); e.b.updateMatrixWorld(true);
+      const qw = e.b.getWorldQuaternion(tmpQ);
+      const f = tmpV.copy(e.fwd).applyQuaternion(qw);
+      const d = e.b.getWorldPosition(new THREE.Vector3()).sub(tgt).negate().normalize();
+      const dq = tmpQ2.setFromUnitVectors(f, d), ang = 2 * Math.acos(Math.min(1, Math.abs(dq.w)));
+      if (ang > 0.5) dq.slerp(new THREE.Quaternion(), 1 - 0.5 / ang);
+      const pw = e.b.parent.getWorldQuaternion(new THREE.Quaternion());
+      e.b.quaternion.copy(pw.clone().invert().multiply(dq).multiply(qw));
+      down += (f.y - d.y) * 0.5;
+    }
+    // lids ride with the eye: looking down drops the upper lid
+    setOn(lidMeshes, 'eyeLookDown_L', down * 2.2); setOn(lidMeshes, 'eyeLookDown_R', down * 2.2);
+    setOn(lidMeshes, 'eyeLookUp_L', -down * 1.5); setOn(lidMeshes, 'eyeLookUp_R', -down * 1.5);
+  } else {
+    head.rotation.set(pitch, yaw, roll);
+    const lx = Math.max(0, S.gx), rx = Math.max(0, -S.gx), up = Math.max(0, S.gy), dn = Math.max(0, -S.gy);
+    set('eyeLookOut_L', lx * 3); set('eyeLookIn_R', lx * 3); set('eyeLookIn_L', rx * 3); set('eyeLookOut_R', rx * 3);
+    set('eyeLookUp_L', up * 3); set('eyeLookUp_R', up * 3); set('eyeLookDown_L', dn * 3); set('eyeLookDown_R', dn * 3);
+  }
+  head.position.y = head.userData.base.y + Math.sin(S.t * 1.5) * 0.008;     // breathing
+  rim.intensity = 0.9 + (st === 'listening' ? 0.4 : 0) + (speaking ? o * 0.5 : 0);
+}
+frame();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+if (Q.has('demo')) setInterval(() => { const t = performance.now();
+  const ph = Math.floor(t / 180) % 5, k = ['aa', 'ee', 'oo', 'ss', 'aa'][ph];
+  const lip = { lv: Q.has('lv') ? +Q.get('lv') : Math.abs(Math.sin(t / 140)) * 0.09 * (Math.sin(t / 900) > -0.3), aa: 0, ee: 0, oo: 0, ss: 0 };
+  if (Q.has('v')) lip[Q.get('v')] = 1; else lip[k] = 1;
+  aeon.feed(lip.lv, Q.get('state') || 'speaking', 0, lip); }, 33);
+</script></body></html>

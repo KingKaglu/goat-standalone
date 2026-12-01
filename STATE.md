@@ -3,6 +3,64 @@
 Current design: ONE Claude brain that speaks and sees (see first section). Older history, including the removed talk lane / front desk / Gemini, lives in STATE-archive.md — grep it, never load it whole. Keep this file under ~450 lines: when it grows, move the oldest sections to the archive.
 
 
+## Minimize made Aeon vanish (2026-11-27)
+- Root cause (xcb/GNOME): collapse() withdrew the main window (no dock/alt-tab/overview) and the island/avatar are Qt.Tool = pinned to ONE workspace + skip taskbar; a workspace switch left nothing. Fix: ui_qt.x11_sticky (xdotool _NET_WM_DESKTOP=-1) on island + floating avatar; on Linux collapse keeps the window minimized instead of hide(); changeEvent un-minimize (dock/alt-tab) folds the island (_unfolded); expand keeps maximized state. Windows path unchanged.
+
+## Avatar mouth: real jaw drop (2026-11-26)
+- Lip retarget only parted lips over fixed teeth. bake.py MOUTHS = (lip, jaw) per level; jaw adds kp19/17 deltas so chin + lower teeth move. Re-baked e*_m*, o*, s/S/w mouths (`--mouths-only`), bands+matte redone; old bank in bust/*.lipsonly.
+
+## Human face replaces the home orb (2026-11-25, uncommitted)
+- 11-26 bust: HomeFace now shows head+shoulders (workspace/avatar-face/bust, 27 LivePortrait frames 576x896) with the backdrop cut out: ONE rembg u2net_human_seg mask from e0_m0 applied to all frames (avatar-face/cut.py → bust/cut/*.png, manifest shape=bust) so cross-fades never shimmer; no circle/ring, cyan aura swells with voice. avatar.FACE_DIR = GOAT_AVATAR_FACE or bust/cut or frames. birefnet-portrait gets OOM-killed (6 GB RAM) — use u2net_human_seg. ~/projects and ~/tools now symlink to /data (49 GB partition, in fstab).
+- 11-26: photo face (avatar.HomeFace) now sits in home_presence where the orb was (ui_qt home_face, Presence skips painting = orb hidden, code kept; GOAT_AVATAR_STYLE=sphere/human brings orb/3D back). No floating window while HomeFace is up.
+- Fix 11-25: home no longer flips to chat when he talks if the face is up; lip-sync calmer, visemes only on rigged models. Floating avatar.py off (GOAT_AVATAR=off drop-in + workspace/avatar.off), he hated it.
+- Realism pass 11-25 ("plastic, AI slop"): python/lipsync.py = per-block FFT mouth features {lv,aa,ee,oo,ss} (tuned on real speech: father/see/who/miss), stamped at hearing time (stream out latency); audio_io._lip_push → ui tick → FaceView.feed(...,lip). index.html: auto-levelled jaw, viseme blend, eye BONES aim at camera (counter-rotate head; verified), saccades/blink-with-saccade, noise head drift + nods on stressed onsets, Neutral tonemap, PCF shadows (hair casts none: hard slab on forehead), soft-wrap SSS skin shader, hair metalness 0 + real alpha (blend layer alphaTest .3), wet eyes, darker teeth, film grain, camera off-axis. Debug: AEON_DEMO_Q="&state=listening&hy=0.25&v=aa&lv=0", aeon.dbg(). Needs GOAT restart to take effect.
+- Lip-sync 11-25: audio_io.out_bright = rms(diff)/rms of the played block (Aeon voice: <0.15 round, ~0.26 aa, 0.4-0.8 ee, >1 s), fed as 3rd arg to aeon.feed → visemes O/U, aa, E/I, SS, PP in gaps. Skin = MeshPhysical + sheen, warmer fill. Demo: AEON_DEMO_Q="&lv=0.13&bright=0.26".
+- His ask: realistic 3D talking woman instead of the sphere, blending into the room. `python/avatar_human.py`
+  (QWebEngineView over `home_presence`, loopback http server for `python/avatar3d/`: three.js r170 vendored,
+  `index.html` drives ARKit blendshapes + visemes from `audio.out_level`/state: jaw, vowel shapes, blink,
+  gaze, nods, listening tilt, thinking look-away; cyan halo rim light, edge mask fades into the room).
+- Model `avatar3d/woman.glb` = TalkingHead's Avaturn sample (photoreal, non-commercial; *.glb gitignored),
+  `facecap.glb` = bare head fallback. `GOAT_AVATAR_STYLE=sphere` brings the orb back, `GOAT_AVATAR_MODEL=x.glb`.
+- Only in the real app: needs `Qt.AA_ShareOpenGLContexts` (set in main()); test windows skip it.
+  Demo: `.venv/bin/python python/avatar_human.py [out.png] [model.glb]`. Verified in GoatWindow (ready, 396 px).
+
+## v12 face, his "simpler, more futuristic" redesign (2026-11-25, uncommitted)
+- Mockup: workspace/aeon-redesign/mockup.html|png (he approved it). Theme "aeon" = v12 (flag "v12",
+  `GoatWindow._apply_v12`); the v11 face kept as "aeon v11". DESIGN_VERSION 12 reseats the theme once.
+- v12: near-black room, cyan glass orb (`Presence._orb`) + cyan halo (theme "halo"), lime only on send /
+  listening; top bar = AEON wordmark + status capsule (chips in `_chip_box`, hidden); rail flat, 4 ghost
+  icons (`line_icon`), other pages via Ctrl K; Home without desk/ambient, greeting under the orb;
+  composer without attach/mic (Ctrl O / Ctrl M); Claude's column floats as a card top-right
+  (`_floating`, `_place_card`, `WorkColumn.set_card`, Details opens the steps).
+- Live window (work card while Aeon is folded) now default OFF: `live_window` added to DEFAULT_CFG
+  (before, the key was dropped on load so it could never be switched off). His order.
+- test_home_desk made face-aware. Pre-existing unrelated FAILs: test_engine_router (run_command),
+  test_self_update, test_child_guard, test_voice_hands_safety.
+
+## Folded island showed his Georgian as English (2026-11-24, uncommitted)
+- Cause: the island only showed live partials; `stt_whisper.Stream._peek_job` pinned them to
+  English, and `_run` passed Whisper's English guess for "ka?" clips. The final Georgian (Live ear)
+  never reached the island (`new_turn` cleared it).
+- Fix: peeks check language when Georgian is recent (`_ka_lately`); "ka?" partials not shown;
+  Live-ear Georgian answers shown as partials (`_show_live`); `Island.show_heard` holds his final
+  line 3.5 s or until the reply caption. test_island updated (40 pass).
+
+## Linux hands: hot corner + Aeon hands extension (2026-11-24)
+- Root cause of "clicks open the Activities overview": `ydotool mousemove
+  --absolute` slams the pointer to (0,0) first = GNOME hot corner. Fix:
+  `_flat_pointer` turns enable-hot-corners off while moving (verified: raw
+  move -> OverviewActive true, patched move -> false).
+- New GNOME Shell extension `linux/aeon-hands@kingkaglu` (D-Bus org.gnome.Shell
+  /org/kingkaglu/AeonHands: List, Activate, State min|max|restore|close, Warp,
+  Pointer, Overview). screen_hands_linux uses it via busctl when loaded
+  (move=Warp, cursor_pos, real window rects, focus/maximize/close ANY window),
+  else the old ydotool/AT-SPI paths. Verified in a nested
+  `dbus-run-session gnome-shell --devkit` (mutter-dev-bin installed).
+  Installed + in enabled-extensions; live only after his next login.
+  `python screen_hands_linux.py` = status, `... install` = reinstall.
+- Pre-existing test failures on Linux (same on old code): test_child_guard
+  (_user32), test_screen_live (click/wheel), test_live_eyes (7).
+
 ## v8 redesign, phase (c) home desk + ambient line (2026-10-24 ~22:35)
 - Home rebuilt (mockup A): centred greeting + "Saturday, 24 October · HH:MM ·
   Essen" (cfg "city"), window.home_presence (r 50 at 1x, 110-166 px tall),
@@ -719,3 +777,32 @@ VERIFIED: test_message_pop.py 19/19, test_bubble.py 40/40, preflight PASS.
 ## 2026-11-01 23:4x — invented-job claims + failed-reason logging (3b3f15c)
 - Voice said "Claude's already checking the markets" with no job; the make-the-claim-true gate then spawned a deep job from his bare "Is it?" (it bought SOL on demo). Now talk_brain.STATE_CLAIM_RE (already/currently/still) + Claude idle + no hand-off verb + no WORK_RE in his words = spoken correction, no job. Prompt line added too.
 - [engine] task_notification lines were cut at 200 chars by ids, so failed sub-task reasons never logged; now status + description + summary (400). [claude] job failed/limit reports keep 400 chars.
+
+- 2026-11-23: Shorts Maker ported to Linux at ~/projects/shorts-maker (npm in ~/.local/bin, whisper.cpp built from source, venv+yt-dlp in tools/python, data copied from Windows incl. keys). Runs as systemd --user unit `shorts-maker`; post-short skill copied to workspace/.claude/skills with Linux launcher. Only video player: ffplay (xdg default for mp4 is HandBrake).
+- 2026-11-23: video-studio (Remotion) ported to Linux: workspace/video-studio, npm install in remotion/, run with PATH=~/.local/bin:$PATH ~/.venv python remotion_export.py. New scenes remotion/src/fusion.tsx (fu_*), project fusion-sun (54 s, QC pass). Gotcha: scene <svg> must be position:absolute or the AbsoluteFill background paints over it.
+- 2026-11-23: fusion-sun v2 = detailed scenes (nuclei, 3D Torus helper with coils/field lines, NIF hohlraum, gain gauge); v1 kept as projects/fusion-sun/v1-*. QC pass 54.5 s.
+
+## 2026-11-23 reply-device fix
+- Bug: he talked to the laptop, replies kept playing on the phone. `_route(mic=True)` refused to take the voice back while any phone client had `t_in` < 120 s, and `t_in` moves on every phone clip incl. echo of GOAT's own voice, so it never expired.
+- Fix: `PhoneServer._from_phone` stamps `t_heard` (his real phone turns only); `goat_app._route` holds the phone only `PHONE_HOLD_S` = 30 s after that. Needs a restart to go live.
+
+## 2026-11-24 work hours on Linux
+- `work_hours` used Excel COM (Windows only). Linux path: `desk_hands._work_hours_lo` -> `python/lo_sheet.py` run by SYSTEM `/usr/bin/python3` (apt `python3-uno`), headless LibreOffice with private profile `~/.cache/goat-lo-profile`; sets, `calculateAll`, gets, store. Workbook found via `_find_workbook` (now `~/Downloads/Work-Hours-Pay.ods`). Refuses if the file is open in LibreOffice (lock file). Needs restart.
+- 2026-11-25: worker prompt: SPEED AND ACCURACY bullet in WORKER_ROLE; Linux HANDS line now names Linux verbs (was PowerShell/ms-settings). Needs restart.
+
+- 2026-11-25 talking avatar: python/avatar.py (default GOAT_AVATAR_STYLE=sphere: 3D energy sphere rippling with voice; =face: holo face, lip-sync from audio.out_level, blink/gaze/state), wired in ui_qt main() + tick. GOAT_AVATAR=off disables; workspace/avatar.off hides (right-click writes it, delete to show). Icon: aeon.png = round crop of ~/Pictures/goat/aeon-avatar.png (old: aeon-old-icon.png).
+- 2026-11-26 avatar expressions: bake.py --expr adds smile/big-smile/"ee" mouth banks + raised/knitted/smiling-eye brows x blink + per-mood gazes (LivePortrait, AdvancedLivePortrait deltas); bands.py finds the eye/mouth band; avatar.py splits every frame there and blends upper/lower exactly (Plus mode, 0.3 ms/frame). python/avatar_life.py = behaviour (springs, shaped blinks, saccades, phrase/emphasis brow+nod, listening tilt+nods, thinking frown+look up, working reading, asleep lids, breathing, sway); lip aa/ee/oo/ss pick mouth shapes. Test: test_avatar_life.py (in run_tests). HomeFace reload debounced (0.4 s per load).
+- 2026-11-26 face-motion research -> avatar_life.py: measured blink rates/shape (idle 17, talk 25, read 6 /min; fast close, 2-phase open, partial blinks), min-jerk saccades 37ms+2.7ms/deg with onset-locked blinks, eye-eye-mouth scanning, speaker gaze aversion, head follows eyes, lid follows down-gaze, brows lift on up-gaze, slow-fade smile + lagged cheeks (avatar.py hp), speech breathing, doubled listener nods. Lip lead: lipsync.now(ahead=) + ui_qt now feeds lip to the floating avatar (it got loudness only, shapes were random). Notes: workspace/avatar-face/face-motion-research.md. Needs restart.
+
+## 2026-11-26 lip-sync rebuild (his ask: "lips move super fast, don't match the words")
+- Cause 1: `lip.now(ahead=0.07)` could never read ahead — only the block just written was analysed, so the mouth trailed the sound.
+  Fix: `audio_io._lip_push` analyses the QUEUED voice up to `LIP_AHEAD_S`=0.15 s, each hop stamped with its hearing time; `clear_playback` clears it. UI reads `ahead=0.13`.
+- Cause 2: jaw tracked 10 ms loudness linearly with 22 ms attack + snap-shut → full-range flapping on every wiggle.
+  Fix: `avatar_life` jaw = dB vs running peak (`JAW_DB_GATE/FULL`), 35 ms pre-filter, critically damped spring `JAW_W`=34, max 0.85; lip-shape springs 16→11.
+  Sim (/tmp/lipsim, me.wav): jaw speed 4.4→2.4/s, lips lead sound ~50 ms, corr 0.91. Tune JAW_W (higher = snappier) if he wants more articulation.
+
+- 2026-11-27 music_duck (Linux): restore found no live stream when playback stopped mid-duck -> WirePlumber gave the next stream the ducked level, next duck saved it as original: 100->25->6->2% (Audacity silent). Fix: unrestored apps kept in _pending (+ .goat-duck.json), restored when a stream of theirs appears, and used as the true level if a duck hits first. Not committed.
+
+## 2026-12-01 01:00 UI fixes + avatar off
+- ui_qt.py: WorkColumn.card_height uses totalHeightForWidth (wrapped title was sliced); home face/orb height capped to window h-340*k so greeting+date never sink under the composer; "working" shown only on Claude's card when it is up (_card_shown blanks pill text + orb caption); rail icons get word labels (nav_labels, icon+word cell). Not committed: ui_qt.py carries a large uncommitted diff.
+- Avatar removed by his order: aeon.service.d/avatar.conf GOAT_AVATAR=off, STYLE=sphere (orb back). test_island "collapse hides the window" is stale (Linux minimizes since 11-27).
