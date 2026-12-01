@@ -599,24 +599,24 @@ def _greeting(lang: str = "en") -> str:
     h = datetime.datetime.now().hour
     if lang == "ka":
         if 5 <= h < 12:
-            part = "დილა მშვიდობისა, ბატონო"
+            part = "დილა მშვიდობისა, გიორგი"
         elif 12 <= h < 18:
-            part = "დღე მშვიდობისა, ბატონო"
+            part = "დღე მშვიდობისა, გიორგი"
         elif 18 <= h < 23:
-            part = "საღამო მშვიდობისა, ბატონო"
+            part = "საღამო მშვიდობისა, გიორგი"
         else:
-            part = "ისევ გვიან ფხიზლობ, ბატონო"
-        return (f"{part}. გოუთი ჩართულია — ერთი წამით ოთახს მოვუსმენ, "
+            part = "ისევ გვიან ფხიზლობ, გიორგი"
+        return (f"{part}. ეონი ჩართულია — ერთი წამით ოთახს მოვუსმენ, "
                 "მერე დამელაპარაკე.")
     if 5 <= h < 12:
-        part = "Good morning, Sir"
+        part = "Good morning, Giorgi"
     elif 12 <= h < 18:
-        part = "Good afternoon, Sir"
+        part = "Good afternoon, Giorgi"
     elif 18 <= h < 23:
-        part = "Good evening, Sir"
+        part = "Good evening, Giorgi"
     else:
-        part = "Up late again, Sir"
-    return f"{part}. GOAT online — one second to learn the room, then talk to me."
+        part = "Up late again, Giorgi"
+    return f"{part}. Aeon online — one second to learn the room, then talk to me."
 
 
 SENTENCE_RE = re.compile(r"(.*?[.!?…])(?:\s+|$)", re.DOTALL)

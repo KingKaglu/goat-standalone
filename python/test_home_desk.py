@@ -145,7 +145,7 @@ def test_window():
     rows_before = w.desk_cols["open"].count()
     w._refresh_desk()
     check(w.desk_cols["open"].count() == rows_before, "desk refresh is idempotent")
-    check(w.hello.text().endswith("Sir.") and "\u00b7" in w.hello_sub.text(),
+    check(w.hello.text().endswith("Giorgi.") and "\u00b7" in w.hello_sub.text(),
           f"greeting + date line: {w.hello.text()!r} / {w.hello_sub.text()!r}")
     w.close()
 

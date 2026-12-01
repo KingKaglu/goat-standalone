@@ -806,3 +806,11 @@ VERIFIED: test_message_pop.py 19/19, test_bubble.py 40/40, preflight PASS.
 ## 2026-12-01 01:00 UI fixes + avatar off
 - ui_qt.py: WorkColumn.card_height uses totalHeightForWidth (wrapped title was sliced); home face/orb height capped to window h-340*k so greeting+date never sink under the composer; "working" shown only on Claude's card when it is up (_card_shown blanks pill text + orb caption); rail icons get word labels (nav_labels, icon+word cell). Not committed: ui_qt.py carries a large uncommitted diff.
 - Avatar removed by his order: aeon.service.d/avatar.conf GOAT_AVATAR=off, STYLE=sphere (orb back). test_island "collapse hides the window" is stale (Linux minimizes since 11-27).
+
+## 2026-12-01 01:10 UI/UX pass (his "do all of them")
+- Chat: his lines full-colour + accent "YOU" label (ChatBubble.accent set in apply_theme), 14 px turn gap; old replies 205 alpha, far lines 150 (were 140/76, unreadable). "[event: …]" engine notes no longer shown as his words (live "you" event + history load).
+- "Goat" → "Aeon" in every on-screen string; greeting "…, Giorgi." (no Sir, 11-22 order) in ui_qt + goat_app startup line.
+- Memory page: memory_notes() parses memory.md into dated cards, newest first, + search box (QLineEdit#memSearch).
+- Settings: Brain pickers moved inside the Brains card (SettingsPage.brain_opts), no duplicate "Brain" card; 40 px bottom pad.
+- Polish: status pill hides empty text, home scrollbar off, hint row brighter, wordmark aligned with page titles.
+- test_island "collapse hides the window" still stale (known).

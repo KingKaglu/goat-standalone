@@ -2,7 +2,7 @@
 
 Run:  cd C:/Users/giorg/projects/goat-standalone-master/python && python ui_qt.py
 
-Design (v7 — "Goat, your personal assistant", 2026-09-30, from his concept):
+Design (v7 — "Aeon, your personal assistant", 2026-09-30, from his concept):
 - Three columns on a midnight room: a left rail (goat mark, pages, a live
   presence card), the centre (greeting over a painted mountain range, quick
   actions, recent exchanges, the composer), and a right rail (search, the
@@ -598,7 +598,7 @@ def build_style(t: dict, reply_px: int = 20, scale: float = 1.0) -> str:
         lime, cyan = t["accent"], t["work"]
         v12_rules = f"""
 QLabel#wordmark {{ color: {t['paper']}; font-family: {MONO_FONT}; font-size: {s(14)}px;
-  font-weight: 600; padding-left: {s(6)}px; }}
+  font-weight: 600; }}
 QFrame#statusPill {{ background: {rgba(t['paper'], 6)}; border: 1px solid {rgba(t['paper'], 24)};
   border-radius: {s(13)}px; padding: {s(3)}px {s(12)}px; }}
 QLabel#statusText {{ color: {t['dim']}; font-size: {s(11)}px; }}
@@ -615,7 +615,7 @@ QPushButton#sendbtn {{ background: qradialgradient(cx:0.5, cy:0.5, radius:0.6, f
   border: none; border-radius: {s(17)}px; min-width: {s(34)}px; max-width: {s(34)}px;
   min-height: {s(34)}px; max-height: {s(34)}px; color: #0b1500; }}
 QPushButton#sendbtn:hover {{ background: {t['accent2']}; }}
-QLabel#hintRow {{ color: {rgba(t['faint'], 150)}; font-family: {MONO_FONT}; font-size: {s(10)}px; }}
+QLabel#hintRow {{ color: {t['dim']}; font-family: {MONO_FONT}; font-size: {s(10)}px; }}
 QLabel#orbCaption {{ color: {cyan}; }}
 QLabel#workHead {{ color: {cyan}; }}
 QLabel#workTitle {{ font-size: {s(16)}px; }}
@@ -786,6 +786,9 @@ QPushButton#pcardBtn[primary="true"]:hover {{ background: {acc2}; }}
 QFrame#search {{ background: {card}; border: 1px solid {line}; border-radius: {s(12)}px; }}
 QLineEdit#searchField {{ background: transparent; border: none; color: {t['paper']};
   font-size: {s(14)}px; padding: {s(8)}px {s(2)}px; selection-background-color: {t['sel']}; }}
+QLineEdit#memSearch {{ background: {rgba(t['paper'], 8)}; border: 1px solid {line}; color: {t['paper']};
+  border-radius: {s(10)}px; font-size: {s(13)}px; padding: {s(7)}px {s(12)}px;
+  selection-background-color: {t['sel']}; }}
 QLabel#kbd {{ color: {t['dim']}; font-family: {MONO_FONT}; font-size: {s(11)}px; border: 1px solid {line};
   border-radius: {s(5)}px; padding: {s(1)}px {s(6)}px; }}
 QPushButton#winbtn {{
@@ -823,14 +826,14 @@ QLabel#clock {{ color: {t['dim']}; font-family: {MONO_FONT}; font-size: {s(11)}p
 /* ---- chat ---- */
 QLabel#youNow, QLabel#youOld {{ background: transparent; border: none;
   font-size: {s(15)}px; }}
-QLabel#youNow {{ color: {rgba(t['paper'], 215)}; }}
-QLabel#youOld {{ color: {rgba(t['paper'], 140)}; }}
-QLabel#youOld[far="true"] {{ color: {rgba(t['paper'], 76)}; }}
+QLabel#youNow {{ color: {t['paper']}; font-weight: 500; }}
+QLabel#youOld {{ color: {rgba(t['paper'], 200)}; font-weight: 500; }}
+QLabel#youOld[far="true"] {{ color: {rgba(t['paper'], 150)}; }}
 QLabel#replyNow {{ color: {t['paper']}; font-family: {VOICE_FONT};
   font-size: {reply}px; font-weight: 400; }}
-QLabel#replyOld {{ color: {rgba(t['paper'], 140)}; font-family: {VOICE_FONT};
+QLabel#replyOld {{ color: {rgba(t['paper'], 205)}; font-family: {VOICE_FONT};
   font-size: {max(1, round(reply * REPLY_OLD_K))}px; font-weight: 300; }}
-QLabel#replyOld[far="true"] {{ color: {rgba(t['paper'], 76)}; }}
+QLabel#replyOld[far="true"] {{ color: {rgba(t['paper'], 150)}; }}
 QLabel#toolLine {{ color: {t['faint']}; font-family: {MONO_FONT}; font-size: {s(11)}px; }}
 QLabel#notice {{ color: {danger_soft}; background: {rgba(danger, 26)};
   border: 1px solid {rgba(danger, 70)}; border-radius: {s(12)}px; font-size: {s(15)}px; }}
@@ -2345,6 +2348,36 @@ class ListRow(Clickable):
         self.tile.setFixedSize(d, d)
 
 
+def memory_notes(text: str) -> list[tuple[str, str]]:
+    """memory.md -> [(date, note)], newest first. A note is a "- " bullet
+    plus its indented/continuation lines; headings are dropped. The date is
+    a leading YYYY-MM-DD (the colon after it is cut); undated notes keep
+    their file order after the dated ones."""
+    notes: list[list[str]] = []
+    for line in text.splitlines():
+        st = line.strip()
+        if not st or st.startswith("#"):
+            continue
+        if st.startswith(("- ", "* ")):
+            notes.append([st[2:].strip()])
+        elif notes:
+            notes[-1].append(st)
+        else:
+            notes.append([st])
+    out = []
+    for i, parts in enumerate(notes):
+        body = " ".join(parts)
+        m = re.match(r"\s*(\d{4}-\d{2}-\d{2})(?:\s+\d{1,2}:\d{2})?\s*[:—-]?\s*", body)
+        date = m.group(1) if m else ""
+        if m:
+            body = body[m.end():]
+        out.append((date, body, i))
+    out.sort(key=lambda n: (n[0] or "", -n[2]), reverse=True)
+    dated = [n for n in out if n[0]]
+    undated = sorted((n for n in out if not n[0]), key=lambda n: n[2])
+    return [(d, b) for d, b, _ in dated + undated]
+
+
 class ChatBubble(QLabel):
     """His side of the conversation, v8 (mockup B): no bubble. A small
     'YOU' label in the left gutter and his words in plain body type, on the
@@ -2352,6 +2385,7 @@ class ChatBubble(QLabel):
     messenger. (Name kept: the rest of the window looks for it.)"""
 
     GUTTER = 40          # px at 1x for the YOU label
+    accent = "#c8ff4d"   # set by GoatWindow.apply_theme
 
     def __init__(self, text: str = ""):
         super().__init__(text)
@@ -2362,18 +2396,20 @@ class ChatBubble(QLabel):
 
     def set_scale(self, k: float):
         self._k = k
-        self.setContentsMargins(round(self.GUTTER * k), round(4 * k), 0, round(2 * k))
+        # 14 px above: each of his lines opens a new turn, so turns read apart.
+        self.setContentsMargins(round(self.GUTTER * k), round(14 * k), 0, round(2 * k))
         self.updateGeometry()
 
     def paintEvent(self, ev):
         super().paintEvent(ev)
         p = QPainter(self)
         f = QFont(MONO_FONT.split(",")[0].strip("' "))
-        f.setPixelSize(max(7, round(9 * self._k)))
+        f.setPixelSize(max(8, round(10 * self._k)))
+        f.setBold(True)
         f.setLetterSpacing(QFont.AbsoluteSpacing, 1.4 * self._k)
         p.setFont(f)
-        c = QColor(self.palette().color(self.foregroundRole()))
-        c.setAlpha(int(c.alpha() * 0.55))
+        # His label in the theme's accent: who spoke is visible at a glance.
+        c = QColor(ChatBubble.accent)
         p.setPen(c)
         fm = self.fontMetrics()
         base = self.contentsMargins().top() + fm.ascent()
@@ -2426,7 +2462,7 @@ class SettingsPage(QWidget):
         content = QWidget()
         scroll.setWidget(content)
         lay = QVBoxLayout(content)
-        lay.setContentsMargins(0, 0, 8, 12)
+        lay.setContentsMargins(0, 0, 8, 40)
         lay.setSpacing(14)
         lay.addWidget(mklabel("Settings", "pageTitle"))
         lay.addWidget(mklabel("Changes save instantly — you can also just say "
@@ -2435,18 +2471,33 @@ class SettingsPage(QWidget):
         self._lay = lay
         self._top_at = lay.count()     # Brains/usage/System go in here
         for title, key, rows in self.SECTIONS:
-            card = QFrame()
-            card.setObjectName("card")
-            cl = QVBoxLayout(card)
-            cl.setContentsMargins(18, 14, 18, 16)
-            cl.setSpacing(8)
-            head = QHBoxLayout()
-            head.addWidget(icon_label(key, "icoAcc"))
-            head.addWidget(mklabel(title, "sectionTitle"))
-            head.addStretch(1)
-            cl.addLayout(head)
+            if key == "brain":
+                # 2026-12-01: the brain pickers live inside the Brains card
+                # (the window adds self.brain_opts there): one place for
+                # brains, not a "Brains" card and a "Brain" card.
+                card = self.brain_opts = QWidget()
+                cl = QVBoxLayout(card)
+                cl.setContentsMargins(0, 6, 0, 0)
+                cl.setSpacing(6)
+            else:
+                card = QFrame()
+                card.setObjectName("card")
+                cl = QVBoxLayout(card)
+                cl.setContentsMargins(18, 14, 18, 16)
+                cl.setSpacing(8)
+                head = QHBoxLayout()
+                head.addWidget(icon_label(key, "icoAcc"))
+                head.addWidget(mklabel(title, "sectionTitle"))
+                head.addStretch(1)
+                cl.addLayout(head)
             for label, gkey, options, handler in rows:
-                cl.addWidget(mklabel(label, "optlabel"))
+                if key == "brain":
+                    line = QHBoxLayout()
+                    lab = mklabel(label, "optlabel")
+                    lab.setFixedWidth(110)
+                    line.addWidget(lab)
+                else:
+                    cl.addWidget(mklabel(label, "optlabel"))
                 flow = FlowLayout(spacing=6)
                 btns = []
                 for opt in options:
@@ -2457,9 +2508,14 @@ class SettingsPage(QWidget):
                                       getattr(self.win, h)(o))
                     flow.addWidget(b)
                     btns.append((opt, b))
-                cl.addLayout(flow)
+                if key == "brain":
+                    line.addLayout(flow, 1)
+                    cl.addLayout(line)
+                else:
+                    cl.addLayout(flow)
                 self._groups[gkey] = btns
-            lay.addWidget(card)
+            if key != "brain":
+                lay.addWidget(card)
 
         card = QFrame()
         card.setObjectName("card")
@@ -2474,7 +2530,7 @@ class SettingsPage(QWidget):
         for text, cb in (("Copy last reply", self.win.copy_last_reply),
                          ("Reset colors", self.win.reset_ui_colors),
                          ("New chat", self.win.new_chat),
-                         ("Restart Goat", self.win.restart_goat)):
+                         ("Restart Aeon", self.win.restart_goat)):
             b = QPushButton(text)
             b.setObjectName("actbtn")
             b.setCursor(Qt.PointingHandCursor)
@@ -4895,7 +4951,7 @@ CAPABILITIES = [
      "finished downloads, low disk, low battery, a flapping charger, RAM "
      "pressure — told aloud and pushed to your phone.",
      ["How's my laptop?"]),
-    ("doc", "Files", "Drop, paste (Ctrl+V) or pick files and images; Goat "
+    ("doc", "Files", "Drop, paste (Ctrl+V) or pick files and images; Aeon "
      "reads them and hands back the files it makes.",
      ["Summarise the file I just sent"]),
     ("mic", "Voice", "Hears and speaks English and Georgian, cancels your "
@@ -5685,7 +5741,11 @@ class GoatWindow(QWidget):
         rc.hide()
         lay.addWidget(rc)
         lay.addStretch(1)
-        return self._scroll_page(content)
+        sc = self._scroll_page(content)
+        # Home is a room, not a list: the wheel still scrolls, no bar (it
+        # showed for a few px of overflow on small windows).
+        sc.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        return sc
 
     def _fill_desk(self, key: str, rows: list, empty: str = ""):
         """Rebuild one desk column from [(title, sub, on_click)]; skipped
@@ -5898,7 +5958,7 @@ class GoatWindow(QWidget):
     def _page_shell(self, title: str, sub: str):
         content = QWidget()
         lay = QVBoxLayout(content)
-        lay.setContentsMargins(0, 0, 8, 12)
+        lay.setContentsMargins(0, 0, 8, 40)
         lay.setSpacing(14)
         lay.addWidget(mklabel(title, "pageTitle"))
         if sub:
@@ -5907,7 +5967,7 @@ class GoatWindow(QWidget):
 
     def _build_skills(self) -> QWidget:
         content, lay = self._page_shell(
-            "Skills", "Playbooks Goat follows for bigger jobs. Tap one to ask for it.")
+            "Skills", "Playbooks Aeon follows for bigger jobs. Tap one to ask for it.")
         grid = CardGrid(spacing=12, min_w=280)
         self._scaled.append(grid)
         self._skill_cards = []
@@ -5939,7 +5999,7 @@ class GoatWindow(QWidget):
     def _build_files(self) -> QWidget:
         content, lay = self._page_shell(
             "Files", "Drop files anywhere on the window, paste an image with "
-            "Ctrl+V, or pick them — Goat reads them. Files it makes land here too.")
+            "Ctrl+V, or pick them — Aeon reads them. Files it makes land here too.")
         bar = QHBoxLayout()
         for text, cb in (("Send a file…", self._pick_files),
                          ("Open inbox folder", lambda: self._open_path(INBOX))):
@@ -5958,7 +6018,7 @@ class GoatWindow(QWidget):
 
     def _build_memory(self) -> QWidget:
         content, lay = self._page_shell(
-            "Memory", "What Goat keeps about you, this machine and itself "
+            "Memory", "What Aeon keeps about you, this machine and itself "
             "(workspace/memory.md). Say “remember …” to add to it.")
         bar = QHBoxLayout()
         for text, cb in (("Open in editor", lambda: self._open_path(MEMORY_MD)),
@@ -5968,25 +6028,24 @@ class GoatWindow(QWidget):
             b.setCursor(Qt.PointingHandCursor)
             b.clicked.connect(cb)
             bar.addWidget(b)
-        bar.addStretch(1)
+        self.memory_search = QLineEdit()
+        self.memory_search.setObjectName("memSearch")
+        self.memory_search.setPlaceholderText("Search memory…")
+        self.memory_search.setClearButtonEnabled(True)
+        self.memory_search.textChanged.connect(self._filter_memory)
+        bar.addWidget(self.memory_search, 1)
         lay.addLayout(bar)
-        card = QFrame()
-        card.setObjectName("card")
-        cl = QVBoxLayout(card)
-        cl.setContentsMargins(22, 18, 22, 18)
-        self.memory_text = QLabel("")
-        self.memory_text.setObjectName("doc")
-        self.memory_text.setTextFormat(Qt.MarkdownText)
-        self.memory_text.setWordWrap(True)
-        self.memory_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        cl.addWidget(self.memory_text)
-        lay.addWidget(card)
+        # One card per note, newest first (2026-12-01: was the raw file).
+        self.memory_box = QVBoxLayout()
+        self.memory_box.setSpacing(10)
+        lay.addLayout(self.memory_box)
+        self._memory_cards: list[tuple[str, QWidget]] = []
         lay.addStretch(1)
         return self._scroll_page(content)
 
     def _build_tools(self) -> QWidget:
         content, lay = self._page_shell(
-            "Tools", "What Goat can actually do on this PC. Tap an example to "
+            "Tools", "What Aeon can actually do on this PC. Tap an example to "
             "put it in the message box.")
         grid = CardGrid(spacing=12, min_w=300)
         self._scaled.append(grid)
@@ -6372,6 +6431,9 @@ class GoatWindow(QWidget):
         v.addWidget(self.model_sub)
         h.addLayout(v, 1)
         ml.addLayout(h)
+        opts = getattr(page, "brain_opts", None)
+        if opts is not None:
+            ml.addWidget(opts)
         ml.addStretch(1)
         row.addWidget(mc, 3)
 
@@ -6421,7 +6483,7 @@ class GoatWindow(QWidget):
         for i, (key, icon, title, sub, cb) in enumerate((
                 ("memory", "memory", "Memory", "Remembers your context",
                  lambda: self.show_page("memory")),
-                ("voice", "volume", "Voice", "Talk naturally with Goat",
+                ("voice", "volume", "Voice", "Talk naturally with Aeon",
                  lambda: self.set_voice_opt("off" if self.cfg.get("voice", True) else "on")),
                 ("mic", "mic", "Microphone", "Hears you, even over music",
                  self.toggle_mic),
@@ -6678,11 +6740,11 @@ class GoatWindow(QWidget):
         if ka:
             hi = ("დილა მშვიდობისა" if 5 <= h < 12 else
                   "გამარჯობა" if 12 <= h < 18 else "საღამო მშვიდობისა")
-            name = "ბატონო"   # "Sir" — his order 2026-10-18
+            name = "გიორგი"   # no "Sir" (his order 2026-11-22)
         else:
             hi = ("Up late" if h < 5 else "Good morning" if h < 12 else
                   "Good afternoon" if h < 18 else "Good evening")
-            name = "Sir"      # his order 2026-10-18
+            name = "Giorgi"   # no "Sir" (his order 2026-11-22)
             sub = ""
         # v8: one quiet line under the greeting, day · time · where he is.
         sub = time.strftime("%A, %d %B  \u00b7  %H:%M").replace(" 0", " ")
@@ -6802,8 +6864,8 @@ class GoatWindow(QWidget):
             pass
         inbox.sort(key=lambda p: os.path.getmtime(p), reverse=True)
         k = float(self.cfg.get("scale", 1.0))
-        for title, paths in (("Made by Goat", self._made_files[::-1]),
-                             ("Sent to Goat", self._sent_files[::-1]),
+        for title, paths in (("Made by Aeon", self._made_files[::-1]),
+                             ("Sent to Aeon", self._sent_files[::-1]),
                              ("Inbox", inbox[:40])):
             card = QFrame()
             card.setObjectName("card")
@@ -6836,15 +6898,41 @@ class GoatWindow(QWidget):
             self.files_box.addWidget(card)
 
     def _refresh_memory(self):
+        while self.memory_box.count():
+            it = self.memory_box.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        self._memory_cards = []
         try:
             with open(MEMORY_MD, encoding="utf-8") as f:
-                # Qt's Markdown reads "<key>" / "<name>" as raw HTML tags,
-                # swallows them and garbles every bullet after (seen
-                # 2026-10-01: a page of empty dots). Entities render as
-                # plain angle brackets.
-                self.memory_text.setText(f.read().replace("<", "&lt;"))
+                notes = memory_notes(f.read())
         except OSError:
-            self.memory_text.setText("memory.md isn't there yet.")
+            notes = [("", "memory.md isn't there yet.")]
+        k = float(self.cfg.get("scale", 1.0))
+        for date, body in notes:
+            card = QFrame()
+            card.setObjectName("card")
+            cl = QHBoxLayout(card)
+            cl.setContentsMargins(round(18 * k), round(12 * k), round(18 * k), round(12 * k))
+            cl.setSpacing(round(16 * k))
+            d = mklabel(date or "—", "clock")
+            d.setFixedWidth(round(82 * k))
+            d.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+            cl.addWidget(d, 0, Qt.AlignTop)
+            t = QLabel(body)
+            t.setObjectName("doc")
+            t.setTextFormat(Qt.PlainText)
+            t.setWordWrap(True)
+            t.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            cl.addWidget(t, 1)
+            self.memory_box.addWidget(card)
+            self._memory_cards.append(((date + " " + body).lower(), card))
+        self._filter_memory(self.memory_search.text())
+
+    def _filter_memory(self, text: str):
+        words = text.lower().split()
+        for hay, card in getattr(self, "_memory_cards", []):
+            card.setVisible(all(w in hay for w in words))
 
     def _refresh_side(self):
         """Active brain + System pills from the live config/engine."""
@@ -6978,8 +7066,8 @@ class GoatWindow(QWidget):
         self.composer.setProperty("work", "true" if on else "false")
         repolish(self.composer)
         self.input.setPlaceholderText(
-            "Give Goat a task — it works it end to end" if on
-            else "Message Goat — or just say the word")
+            "Give Aeon a task — it works it end to end" if on
+            else "Message Aeon — or just say the word")
         self._paint_chip_icons()
 
     def _popup(self, anchor: QWidget, items: list, current: str, cb):
@@ -7325,6 +7413,7 @@ class GoatWindow(QWidget):
         t = {**base, **(self.cfg.get("colors") or {})}
         self._theme_name = name
         self.cfg["theme"] = name
+        ChatBubble.accent = t.get("accent", ChatBubble.accent)
         self.setStyleSheet(build_style(t, TEXT_SIZES[self.cfg["text"]],
                                        float(self.cfg.get("scale", 1.0))))
         self.canvas.set_theme(t)
@@ -8035,6 +8124,8 @@ class GoatWindow(QWidget):
         if sig != self._status_sig:
             self._status_sig = sig
             self.status_text.setText(text)
+            # no words (Claude's card says it): the pill shrinks to its dot
+            self.status_text.setVisible(bool(text))
             self.lang_chip.setText(lang)
             self.status_dot.setProperty("st", key)
             repolish(self.status_dot)
@@ -8283,7 +8374,8 @@ class GoatWindow(QWidget):
             if user:
                 pairs.append((user, reply))
         for user, reply in pairs:
-            self._add_line(_sentence_case(user), "youOld")
+            if not user.startswith("[event"):   # engine notes aren't his words
+                self._add_line(_sentence_case(user), "youOld")
             if reply:
                 self._add_line(reply, "replyOld")
         if pairs:
@@ -8501,6 +8593,8 @@ class GoatWindow(QWidget):
             self.proactive(str(c.get("text") or ""), str(c.get("kicker") or "Aeon"),
                            str(c.get("tone") or "accent"), acts, str(c.get("key") or ""))
         elif kind == "you":
+            if data.lstrip().startswith("[event"):
+                return   # an engine note to the voice, not his words
             self._hearing("")              # the real line takes its place
             if self.epigraph is not None:
                 self.epigraph.deleteLater()
