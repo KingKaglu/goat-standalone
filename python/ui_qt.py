@@ -1020,6 +1020,53 @@ def _ridge(w: int, base: float, amp: float, rng: random.Random,
     return pts
 
 
+# Context chip: (process-name fragment, (label, prefill)) — first match wins.
+_CTX_CHIPS = (
+    ("code", ("✦ Explain this code", "Explain the code I have open in my editor ")),
+    ("cursor", ("✦ Explain this code", "Explain the code I have open in my editor ")),
+    ("terminal", ("✦ Fix this error", "Look at my terminal and fix the error ")),
+    ("kgx", ("✦ Fix this error", "Look at my terminal and fix the error ")),
+    ("konsole", ("✦ Fix this error", "Look at my terminal and fix the error ")),
+    ("firefox", ("✦ Summarize page", "Summarize the page I have open in my browser ")),
+    ("chrome", ("✦ Summarize page", "Summarize the page I have open in my browser ")),
+    ("brave", ("✦ Summarize page", "Summarize the page I have open in my browser ")),
+    ("spotify", ("✦ Music", "Play something that fits my mood ")),
+    ("nautilus", ("✦ Tidy files", "Help me organize the folder I have open ")),
+    ("evince", ("✦ Summarize doc", "Summarize the document I have open ")),
+    ("papers", ("✦ Summarize doc", "Summarize the document I have open ")),
+    ("libreoffice", ("✦ Help with doc", "Help me with the document I have open ")),
+    ("telegram", ("✦ Draft reply", "Draft a reply to the chat I have open ")),
+    ("discord", ("✦ Draft reply", "Draft a reply to the chat I have open ")),
+)
+
+
+# Time-of-day ambient light: (hour, colour, strength) keyframes, blended.
+_AMBIENT_KEYS = ((0, "#3b2bd9", 0.16), (5, "#4a35c8", 0.14), (6.5, "#ff9a5a", 0.18),
+                 (9, "#6fd0ff", 0.09), (16, "#7fd8ff", 0.08), (18.5, "#ff5f8f", 0.16),
+                 (20.5, "#5a3fe0", 0.15), (24, "#3b2bd9", 0.16))
+
+
+def _ambient_slot() -> int:
+    """Ten-minute slot of the day: the backdrop repaints when it changes."""
+    lt = time.localtime()
+    return (lt.tm_hour * 60 + lt.tm_min) // 10
+
+
+def _ambient_light(slot: int | None = None) -> tuple:
+    if os.environ.get("GOAT_AMBIENT", "on").lower() == "off":
+        return QColor("#000000"), 0.0
+    hr = (_ambient_slot() if slot is None else slot) / 6.0
+    for (h0, c0, a0), (h1, c1, a1) in zip(_AMBIENT_KEYS, _AMBIENT_KEYS[1:]):
+        if h0 <= hr <= h1:
+            k = (hr - h0) / max(1e-6, h1 - h0)
+            q0, q1 = QColor(c0), QColor(c1)
+            c = QColor(round(q0.red() + (q1.red() - q0.red()) * k),
+                       round(q0.green() + (q1.green() - q0.green()) * k),
+                       round(q0.blue() + (q1.blue() - q0.blue()) * k))
+            return c, a0 + (a1 - a0) * k
+    return QColor(_AMBIENT_KEYS[0][1]), _AMBIENT_KEYS[0][2]
+
+
 class Backdrop(QWidget):
     """The room: rails, and the mountain scene behind the centre's greeting.
     Drawn once into a pixmap per size/theme — the presence wave repaints
@@ -1060,7 +1107,7 @@ class Backdrop(QWidget):
         key = (self.width(), self.height(), self.rail_w, self.side_w,
                self.glow_y, self.glow, self.t.get("bg_top"),
                self.t.get("accent"), self.t.get("paper"), self.t.get("glass"),
-               self.t.get("grid"), self.t.get("dots"))
+               self.t.get("grid"), self.t.get("dots"), _ambient_slot())
         if self._cache is None or key != self._cache_key:
             self._cache = self._paint()
             self._cache_key = key
@@ -1079,6 +1126,17 @@ class Backdrop(QWidget):
         g.setColorAt(0.0, QColor(t["bg_top"]))
         g.setColorAt(1.0, QColor(t["bg_bot"]))
         p.fillRect(0, 0, w, h, g)
+        # Ambient light by time of day (2026-12-01): dawn amber, day cool
+        # sky, dusk rose, night deep violet, screened onto the wash.
+        col, a = _ambient_light()
+        if a > 0.0:
+            p.setCompositionMode(QPainter.CompositionMode_Screen)
+            rg = QRadialGradient(QPointF(w * 0.5, -h * 0.15), float(max(w, h)) * 0.95)
+            rg.setColorAt(0.0, _qc(col.name(), int(255 * a)))
+            rg.setColorAt(0.6, _qc(col.name(), int(255 * a * 0.3)))
+            rg.setColorAt(1.0, _qc(col.name(), 0))
+            p.fillRect(0, 0, w, h, rg)
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
         cx0, cx1 = self.rail_w, max(self.rail_w + 1, w - self.side_w)
         cx = cx0 + (cx1 - cx0) / 2
         glass = bool(t.get("glass"))
@@ -2862,10 +2920,11 @@ class VoiceWave(QWidget):
         tm = time.monotonic()
         tgt = []
         for i in range(self.BARS):
+            env = 0.55 + 0.45 * math.sin(math.pi * (i + 0.5) / self.BARS)
             if state == "listening":
-                v = 0.08 + min(1.0, level * 2.2) * (0.4 + 0.6 * self._rng.random())
+                v = 0.08 + env * min(1.0, level * 2.2) * (0.4 + 0.6 * self._rng.random())
             elif state == "speaking":
-                v = 0.08 + min(1.0, level * 2.0 + 0.15) * self._rng.random()
+                v = 0.08 + env * min(1.0, level * 2.0 + 0.15) * self._rng.random()
             elif state == "thinking":
                 v = 0.1 + 0.18 * (0.5 + 0.5 * math.sin(tm * 5 + i * 0.7))
             else:
@@ -2889,12 +2948,29 @@ class VoiceWave(QWidget):
         gap = 2.0
         bw = (w - gap * (self.BARS - 1)) / self.BARS
         c = QColor(self._col.get(self._state, self._col["idle"]))
-        c.setAlphaF(0.75)
         p.setPen(Qt.NoPen)
-        p.setBrush(c)
+        # Soft halo behind the bars that swells with the voice (2026-12-01).
+        lv = max(self._h) if self._h else 0.0
+        if lv > 0.12:
+            halo = QRadialGradient(QPointF(w / 2, h / 2), w * 0.6)
+            hc = QColor(c)
+            hc.setAlphaF(min(0.35, lv * 0.4))
+            halo.setColorAt(0.0, hc)
+            hc.setAlphaF(0.0)
+            halo.setColorAt(1.0, hc)
+            p.fillRect(0, 0, w, h, halo)
         for i, v in enumerate(self._h):
             bh = max(3.0, v * h)
-            p.drawRoundedRect(QRectF(i * (bw + gap), (h - bh) / 2, bw, bh), 1.5, 1.5)
+            y0 = (h - bh) / 2
+            g = QLinearGradient(0, y0, 0, y0 + bh)
+            top, mid = QColor(c), QColor(c)
+            top.setAlphaF(0.35)
+            mid.setAlphaF(0.95)
+            g.setColorAt(0.0, top)
+            g.setColorAt(0.5, mid)
+            g.setColorAt(1.0, top)
+            p.setBrush(g)
+            p.drawRoundedRect(QRectF(i * (bw + gap), y0, bw, bh), 1.5, 1.5)
 
 
 class CtxMeter(QWidget):
@@ -5486,6 +5562,8 @@ class GoatWindow(QWidget):
         self._ambient_timer.setInterval(5_000)
         self._ambient_timer.timeout.connect(self._refresh_ambient)
         self._ambient_timer.timeout.connect(self._refresh_aware)
+        self._ambient_timer.timeout.connect(self._refresh_context)
+        self._amb_slot = _ambient_slot()
         self._ambient_timer.start()
         # Recent list re-reads the transcript shortly after a turn lands.
         self._recent_timer = QTimer(self)
@@ -6138,7 +6216,12 @@ class GoatWindow(QWidget):
         self.chip_screen = self._chip("  Screen", self._act_screen, "what's on my screen?")
         self.chip_file = self._chip("  File", self._pick_files, "send a file — ctrl+o")
         self.chip_lang = self._chip("", self._menu_lang, "language — ctrl+l")
-        for c in (self.chip_model, self.chip_effort, self.chip_work, self.chip_web,
+        # Context-aware (2026-12-01): one chip that follows the app he was
+        # last in (_refresh_context); hidden when nothing fits.
+        self._ctx_prompt = ""
+        self.chip_ctx = self._chip("", lambda: self._prefill(self._ctx_prompt), "")
+        self.chip_ctx.hide()
+        for c in (self.chip_ctx, self.chip_model, self.chip_effort, self.chip_work, self.chip_web,
                   self.chip_screen, self.chip_file, self.chip_lang):
             c.setFocusPolicy(Qt.NoFocus)     # a click keeps the box focused
             chips.addWidget(c)
@@ -6151,7 +6234,7 @@ class GoatWindow(QWidget):
         # Labels the row can drop to icons when it would otherwise wrap.
         self._chip_labels = {c: c.text() for c in (self.chip_work, self.chip_web,
                                                    self.chip_screen, self.chip_file)}
-        self._chips_all = (self.chip_model, self.chip_effort, self.chip_work,
+        self._chips_all = (self.chip_ctx, self.chip_model, self.chip_effort, self.chip_work,
                            self.chip_web, self.chip_screen, self.chip_file,
                            self.chip_lang)
         # Centred, never wider than a readable box (COMPOSER_MAX_W).
@@ -6227,8 +6310,8 @@ class GoatWindow(QWidget):
                     c.setText(" " + " ".join(c.text().split()))
 
         dress(False)
-        need = sum(c.sizeHint().width() for c in self._chips_all) \
-            + 8 * (len(self._chips_all) - 1)
+        shown = [c for c in self._chips_all if not c.isHidden()]
+        need = sum(c.sizeHint().width() for c in shown) + 8 * (len(shown) - 1)
         if need > avail:
             dress(True)
 
@@ -8158,6 +8241,39 @@ class GoatWindow(QWidget):
             self.aware.setVisible(want)
             if want:
                 self.aware.refresh(force=True)
+
+    def _refresh_context(self):
+        """Every 5 s: repaint the ambient light when the 10-minute slot
+        turns, and point the context chip at the app he was last in."""
+        slot = _ambient_slot()
+        if slot != getattr(self, "_amb_slot", slot):
+            self._amb_slot = slot
+            self.canvas.update()
+        chip = getattr(self, "chip_ctx", None)
+        if chip is None or not self.isVisible():
+            return
+        try:
+            import inner_life
+            app = (inner_life.front_app() or "").lower()
+        except Exception:  # noqa: BLE001 — can't tell, keep the last one
+            app = ""
+        # His own window in front says '': keep the app he was last in.
+        app = app or getattr(self, "_ctx_app", "")
+        self._ctx_app = app
+        hit = next((v for k, v in _CTX_CHIPS if k in app), None)
+        if hit is None:
+            if not chip.isHidden():
+                chip.hide()
+                self._fit_chips(getattr(self, "_chips_avail", 10_000))
+            return
+        label, prompt = hit
+        if self._ctx_prompt != prompt or chip.isHidden():
+            self._ctx_prompt = prompt
+            self._chip_labels[chip] = "  " + label
+            chip.setText("  " + label)
+            chip.setToolTip(prompt.strip())
+            chip.show()
+            self._fit_chips(getattr(self, "_chips_avail", 10_000))
 
     def _refresh_aware(self):
         if (hasattr(self, "aware") and self.aware.isVisible()
