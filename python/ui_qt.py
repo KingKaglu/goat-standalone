@@ -596,6 +596,11 @@ def build_style(t: dict, reply_px: int = 20, scale: float = 1.0) -> str:
     v12_rules = ""
     if t.get("v12"):      # the v12 face (mockup workspace/aeon-redesign)
         lime, cyan = t["accent"], t["work"]
+        amb, amb_a = _ambient_light()
+        amb_hi = _hex_mix(amb.name(), "#ffffff", 0.45)
+        amb_pane = ("qlineargradient(x1:0, y1:0, x2:0, y2:1, "
+                    f"stop:0 {rgba(amb_hi, round(18 + 90 * amb_a))}, "
+                    f"stop:1 {rgba(t['paper'], 4)})")
         v12_rules = f"""
 QLabel#wordmark {{ color: {t['paper']}; font-family: {MONO_FONT}; font-size: {s(14)}px;
   font-weight: 600; }}
@@ -622,6 +627,31 @@ QLabel#workTitle {{ font-size: {s(16)}px; }}
 QLabel#workNow {{ color: {t['dim']}; font-size: {s(12)}px; padding-top: {s(10)}px; }}
 QPushButton#stopBtn {{ color: {t['danger']}; background: transparent; border: none;
   font-family: {MONO_FONT}; font-size: {s(11)}px; padding: 0; }}
+QLabel#statusMeta {{ color: {t['faint']}; font-family: {MONO_FONT}; font-size: {s(10.5)}px; }}
+QLabel#navLabel[peek="false"][on="false"] {{ color: transparent; }}
+/* one button language (2026-12-01): pills, a cyan rim and glow on hover,
+   a darker press — chips, icon buttons, window buttons, links alike */
+QPushButton#chip {{ background: {amb_pane}; border: 1px solid {rgba(t['paper'], 22)};
+  border-radius: {s(14)}px; color: {t['paper']}; }}
+QPushButton#chip:hover, QPushButton#cbtn:hover, QPushButton#micbtn:hover,
+QPushButton#pcardBtn:hover, QPushButton#routeChip:hover {{
+  background: {rgba(cyan, 26)}; border: 1px solid {rgba(cyan, 120)}; color: {t['paper']}; }}
+QPushButton#chip:pressed, QPushButton#cbtn:pressed, QPushButton#micbtn:pressed,
+QPushButton#pcardBtn:pressed, QPushButton#winbtn:pressed {{ background: {rgba(cyan, 12)}; }}
+QPushButton#chip[on="true"] {{ background: {rgba(cyan, 30)}; border: 1px solid {cyan}; }}
+QPushButton#cbtn {{ border: 1px solid transparent; border-radius: {s(16)}px; }}
+QPushButton#pcardBtn {{ border-radius: {s(14)}px; }}
+QPushButton#winbtn {{ border-radius: {s(14)}px; }}
+QPushButton#winbtn:hover {{ background: {rgba(cyan, 20)}; color: {t['paper']}; }}
+QPushButton#link:hover, QPushButton#linkDim:hover {{ color: {cyan}; }}
+/* frosted panes carry the time-of-day light (2026-12-01) */
+QFrame#composer {{ background: {amb_pane}; }}
+QFrame#card, QFrame#actionCard, QFrame#mindCard, QFrame#search {{ background: {amb_pane};
+  border: 1px solid {rgba(t['paper'], 20)}; }}
+QFrame#actionCard:hover {{ background: {rgba(cyan, 16)}; border: 1px solid {rgba(cyan, 110)}; }}
+QFrame#deskPane {{ background: {amb_pane}; border: 1px solid {rgba(t['paper'], 18)};
+  border-radius: {s(20)}px; padding: {s(16)}px {s(10)}px {s(10)}px {s(10)}px; }}
+QFrame#statusPill {{ background: {amb_pane}; }}
 """
     # Labels: 11 px mono caps, +1.6 px tracking (caps set by mklabel).
     track = f"{1.6 * scale:.1f}"
@@ -5394,6 +5424,23 @@ class NavRail(QWidget):
         self.page, self.accent = key, QColor(accent)
         self.update()
 
+    # 2026-12-01: in the flat (v12) rail the words under the icons show
+    # only while the mouse is on the rail (the page that's on keeps its).
+    def enterEvent(self, ev):
+        self._peek(True)
+        super().enterEvent(ev)
+
+    def leaveEvent(self, ev):
+        self._peek(False)
+        super().leaveEvent(ev)
+
+    def _peek(self, on: bool):
+        for nl in getattr(self, "labels", {}).values():
+            want = "true" if (on or not getattr(self, "flat", False)) else "false"
+            if nl.property("peek") != want:
+                nl.setProperty("peek", want)
+                repolish(nl)
+
     def paintEvent(self, _ev):
         b = self.nav.get(self.page)
         if getattr(self, "flat", False) or b is None or not b.isVisible():
@@ -5618,6 +5665,7 @@ class GoatWindow(QWidget):
             nl.cell = cell
             lay.addWidget(cell, 0, Qt.AlignHCenter)
         rail.nav = self.nav
+        rail.labels = self.nav_labels
         # Hidden state carriers (read by hud_tick, set by events).
         self.statedot = QLabel("●", rail)
         self.statedot.setObjectName("statedot")
@@ -5825,6 +5873,14 @@ class GoatWindow(QWidget):
         sc.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         return sc
 
+    def _desk_show(self, q: str | None = None):
+        """His desk shows on Home unless a search took its place or the v12
+        window is too short for cards under the orb."""
+        if q is None:
+            q = self.search.text().strip() if hasattr(self, "search") else ""
+        self.desk.setVisible(not q and getattr(self, "_desk_fits", True)
+                             and not self.recent_card.isVisible())
+
     def _fill_desk(self, key: str, rows: list, empty: str = ""):
         """Rebuild one desk column from [(title, sub, on_click)]; skipped
         when nothing changed (it runs after every turn)."""
@@ -5832,6 +5888,8 @@ class GoatWindow(QWidget):
         if self._desk_sig.get(key) == sig:
             return
         self._desk_sig[key] = sig
+        if self._theme().get("v12"):    # v12 Home: two rows a card, no more
+            rows = rows[:2]
         box = self.desk_cols[key]
         while box.count():
             w = box.takeAt(0).widget()
@@ -6230,6 +6288,7 @@ class GoatWindow(QWidget):
         # that as "give me the room" (the box floated mid-window). One row.
         self._under.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         lay.addWidget(self._under)
+        self._under.setCurrentIndex(1)
         QApplication.instance().focusChanged.connect(self._composer_focus)
         # Labels the row can drop to icons when it would otherwise wrap.
         self._chip_labels = {c: c.text() for c in (self.chip_work, self.chip_web,
@@ -6254,8 +6313,9 @@ class GoatWindow(QWidget):
         doesn't count as leaving."""
         if not hasattr(self, "_under") or isinstance(now, QMenu):
             return
-        on = now is self.input
-        self._under.setCurrentIndex(1 if on else 0)
+        # 2026-12-01: the chips stay out, focus or not (they were easy
+        # to miss); the hint row is only a fallback now.
+        self._under.setCurrentIndex(1)
 
     def _composer_hints(self):
         """The key-hint row under the box, per page (mockup A vs B)."""
@@ -6369,6 +6429,11 @@ class GoatWindow(QWidget):
         self.status_text = QLabel("")
         self.status_text.setObjectName("statusText")
         pl.addWidget(self.status_text)
+        # v12 (2026-12-01): language + working brain ride in the same pill
+        self.status_meta = QLabel("")
+        self.status_meta.setObjectName("statusMeta")
+        self.status_meta.setToolTip("language · working brain — ctrl+l / ctrl+j")
+        pl.addWidget(self.status_meta)
         # the language it hears and who's at work (hidden in v12)
         self._chip_box = QWidget()
         cbl = QHBoxLayout(self._chip_box)
@@ -6662,6 +6727,7 @@ class GoatWindow(QWidget):
         if not hasattr(self, "side"):
             return
         self.rail.flat = on
+        self.rail._peek(self.rail.underMouse())
         self.presence_mini.setVisible(not on)
         for key, b in self.nav.items():
             b.setVisible(not on or key in ("home", "chat", "memory", "settings"))
@@ -6674,7 +6740,7 @@ class GoatWindow(QWidget):
         self._chip_box.setVisible(not on)
         self.cmd_hint.setVisible(not on and not self._search_frame.isVisible())
         self.ambient.setVisible(not on)
-        self.desk.setVisible(not on and not self.recent_card.isVisible())
+        self._desk_show()
         for b in (self._attach_btn, self.mic_btn):
             b.setVisible(not on)
         # v12: the greeting sits under the orb, like the mockup
@@ -6866,7 +6932,7 @@ class GoatWindow(QWidget):
         # v8: Home shows his desk; search results take its place while he
         # types in the search box, and give it back when the box is empty.
         self.recent_card.setVisible(bool(q))
-        self.desk.setVisible(not q and not self._theme().get("v12"))
+        self._desk_show(q)
         if not q:
             self._refresh_desk()
             return
@@ -7590,7 +7656,11 @@ class GoatWindow(QWidget):
         # Never let the face push the greeting and its date line under the
         # composer on a short window: leave room for title bar, greeting,
         # date, composer and hint below it.
-        room = self.height() - round(340 * k)
+        # v12 (2026-12-01): the desk cards sit under the greeting too.
+        # (only when the window is tall enough for them; short = orb alone)
+        self._desk_fits = not v12 or self.height() >= round(760 * k)
+        self._desk_show()
+        room = self.height() - round((340 + (220 if v12 and self._desk_fits else 0)) * k)
         if self.home_presence.height() > room:
             self.home_presence.setFixedHeight(max(round(100 * k), room))
         self._desk_lay.setSpacing(round(40 * k))
@@ -8210,6 +8280,9 @@ class GoatWindow(QWidget):
             # no words (Claude's card says it): the pill shrinks to its dot
             self.status_text.setVisible(bool(text))
             self.lang_chip.setText(lang)
+            meta = " \u00b7 ".join(x for x in (lang, wname) if x)
+            self.status_meta.setText(("\u00b7  " + meta) if meta else "")
+            self.status_meta.setVisible(bool(meta) and bool(self._theme().get("v12")))
             self.status_dot.setProperty("st", key)
             repolish(self.status_dot)
             t = self._theme()
@@ -8247,6 +8320,11 @@ class GoatWindow(QWidget):
         turns, and point the context chip at the app he was last in."""
         slot = _ambient_slot()
         if slot != getattr(self, "_amb_slot", slot):
+            if slot // 6 != self._amb_slot // 6:     # the panes, once an hour
+                t = {**(THEMES.get(self._theme_name) or THEMES["midnight"]),
+                     **(self.cfg.get("colors") or {})}
+                self.setStyleSheet(build_style(t, TEXT_SIZES[self.cfg["text"]],
+                                               float(self.cfg.get("scale", 1.0))))
             self._amb_slot = slot
             self.canvas.update()
         chip = getattr(self, "chip_ctx", None)
