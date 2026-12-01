@@ -814,3 +814,10 @@ VERIFIED: test_message_pop.py 19/19, test_bubble.py 40/40, preflight PASS.
 - Settings: Brain pickers moved inside the Brains card (SettingsPage.brain_opts), no duplicate "Brain" card; 40 px bottom pad.
 - Polish: status pill hides empty text, home scrollbar off, hint row brighter, wordmark aligned with page titles.
 - test_island "collapse hides the window" still stale (known).
+
+## Linux test port (2026-12-01)
+- run_tests 45/45 on Linux. test_child_guard: Linux branch (atexit reaper kills engine names,
+  not siblings; _refuse_closing_self via faked foreground()). test_voice_hands_safety patches
+  plat_linux.open_path off-Windows. audio_io.clear_playback getattr(played_samples) for __new__ tests.
+- watchers._disk: small disks warn at 10% free (rearm 12%) instead of fixed 25 GB (root is 49 GB);
+  test_watchers uses a temp flag, no longer touches workspace/.disk_warned.

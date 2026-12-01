@@ -535,7 +535,7 @@ class DuplexAudio:
             self._playback_buf = np.zeros(0, dtype=np.float32)
             self.is_tts_playing = False
             self._play_last_t = 0.0   # cut off: GOAT is silent now, no hold
-            self._lip_pos = self.played_samples
+            self._lip_pos = getattr(self, "played_samples", 0)
             if getattr(self, "lip", None):
                 self.lip.clear()      # the analysed-ahead audio will never be heard
             self.duck_gain = 1.0

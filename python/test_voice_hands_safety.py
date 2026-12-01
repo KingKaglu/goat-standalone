@@ -63,8 +63,13 @@ def main() -> int:
     check("list_folder still lists a normal folder", "plan.md" in vh.list_folder(tmp))
 
     opened = []
-    real_startfile = os.startfile
-    os.startfile = lambda p, *a, **k: opened.append(p)
+    if sys.platform == "win32":
+        holder, attr = os, "startfile"
+    else:
+        import plat_linux
+        holder, attr = plat_linux, "open_path"
+    real_startfile = getattr(holder, attr)
+    setattr(holder, attr, lambda p, *a, **k: opened.append(p) or True)
     try:
         check("open_path refuses a secret", vh.open_path(fake_env) == secret_paths.REFUSAL)
         for ext in (".lnk", ".url", ".cpl", ".msc", ".scf", ".py", ".settingcontent-ms"):
@@ -75,7 +80,7 @@ def main() -> int:
         check("open_path still opens a doc", vh.open_path(normal).startswith("opened")
               and opened == [normal])
     finally:
-        os.startfile = real_startfile
+        setattr(holder, attr, real_startfile)
 
     # the temp folder lives under AppData, which desk_hands refuses on its
     # own; lift only that rule so the SECRET rule is what's being tested
@@ -120,7 +125,11 @@ def main() -> int:
     finally:
         subprocess.Popen, vh._claude_exe = real_popen, real_exe
     exe = vh._claude_exe()
-    check("claude resolves to a real .exe here", exe is None or exe.lower().endswith(".exe"))
+    if sys.platform == "win32":
+        check("claude resolves to a real .exe here", exe is None or exe.lower().endswith(".exe"))
+    else:
+        check("claude resolves to a real executable here",
+              exe is None or (os.path.isfile(exe) and os.access(exe, os.X_OK)))
 
     print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED")
     return 1 if fails else 0

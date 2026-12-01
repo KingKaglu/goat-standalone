@@ -113,7 +113,91 @@ def test_alt_f4_refused_on_self():
           "until he says yes, allowed on others")
 
 
+LINUX_HELPER = r"""
+import subprocess, sys
+sys.path.insert(0, {here!r})
+import child_guard
+child_guard.LINUX_ENGINE_NAMES = {{"sleep"}}
+child_guard.start()
+eng = subprocess.Popen(["sleep", "61"])
+app = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(61)"])
+print(eng.pid, app.pid, flush=True)
+sys.stdin.readline()   # parent says go: exit, atexit reaper runs
+"""
+
+
+def test_engine_dies_with_goat_linux():
+    import psutil
+    here = os.path.dirname(os.path.abspath(__file__))
+    h = subprocess.Popen([sys.executable, "-c", LINUX_HELPER.format(here=here)],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    engine, app = map(int, h.stdout.readline().split())
+    try:
+        assert psutil.pid_exists(engine) and psutil.pid_exists(app)
+        h.stdin.write("go\n"); h.stdin.flush(); h.wait(10)
+        time.sleep(0.5)
+        def gone(pid):
+            try:
+                return psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+            except psutil.NoSuchProcess:
+                return True
+        assert gone(engine), "engine survived GOAT's exit"
+        assert not gone(app), "app launched alongside was killed too"
+    finally:
+        for p in (engine, app):
+            try:
+                psutil.Process(p).kill()
+            except psutil.Error:
+                pass
+    print("ok  engine reaped when GOAT exits, other children kept running")
+
+
+def test_alt_f4_refused_on_self_linux():
+    import close_guard
+    import screen_hands_linux as sh
+    real_fg, real_reason = sh.foreground, close_guard.window_reason
+    try:
+        sh.foreground = lambda: {"hwnd": 1, "pid": os.getpid(), "title": "Aeon"}
+        for combo in ("alt+f4", "f4+alt", "ctrl+a alt+f4"):
+            try:
+                sh._refuse_closing_self(combo)
+            except ValueError as e:
+                assert "own window" in str(e), e
+            else:
+                raise AssertionError(f"{combo} was not refused on GOAT's own window")
+        sh._refuse_closing_self("ctrl+s")  # harmless keys pass
+        sh.foreground = lambda: None
+        try:
+            sh._refuse_closing_self("alt+f4")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("alt+f4 allowed with an unknown foreground")
+        sh.foreground = lambda: {"hwnd": 2, "pid": 4, "title": "x"}
+        close_guard.window_reason = lambda hwnd, title="": None
+        sh._refuse_closing_self("alt+f4")  # another app: allowed
+        close_guard.window_reason = lambda hwnd, title="": "a terminal"
+        close_guard.clear()
+        try:
+            sh._refuse_closing_self("alt+f4")
+        except ValueError as e:
+            assert close_guard.pending() is not None, e
+        else:
+            raise AssertionError("alt+f4 on a protected window was not refused")
+        close_guard.grant()
+        sh._refuse_closing_self("alt+f4")  # after his yes: allowed
+    finally:
+        sh.foreground, close_guard.window_reason = real_fg, real_reason
+        close_guard.clear()
+    print("ok  alt+f4 refused on GOAT's own window and on a live session "
+          "until he says yes, allowed on others")
+
+
 if __name__ == "__main__":
-    test_alt_f4_refused_on_self()
-    test_engine_dies_with_goat()
+    if sys.platform == "win32":
+        test_alt_f4_refused_on_self()
+        test_engine_dies_with_goat()
+    else:
+        test_alt_f4_refused_on_self_linux()
+        test_engine_dies_with_goat_linux()
     print("ALL PASS")

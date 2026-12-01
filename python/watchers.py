@@ -136,14 +136,19 @@ class Watchers:
     def _disk(self, now):
         root = (os.environ.get("SystemDrive", "C:") + "\\" if sys.platform == "win32"
                 else os.path.expanduser("~"))   # Linux: the disk his home is on
-        free = psutil.disk_usage(root).free / 1e9
-        if free > DISK_OK_GB:
+        du = psutil.disk_usage(root)
+        free = du.free / 1e9
+        warn, ok = DISK_WARN_GB, DISK_OK_GB
+        total = getattr(du, "total", 0) / 1e9
+        if total and total * 0.1 < warn:   # small disk (Linux root 49 GB): 10% free, not a fixed 25 GB
+            warn, ok = total * 0.1, total * 0.12
+        if free > ok:
             self._disk_armed = True
             try:
                 os.remove(self._disk_flag)
             except OSError:
                 pass
-        elif free < DISK_WARN_GB and self._disk_armed:
+        elif free < warn and self._disk_armed:
             self._disk_armed = False
             try:
                 open(self._disk_flag, "w").close()

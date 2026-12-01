@@ -8,6 +8,8 @@ class Eng:
 d = tempfile.mkdtemp()
 open(os.path.join(d, "old.zip"), "w").write("x")
 w = W.Watchers(Eng(), d)
+w._disk_flag = os.path.join(d, ".disk_warned")   # never touch his real flag
+w._disk_armed = True
 assert w._downloads(0) == []; w._primed = True
 p = os.path.join(d, "new.zip"); open(p, "w").write("abc")
 open(os.path.join(d, "x.crdownload"), "w").write("abc")
