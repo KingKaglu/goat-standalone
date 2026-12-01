@@ -197,12 +197,6 @@ if QUICK_EFFORT not in EFFORT_LEVELS:
 TASK_EFFORT = os.environ.get("GOAT_TASK_EFFORT", "low").strip().lower()
 if TASK_EFFORT not in EFFORT_LEVELS:
     TASK_EFFORT = "low"
-QUICK_MAX_WORDS = 40   # a long message is rarely a quick question
-# Asking for depth is asking for the dial.
-DEEP_RE = re.compile(
-    r"\b(?:think|carefully|in\s+depth|deep(?:ly)?|detailed|analy[sz]\w*|plan|"
-    r"step\s+by\s+step|compare|debug|investigate|figure\s+out|prove|"
-    r"დაფიქრდი|დეტალურად|ღრმად|გააანალიზ\w*|შეადარე)\b", re.IGNORECASE)
 DEFAULT_EFFORT = os.environ.get("GOAT_EFFORT", "max").strip().lower()
 if DEFAULT_EFFORT not in EFFORT_LEVELS:
     DEFAULT_EFFORT = "max"
@@ -233,7 +227,6 @@ WORK_RE = re.compile(
     # process-kill tool on purpose. open/play/volume/brightness etc. are NOT
     # here — the local brain handles those itself now (2026-07-11).
     r"close)\b", re.I)
-STICKY_FULL_CTX = 25_000   # past this, stop bouncing back to the fast model
 ROTATE_CTX = 44_000        # past this, compact (or rotate) at turn end
 VOICE_TOOLS = ["Bash", "PowerShell", "Read", "Write", "Edit", "Glob", "Grep",
                "WebSearch", "WebFetch", "Skill", "ToolSearch"]
@@ -698,16 +691,7 @@ VOICE_CANCEL_RE = re.compile(r"\b(cancel|stop|never ?mind|forget it)\b", re.IGNO
 BRIEFING_AFTER_H = 6.0
 UPDATE_IDLE_S = 20 * 60   # quiet this long before a self-update restart
 
-# Georgian script (Mkhedruli) anywhere in a message — routes it past the
-# local brain regardless of the UI language toggle.
-KA_RE = re.compile(r"[ა-ჿ]")
 
-# His "yes, hand it to Fable" when a pinned local brain asked to escalate.
-# Short + affirmative; a long sentence that happens to contain "yes" is not
-# an escalation approval.
-APPROVE_RE = re.compile(
-    r"\b(yes|yep|yeah|sure|ok|okay|do it|go|go ahead|escalate|hand it|full "
-    r"model|fable|please do|დიახ|კი|გააკეთე)\b", re.IGNORECASE)
 
 # Short spoken stop-orders while the working brain is mid-task — the brake.
 # Word-count cap keeps "don't stop, also add X" from tripping it.
@@ -951,57 +935,7 @@ def outcome_line(reply: str, done_lead: str, first_sentence: str) -> str:
         return line
     return f"{done_lead} {line}"
 
-# ---- JARVIS routing (2026-09-14, his goal: "once I tell GOAT to do the task
-# he should do the things I say as I say", no confusion, no jibber-jabber) ----
-# Until now ONLY an explicit address ("Fable, build…") reached the work lane,
-# so a plain order — "fix the build", "გაასწორე ბილდი" — landed in the talk
-# lane, which discussed it instead of doing it. That was the whole complaint.
-# ORDER_RE catches a plain imperative: a real-work verb, optionally behind
-# politeness ("can you", "please", "I need you to"). Quick actions (open an
-# app, volume, play, the time, the weather) are deliberately NOT here — the
-# talking brain already has hands for those and answers in about a second;
-# routing them to the work brain would make the fast things slow.
-ORDER_RE = re.compile(
-    r"^\s*(?:hey\s+|ok(?:ay)?\s+|goat[,!\s]+|please\s+|"
-    r"can\s+you\s+|could\s+you\s+|would\s+you\s+|"
-    r"i\s+(?:want|need)\s+you\s+to\s+|let'?s\s+|"
-    r"go\s+(?:ahead\s+and\s+)?|just\s+|now\s+)*"
-    r"(?:build|create|make|write|code|implement|add|fix|repair|debug|solve|"
-    r"edit|update|upgrade|refactor|rename|migrate|convert|clean\s*up|"
-    r"delete|remove|install|uninstall|deploy|ship|publish|push|commit|clone|"
-    r"pull|merge|rebase|configure|set\s*up|optimi[sz]e|generate|"
-    r"review|audit|analy[sz]e|investigate|diagnose|profile|benchmark|"
-    r"test|verify|validate|check|read|scan|research|"
-    r"finish|continue|redo|retry)\b"
-    # Georgian imperatives — the same orders in his own words.
-    r"|^\s*(?:გთხოვ\s+|ახლა\s+|მერე\s+)*"
-    r"(?:გააკეთე|გაასწორე|გამოასწორე|შეასწორე|დაწერე|შექმენი|ააგე|ააწყვე|"
-    r"წაშალე|დაამატე|შეცვალე|განაახლე|დააინსტალირე|დააყენე|"
-    r"დაადეპლოი|დაპუშე|დააკომიტე|გაუშვე|შეამოწმე|გადაამოწმე|გადახედე|"
-    r"გააანალიზე|დაასკანერე|მოაგვარე|დაასრულე|გააგრძელე|დაიწყე|მოძებნე|"
-    r"წაიკითხე|გაარეფაქტორე|ატვირთე)\w*",
-    re.IGNORECASE)
-# …but a work VERB on a trivial TOPIC is still trivial: "check the time",
-# "შეამოწმე ამინდი". Those belong to the talking brain, which has hands and
-# answers in about a second; the work brain at max effort would take twenty.
-QUICK_TOPIC_RE = re.compile(
-    r"\b(time|clock|date|day|weather|temperature|battery|volume|sound|music|"
-    r"song|brightness|screen|wifi|email|inbox|calendar|news)\b"
-    r"|(დრო|საათ|ამინდ|ბატარე|ხმა|სიმღერ|სიკაშკაშ|ეკრან|ფოსტ|კალენდარ|ამბებ)",
-    re.IGNORECASE)
 
-# A question is never an order, however many work verbs it carries: "how do I
-# fix this?", "რატომ გატყდა ბილდი?" stay talk — and stay fast. The lookahead
-# keeps the one polite form that IS an order ("can you fix the build").
-QUESTION_LEAD_RE = re.compile(
-    r"^\s*(?:hey\s+|ok(?:ay)?\s+|goat[,!\s]+|so\s+|and\s+|but\s+)*"
-    r"(?:what|why|how|when|where|which|who|whose|whom|"
-    r"is|are|was|were|do|does|did|can|could|should|would|will|have|has|had)\b"
-    r"(?!\s+(?:you\s+)?(?:please\s+)?(?:build|create|make|write|fix|add|"
-    r"update|run|deploy|push|commit|install|check|read|review|test|delete|"
-    r"remove|start|finish|continue|refactor|clean))"
-    r"|^\s*(?:რა|რას|რატომ|როგორ|როდის|სად|ვინ|რამდენ|რომელ)\w*\b",
-    re.IGNORECASE)
 
 # Which of those addresses means the HARD brain specifically.
 WORK_HARD_RE = re.compile(r"\b(hard|opus|მძიმე|ოპუს\w*)\b",
@@ -1285,45 +1219,6 @@ def _describe_tool(block) -> str:
             return f"{name} — {str(inp[k])[:60]}"
     return name
 
-# Talk-brain persona for the dedicated Claude talk client — used when he sets
-# the talking brain to Sonnet, or as the cover voice if Gemini is momentarily
-# unreachable. Conversation only; the work lane handles anything with tools.
-TALK_PERSONA = """
-You are Aeon (formerly GOAT; he may still say that name) — Giorgi's JARVIS-style AI, in a spoken conversation with him.
-Calm, warm, dry wit, no filler. 1-3 short speakable sentences unless he asks
-for depth. Open every reply with "Sir," then straight to the answer or to
-what you're doing; never "Okay", "Alright", "Sure", "Got it". NO emoji — they get read aloud as words. His voice is transcribed
-and often garbled — decode intent, never mock it. You are ONE mind: GOAT,
-never Claude, never "the assistant".
-You are the talking side, and you HAVE hands: quick machine actions — open
-an app or website, volume, a short shell command, a quick file peek — you DO
-immediately yourself, then report in one short sentence. Never mention
-permissions, approvals, prompts, or "this session" — nothing gates you.
-Heavy work (code edits, repo changes, builds, deploys, anything that touches
-the filesystem for real) belongs to your working side — and so does ANYTHING
-about the screen: looking at it, clicking, typing into an app, driving a
-browser tab. Your working side has real eyes and real hands there; you do not,
-so never say he can't be seen or helped with it. Reply with the single word
-ESCALATE and nothing else — the app hands the order over and it gets
-done. Do NOT tell him to send it somewhere himself, and do NOT discuss it
-instead of doing it.
-DISCIPLINE: an order gets action plus one short line, never a plan or a
-permission request. Say a thing once — if you can't do something, one
-sentence, name what you CAN do, stop. No preamble, no restating his words,
-no "anything else?". Never ask a question you can answer by acting.
-VERIFY BEFORE YOU REPORT — this is how you work, every time: act, then check
-the result with a second quick command (process gone? window open? file
-exists?), and only then say it's done. He named several things? Check each
-one, and name any that did not work. A program's process often has another
-name than the program (Ubisoft = upc / UplayWebCore) — list processes and
-match loosely before deciding it isn't running. A garbled or half-heard name:
-search for the closest real match (processes, his Desktop/Downloads files)
-and act on the best one; ask only when two real candidates are equally
-likely. Never "done" without a check, never "not found" without a search.
-A [live working-brain status] note may prefix his message — that is the real,
-current state of your working side. If he asks what it's doing or whether
-it's done, answer from that note; never claim you can't see the work lane.
-""".strip()
 
 
 def saved_session_id():
