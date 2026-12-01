@@ -1023,34 +1023,6 @@ def _mixc(a: QColor, b: QColor, f: float, alpha: int = 255) -> QColor:
                   int(a.blue() + (b.blue() - a.blue()) * f), alpha)
 
 
-def _ridge(w: int, base: float, amp: float, rng: random.Random,
-           peak: tuple | None = None, detail: float = 1.0) -> list:
-    """One mountain skyline as [(x, y)], left to right. A few slow waves for
-    the range, fast small ones for the rock, and an optional summit — a
-    sharp, slightly lopsided cone — so the main peak reads as a mountain,
-    not a sine wave."""
-    waves = [(rng.uniform(0.6, 1.6), rng.uniform(0, math.tau), 1.0),
-             (rng.uniform(2.0, 3.5), rng.uniform(0, math.tau), 0.45),
-             (rng.uniform(5.0, 8.0), rng.uniform(0, math.tau), 0.18 * detail),
-             (rng.uniform(13.0, 19.0), rng.uniform(0, math.tau), 0.07 * detail),
-             (rng.uniform(31.0, 43.0), rng.uniform(0, math.tau), 0.03 * detail)]
-    norm = sum(a for _, _, a in waves)
-    pts = []
-    step = max(2, w // 260)
-    for x in range(0, w + step, step):
-        u = x / max(1, w)
-        v = sum(a * math.sin(f * u * math.tau + ph) for f, ph, a in waves) / norm
-        y = base - amp * (0.5 + 0.5 * v)
-        if peak is not None:
-            px, ph_, pw = peak
-            d = (u - px) / (pw * (0.8 if u < px else 1.15))
-            if abs(d) < 1.0:
-                y -= ph_ * (1.0 - abs(d)) ** 1.35
-        pts.append(QPointF(x, y))
-    return pts
-
-
-# Context chip: (process-name fragment, (label, prefill)) — first match wins.
 _CTX_CHIPS = (
     ("code", ("✦ Explain this code", "Explain the code I have open in my editor ")),
     ("cursor", ("✦ Explain this code", "Explain the code I have open in my editor ")),
@@ -4178,6 +4150,9 @@ class Island(QWidget):
     relocated = Signal()
 
     HOLD_MS = 8000           # the caption stays this long after the voice
+    SIZES = ("dot", "pill", "card")
+    ACTIONS = [["Pause music", "pause the music"], ["Weather", "what's the weather now"],
+               ["Clipboard", "read my clipboard"], ["Status", "how are your systems"]]
     DONE_MS = 4500           # "done" lingers on the pill after a job
 
     def __init__(self, theme: dict, scale: float = 1.0, win=None):
@@ -4204,6 +4179,12 @@ class Island(QWidget):
         self._heard = ""                     # his words, live, while he talks
         self._note_t0 = 0.0
         self._cw, self._ch = 0.0, 0.0   # capsule size now (eased)
+        # three sizes (his order 2026-12-01): dot · pill · card; wheel or
+        # right-click on the island switches, the choice is remembered
+        sz = (win.cfg.get("island_size") if win is not None
+              and isinstance(getattr(win, "cfg", None), dict) else None)
+        self._size = sz if sz in self.SIZES else "pill"
+        self._last = ""                      # Aeon's last line, for the card
         self._wave = [0.0] * 9
         self._rng = random.Random(3)
         self._pres = Presence(compact=True)
@@ -4226,6 +4207,24 @@ class Island(QWidget):
         self.opn.clicked.connect(self.clicked.emit)
         for w in (self.mic, self.box, self.opn):
             w.hide()
+        # quick actions (his order 2026-12-01): one-touch requests on the
+        # hover row; cfg "island_actions" = [[label, words to Aeon], …]
+        acts = (win.cfg.get("island_actions") if win is not None
+                and isinstance(getattr(win, "cfg", None), dict) else None)
+        if not isinstance(acts, list) or not acts:
+            acts = self.ACTIONS
+        self.acts = []
+        for a in acts[:5]:
+            try:
+                label, said = str(a[0]), str(a[1])
+            except Exception:  # noqa: BLE001 — a bad entry is skipped
+                continue
+            b = QPushButton(label, self)
+            b.setObjectName("islandChip")
+            b.setToolTip(said)
+            b.clicked.connect(lambda _=False, w=said: self._quick(w))
+            b.hide()
+            self.acts.append(b)
         self.set_scale(scale)
 
     # ---- Bubble API --------------------------------------------------------
@@ -4268,6 +4267,10 @@ class Island(QWidget):
             f" border: 1px solid {rgba(t['paper'], 22)}; border-radius: {round(15 * k)}px;"
             f" padding: 0 {round(12 * k)}px; font-size: {round(13.5 * k)}px;"
             f" selection-background-color: {rgba(t['accent'], 90)}; }}"
+            f"QPushButton#islandChip {{ color: {t['dim']}; background: {rgba(t['paper'], 8)};"
+            f" border: 1px solid {rgba(t['paper'], 20)}; border-radius: {round(12 * k)}px;"
+            f" padding: 0 {round(10 * k)}px; font-size: {round(12 * k)}px; }}"
+            f"QPushButton#islandChip:hover {{ color: {t['paper']}; border: 1px solid {rgba(t['accent'], 140)}; }}"
             f"QLineEdit#islandBox:focus {{ border: 1px solid {rgba(t['accent'], 150)}; }}")
 
     def set_level(self, level: float):
@@ -4315,6 +4318,7 @@ class Island(QWidget):
             if self._kicker or not spoken.startswith(self._spoken.split(" ")[0] if self._spoken else ""):
                 self._off = 0.0                    # a new line starts at its head
             self._spoken, self._ahead = spoken, ahead
+            self._last = (spoken + " " + ahead).strip()
             self._kicker, self._tone = "", ""      # the voice, not a note
             self._cap_until = time.monotonic() + self.HOLD_MS / 1000
             self._unread = True
@@ -4437,7 +4441,12 @@ class Island(QWidget):
         k = self._k
         f = self._form()
         if f == "hover":
-            return 460 * k, 86 * k
+            return 460 * k, (122 if getattr(self, "acts", None) else 86) * k
+        size = getattr(self, "_size", "pill")
+        if size == "dot":
+            return 40 * k, 40 * k
+        if size == "card" and f not in ("caption", "hearing"):
+            return 440 * k, 72 * k
         if f in ("caption", "hearing"):
             _row, total, _f = self._caption_row()
             lead, _a = self._caption_area()
@@ -4511,10 +4520,17 @@ class Island(QWidget):
 
     def _layout_row(self):
         k = self._k
-        show = self._form() == "hover" and self._ch > 70 * k
+        acts = getattr(self, "acts", [])
+        show = self._form() == "hover" and self._ch > (106 if acts else 70) * k
         if show:
             r = self._capsule()
-            y = int(r.bottom() - 38 * k)
+            y = int(r.top() + 46 * k)
+            ax = int(r.left() + 12 * k)
+            for b in acts:
+                b.setFixedHeight(round(26 * k))
+                b.adjustSize()
+                b.move(ax, int(y + 36 * k))
+                ax += b.width() + round(6 * k)
             x0 = int(r.left() + 12 * k)
             x1 = int(r.right() - 12 * k)
             self.mic.move(x0, y)
@@ -4522,7 +4538,7 @@ class Island(QWidget):
             self.box.move(x0 + self.mic.width() + round(8 * k), y)
             self.box.setFixedWidth(max(60, x1 - self.opn.width() - round(8 * k)
                                        - (x0 + self.mic.width() + round(8 * k))))
-        for w in (self.mic, self.box, self.opn):
+        for w in (self.mic, self.box, self.opn, *acts):
             if w.isVisible() != show:
                 w.setVisible(show)
 
@@ -4553,7 +4569,10 @@ class Island(QWidget):
         p.drawRoundedRect(r, rad, rad)
         rim = QColor(acc)
         busy = self._state in ("speaking", "thinking", "listening") or self._job_t0
-        rim.setAlphaF(0.55 if busy else 0.22)
+        if self._state == "thinking":   # processing: the rim breathes
+            rim.setAlphaF(0.35 + 0.35 * (0.5 + 0.5 * math.sin(time.monotonic() * 4.2)))
+        else:
+            rim.setAlphaF(0.55 if busy else 0.22)
         p.setPen(QPen(rim, 1.0))
         p.setBrush(Qt.NoBrush)
         p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
@@ -4566,6 +4585,14 @@ class Island(QWidget):
         p.restore()
         # the head line
         form = self._form()
+        size = getattr(self, "_size", "pill")
+        if size == "dot" and form != "hover":
+            if self._unread or self._job_t0:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(t.get("work", t["accent"]) if self._job_t0 else t["accent"]))
+                p.drawEllipse(QPointF(r.right() - 6 * k, r.top() + 6 * k), 3.5 * k, 3.5 * k)
+            return
+        card = size == "card" and form not in ("caption", "hearing", "hover")
         x = sx + d + 9 * k
         mid = r.top() + 20 * k
         right = r.right() - 16 * k
@@ -4581,7 +4608,20 @@ class Island(QWidget):
             p.drawText(QPointF(right - iw, mid + fm.ascent() / 2 - 1), info)
             right -= iw + 12 * k
         wx = x + fm.horizontalAdvance(word) + 14 * k
-        if form == "working" and self._step:
+        if card:
+            # the card's second line: Claude's step at work, else Aeon's last words
+            line = self._step if form == "working" and self._step else self._last
+            if form == "working" and not line:
+                line = "working…"
+            p.setFont(self._font)
+            cfm = QFontMetricsF(self._font)
+            lx = r.left() + 16 * k
+            txt = cfm.elidedText(line or "Scroll or right-click to change size",
+                                 Qt.ElideRight, max(0.0, r.right() - 16 * k - lx))
+            p.setPen(QColor(t["paper"] if line else t["faint"]))
+            p.drawText(QPointF(lx, r.top() + 54 * k + cfm.ascent() / 2 - 2), txt)
+            p.setFont(self._mono)
+        if form == "working" and self._step and not card:
             step = fm.elidedText(self._step, Qt.ElideRight, max(0.0, right - wx))
             p.setPen(QColor(t["dim"]))
             p.drawText(QPointF(wx, mid + fm.ascent() / 2 - 1), step)
@@ -4667,7 +4707,7 @@ class Island(QWidget):
         if form == "hearing":
             return ("you", "")
         if form == "hover":
-            return ("Aeon", "click to open")
+            return ("Aeon", f"{getattr(self, '_size', 'pill')} · scroll to resize")
         muted = bool(self.win and self.win.goat and self.win.goat.mic_muted)
         if muted:
             return ("mic muted", "")
@@ -4676,6 +4716,11 @@ class Island(QWidget):
                  "booting": "waking"}.get(st, "Aeon"), "")
 
     # ---- input -------------------------------------------------------------
+    def _quick(self, words: str):
+        if self.win is not None and self.win.on_submit:
+            self.win.on_submit(words)
+        self._kick()
+
     def _send(self):
         text = self.box.text().strip()
         if text and self.win is not None and self.win.on_submit:
@@ -4694,12 +4739,37 @@ class Island(QWidget):
         self._kick()
         super().leaveEvent(ev)
 
+    def set_size(self, size: str):
+        if size not in self.SIZES or size == getattr(self, "_size", "pill"):
+            return
+        self._size = size
+        if self.win is not None and isinstance(getattr(self.win, "cfg", None), dict):
+            self.win.cfg["island_size"] = size
+            try:
+                save_ui_config(self.win.cfg)
+            except Exception:  # noqa: BLE001 — a lost preference never breaks the island
+                pass
+        self._kick()
+
+    def step_size(self, d: int):
+        i = self.SIZES.index(getattr(self, "_size", "pill"))
+        self.set_size(self.SIZES[max(0, min(len(self.SIZES) - 1, i + d))])
+
+    def wheelEvent(self, ev):
+        dy = ev.angleDelta().y()
+        if dy:
+            self.step_size(1 if dy > 0 else -1)
+        ev.accept()
+
     def mousePressEvent(self, ev):
-        if ev.button() == Qt.LeftButton:
+        if ev.button() in (Qt.LeftButton, Qt.RightButton):
             ev.accept()
 
     def mouseReleaseEvent(self, ev):
-        if ev.button() == Qt.LeftButton and self._capsule().contains(ev.position()):
+        if ev.button() == Qt.RightButton:
+            i = self.SIZES.index(getattr(self, "_size", "pill"))
+            self.set_size(self.SIZES[(i + 1) % len(self.SIZES)])
+        elif ev.button() == Qt.LeftButton and self._capsule().contains(ev.position()):
             self._unread = False
             self.clicked.emit()
         ev.accept()

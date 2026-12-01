@@ -89,36 +89,6 @@ def set_mute(on: bool | None = None) -> dict:
     return volume()
 
 
-def app_volume(name_part: str, scale: float | None = None) -> list[float]:
-    """Per-app stream volume (music ducking). Returns current levels of the
-    matching streams; with `scale` set, sets them to that 0-1 level first."""
-    out = run(["pactl", "-f", "json", "list", "sink-inputs"])
-    levels = []
-    if not out:
-        return levels
-    import json
-    try:
-        items = json.loads(out)
-    except ValueError:
-        return levels
-    want = name_part.lower()
-    for it in items:
-        props = it.get("properties", {})
-        label = " ".join(str(props.get(k, "")) for k in
-                         ("application.name", "application.process.binary",
-                          "media.name")).lower()
-        if want not in label:
-            continue
-        if scale is not None:
-            ok(["pactl", "set-sink-input-volume", str(it["index"]),
-                f"{int(max(0.0, min(1.5, scale)) * 100)}%"])
-        try:
-            v = next(iter(it.get("volume", {}).values()))["value_percent"]
-            levels.append(float(v.rstrip("%")) / 100)
-        except (StopIteration, KeyError, ValueError, AttributeError):
-            pass
-    return levels
-
 
 # ---- now playing (MPRIS through playerctl) ---------------------------------
 def media() -> dict | None:
