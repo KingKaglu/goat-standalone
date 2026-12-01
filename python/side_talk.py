@@ -53,7 +53,7 @@ _COMMAND_RE = re.compile(
     r"take\s+a\s+screenshot|screenshot|type|write|delete|remove|run|restart|"
     r"go\s+back|refresh|reload|minimi[sz]e|maximi[sz]e|remind\s+me|set\s+a|"
     r"read|check|send|give|push|commit|install|update|download|save|copy|"
-    r"paste|undo|zoom|switch|change|make|fix|build|tell\s+the\s+terminal|"
+    r"paste|undo|zoom|switch|change|make|fix|build|tell|recommend|let\s+it|"
     r"let's|let\s+us|try|add|use|start|go\s+to|listen|watch|"
     r"can\s+you|could\s+you|would\s+you|will\s+you|do\s+you|did\s+you|"
     r"are\s+you|have\s+you|what\s+time|what's\s+the\s+time|how\s+much\s+battery|"
@@ -80,7 +80,7 @@ _DEVICE_RE = re.compile(
 # "I think you were doing...", "could we wire it this way") — a call has no
 # reason to say these. Added 2026-10-18 after real orders were dropped.
 _TO_GOAT_RE = re.compile(
-    r"\b(?:i\s+(?:want|need|told|asked|give|wanted)\s+you|"
+    r"\b(?:i\s+(?:want|need|told|asked|give|wanted)\s+you|i\s+want\s+(?:it|just|the)\b|"
     r"you\s+(?:were|are|got|should|will|did|have|need|can|could|stopped|started)|"
     r"(?:can|could|should|shall)\s+we|we\s+(?:can|could|should|need\s+to)|"
     r"if\s+we\s+can|your\s+(?:code|voice|memory|brain|wiring|ears|answer))\b",

@@ -66,7 +66,9 @@ def setup(tmp, env):
     su._check_models = lambda: []
 
 
-WIN = "claude_agent_sdk-{v}-py3-none-win_amd64.whl"
+# The wheel this platform installs (Linux port 2026-11-22: manylinux x86_64).
+WIN = ("claude_agent_sdk-{v}-py3-none-manylinux_2_17_x86_64.whl" if su._LINUX
+       else "claude_agent_sdk-{v}-py3-none-win_amd64.whl")
 MAC = "claude_agent_sdk-{v}-py3-none-macosx_11_0_arm64.whl"
 SDIST = "claude_agent_sdk-{v}.tar.gz"
 

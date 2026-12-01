@@ -886,7 +886,7 @@ async def main():
           lh.execute("run_shell", {"cmd": "del /f"}).startswith("ERROR"))
     check("hands: run_command executes, never pre-refuses",
           "goat-ok" in lh.execute(
-              "run_command", {"command": "Write-Output goat-ok"}))
+              "run_command", {"command": "echo goat-ok" if os.name != "nt" else "Write-Output goat-ok"}))
     check("hands: write_file + read_file round-trip", _hands_roundtrip(lh))
     check("hands: delete_file deletes file+folder, honest ERROR when gone",
           _hands_delete(lh))
