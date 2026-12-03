@@ -821,3 +821,10 @@ VERIFIED: test_message_pop.py 19/19, test_bubble.py 40/40, preflight PASS.
   plat_linux.open_path off-Windows. audio_io.clear_playback getattr(played_samples) for __new__ tests.
 - watchers._disk: small disks warn at 10% free (rearm 12%) instead of fixed 25 GB (root is 49 GB);
   test_watchers uses a temp flag, no longer touches workspace/.disk_warned.
+
+## 2026-12-03 Packaged app (chunk 1, branch linux-port)
+- Settings window `python/settings_window.py` (Guide / API keys / Brain & updates) + `user_settings.py` (keys in .goat-secrets.json, apply_env in ui_qt.main; brain=ollama points the Agent SDK at Ollama's Anthropic API, goat_app uses GOAT_OLLAMA_MODEL). Chip "Settings" in the chat window. Guide: docs/GUIDE.md.
+- `app_update.py`: daily git fetch+reset for installed copies only (.aeon-installed marker), run from start-aeon.sh --run.
+- `packaging/build-linux.sh` -> dist/Aeon-Linux-Installer.run (git archive HEAD, no secrets). Verified in a clean ubuntu:24.04 container (no python): exit 0, imports OK, models downloaded.
+- LESSON: default arg `path=SECRETS` binds at def time; a test overwrote the real Gemini key (recovered from the live process memory). Never test settings writers without an isolated path.
+- Left: Windows installer (Inno Setup), push branch to origin so auto-update finds it (remote has only master), voice-side Ollama wiring is worker-only.
