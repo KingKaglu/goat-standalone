@@ -264,6 +264,13 @@ def delete_my_data(assume_yes: bool = False) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    # The Windows exe is windowed (no console): --out <file> captures what a
+    # command prints (--self-test, --check-key, --version) for CI and support.
+    if "--out" in argv and argv.index("--out") + 1 < len(argv):
+        i = argv.index("--out")
+        out = open(argv[i + 1], "w", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = out
+        del argv[i:i + 2]
     if argv[:1] == ["--version"]:
         print(f"Aeon {VERSION}")
         return 0
@@ -273,10 +280,6 @@ def main(argv: list[str] | None = None) -> int:
         aeon_keys.export_env()
         return _run_module(argv[1], argv[2:])
     if argv[:1] == ["--self-test"]:
-        # The Windows exe is windowed (no console): --out <file> captures the report.
-        if "--out" in argv and argv.index("--out") + 1 < len(argv):
-            out = open(argv[argv.index("--out") + 1], "w", encoding="utf-8", buffering=1)
-            sys.stdout = sys.stderr = out
         return self_test()
     if argv[:1] == ["--restart"]:
         return _restart()

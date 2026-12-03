@@ -1,0 +1,189 @@
+# Build + self-test Aeon on Windows and Linux.
+# Runs on a version tag push (v*) and by hand (Actions → "Build Aeon" → Run workflow).
+# It uploads the installers as workflow artifacts only: it never creates or
+# publishes a GitHub Release.
+#
+# Optional repository secrets:
+#   AEON_LEAK_MARKERS   comma-separated personal strings (names, e-mail, hostnames)
+#                       the leak gate must never find in a build. Never commit them.
+#   ANTHROPIC_TEST_KEY  a real key with a tiny spend limit: enables the live
+#                       "text turn" test (one Haiku call). Without it that test is skipped.
+name: Build Aeon
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      AEON_LEAK_MARKERS: ${{ secrets.AEON_LEAK_MARKERS }}
+      HAS_TEST_KEY: ${{ secrets.ANTHROPIC_TEST_KEY != '' }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Version must match the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: test "v$(tr -d ' \r\n' < VERSION)" = "${GITHUB_REF_NAME}"
+
+      # ---------------- Linux ----------------
+      - name: Linux system packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libportaudio2 portaudio19-dev libxcb-cursor0 \
+            libxkbcommon-x11-0 libegl1 libgl1 libdbus-1-3 libxcb-icccm4 libxcb-keysyms1 \
+            libxcb-shape0 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-image0 \
+            tesseract-ocr fakeroot cmake build-essential xvfb gnome-keyring dbus-x11
+
+      - name: Offline test suite (Linux, source)
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install -q uv
+          uv venv -q -p 3.13 .venv
+          grep -v '^silero-vad' python/requirements.txt > req.tmp
+          uv pip install -q --python .venv/bin/python -r req.tmp secretstorage
+          uv pip install -q --python .venv/bin/python --no-deps silero-vad==6.3
+          mkdir -p "$RUNNER_TEMP/home/Desktop"
+          cd python && HOME="$RUNNER_TEMP/home" QT_QPA_PLATFORM=offscreen ../.venv/bin/python run_tests.py \
+            | tee "$RUNNER_TEMP/tests-linux.txt"
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: AEON_PYTHON=python3 ./build.sh
+
+      - name: Install the .deb and test the installed app
+        if: runner.os == 'Linux'
+        run: |
+          VER=$(tr -d ' \r\n' < VERSION)
+          sudo apt-get install -y -q "./dist/aeon_${VER}_amd64.deb"
+          export QT_QPA_PLATFORM=offscreen AEON_KEYRING=file
+          aeon --version
+          aeon --self-test | tee "$RUNNER_TEMP/selftest-installed.txt"
+          grep -q "self-test: 0 failed" "$RUNNER_TEMP/selftest-installed.txt"
+          # invalid key -> friendly message, no crash (exit 1, not a traceback)
+          set +e; echo "sk-ant-api03-invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidAA" \
+            | aeon --check-key > "$RUNNER_TEMP/badkey.txt" 2>&1; rc=$?; set -e
+          cat "$RUNNER_TEMP/badkey.txt"; test $rc -eq 1; grep -q "^auth:" "$RUNNER_TEMP/badkey.txt"
+          # uninstall keeps the user's settings; reinstall finds them
+          mkdir -p ~/.local/share/aeon && echo '{"ui_lang": "ka"}' > ~/.local/share/aeon/aeon-settings.json
+          sudo apt-get remove -y -q aeon
+          test -f ~/.local/share/aeon/aeon-settings.json
+          sudo apt-get install -y -q "./dist/aeon_${VER}_amd64.deb"
+          grep -q '"ka"' ~/.local/share/aeon/aeon-settings.json
+          aeon --delete-my-data --yes && test ! -d ~/.local/share/aeon
+          sudo apt-get remove -y -q aeon
+
+      - name: Live text turn (needs ANTHROPIC_TEST_KEY)
+        if: runner.os == 'Linux' && env.HAS_TEST_KEY == 'true'
+        env:
+          TEST_KEY: ${{ secrets.ANTHROPIC_TEST_KEY }}
+        run: echo "$TEST_KEY" | ./dist/Aeon/aeon --check-key
+
+      # ---------------- Windows ----------------
+      - name: Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and
+              -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Offline test suite (Windows, source)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          Get-Content python\requirements.txt | Where-Object { $_ -notmatch '^silero-vad' } | Set-Content req.tmp
+          .venv\Scripts\python -m pip install -q -r req.tmp
+          .venv\Scripts\python -m pip install -q --no-deps silero-vad==6.3
+          $env:QT_QPA_PLATFORM = "offscreen"
+          Set-Location python
+          ..\.venv\Scripts\python run_tests.py | Tee-Object "$env:RUNNER_TEMP\tests-windows.txt"
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:AEON_PYTHON = "python"
+          .\build.ps1
+
+      - name: Install, test, uninstall/reinstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ver = (Get-Content VERSION -Raw).Trim()
+          $dir = "$env:RUNNER_TEMP\AeonInstall"
+          $setup = "dist\AeonSetup-$ver.exe"
+          function Run($exe, $a) { (Start-Process $exe -ArgumentList $a -Wait -PassThru).ExitCode }
+          if (Run $setup "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /DIR=`"$dir`"") { throw "install failed" }
+          $env:QT_QPA_PLATFORM = "offscreen"; $env:AEON_KEYRING = "file"
+          $rc = Run "$dir\Aeon.exe" "--self-test --out `"$env:RUNNER_TEMP\selftest-installed.txt`""
+          Get-Content "$env:RUNNER_TEMP\selftest-installed.txt"
+          if ($rc) { throw "installed self-test failed" }
+          python scripts\leak_check.py "$dir"
+          if ($LASTEXITCODE) { throw "leak check on the installed app failed" }
+          # settings survive uninstall + reinstall; /DELETEDATA=1 removes them
+          New-Item -ItemType Directory -Force "$env:APPDATA\Aeon" | Out-Null
+          '{"ui_lang": "ka"}' | Set-Content "$env:APPDATA\Aeon\aeon-settings.json"
+          if (Run "$dir\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES") { throw "uninstall failed" }
+          Start-Sleep 5
+          if (-not (Test-Path "$env:APPDATA\Aeon\aeon-settings.json")) { throw "uninstall deleted settings" }
+          if (Run $setup "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /DIR=`"$dir`"") { throw "reinstall failed" }
+          if (-not (Select-String -Path "$env:APPDATA\Aeon\aeon-settings.json" -Pattern '"ka"' -Quiet)) { throw "settings lost on reinstall" }
+          if (Run "$dir\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /DELETEDATA=1") { throw "uninstall 2 failed" }
+          Start-Sleep 5
+          if (Test-Path "$env:APPDATA\Aeon") { throw "/DELETEDATA=1 left %APPDATA%\Aeon" }
+          "install / self-test / leak / uninstall-keeps / reinstall / delete-data: all passed"
+
+      - name: Invalid key gives a friendly message (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          "sk-ant-api03-invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidAA" |
+            Set-Content "$env:RUNNER_TEMP\badkey-in.txt"
+          $p = Start-Process dist\Aeon\Aeon.exe -ArgumentList "--check-key --out `"$env:RUNNER_TEMP\badkey.txt`"" `
+               -Wait -PassThru -RedirectStandardInput "$env:RUNNER_TEMP\badkey-in.txt"
+          Get-Content "$env:RUNNER_TEMP\badkey.txt"
+          if ($p.ExitCode -ne 1) { throw "expected exit 1, got $($p.ExitCode)" }
+          if (-not (Select-String "$env:RUNNER_TEMP\badkey.txt" -Pattern '^auth:' -Quiet)) { throw "no friendly auth message" }
+
+      # ---------------- both ----------------
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: aeon-${{ runner.os }}
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/AeonSetup-*.exe
+            dist/SHA256SUMS-*.txt
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-${{ runner.os }}
+          path: |
+            ${{ runner.temp }}/*.txt
+            build/self-test.txt
+          if-no-files-found: ignore
