@@ -47,8 +47,10 @@ Get-File "$Dest\tts\en_GB-alan-medium.onnx" "$HF/rhasspy/piper-voices/resolve/ma
 Get-File "$Dest\tts\en_GB-alan-medium.onnx.json" "$HF/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx.json"
 if (-not (Test-Path "$Dest\stt\bin\Release\whisper-server.exe")) {
     try {
-        $rel = Invoke-RestMethod https://api.github.com/repos/ggml-org/whisper.cpp/releases/latest -Headers @{ 'User-Agent' = 'aeon' }
-        $url = ($rel.assets | Where-Object name -eq 'whisper-bin-x64.zip').browser_download_url
+        # newest release that ships Windows binaries (tagged releases often have none)
+        $rels = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=10' -Headers @{ 'User-Agent' = 'aeon' }
+        $url = @($rels.assets | Where-Object name -eq 'whisper-bin-x64.zip')[0].browser_download_url
+        if (-not $url) { $url = 'https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip' }
         Get-File "$env:TEMP\whisper-bin.zip" $url
         Expand-Archive -Force "$env:TEMP\whisper-bin.zip" "$Dest\stt\bin"
     } catch { Write-Host "whisper.cpp download failed: $_" -ForegroundColor Yellow }

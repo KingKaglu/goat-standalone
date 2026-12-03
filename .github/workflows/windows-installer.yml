@@ -29,7 +29,9 @@ jobs:
           $p = Start-Process dist\Aeon-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup.log' -Wait -PassThru
           Get-Content "$env:LOCALAPPDATA\Aeon\install.log" -Tail 40
           if ($p.ExitCode) { Get-Content setup.log -Tail 30; exit $p.ExitCode }
-          if (Select-String -Quiet 'FAILED:' "$env:LOCALAPPDATA\Aeon\install.log") { exit 1 }
+          Copy-Item "$env:LOCALAPPDATA\Aeon\install.log" install.log
+          if (Select-String -Quiet 'FAILED:' install.log) { "installer reported FAILED"; exit 1 }
+          "installer exit $($p.ExitCode)"; exit 0
       - name: Check the installed app
         shell: pwsh
         env: { QT_QPA_PLATFORM: offscreen, GOAT_GUARDS: 'on' }
@@ -54,4 +56,5 @@ jobs:
           path: |
             dist/Aeon-Windows-Setup.exe
             setup.log
+            install.log
           if-no-files-found: warn
