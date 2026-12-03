@@ -22,7 +22,9 @@ jobs:
         env: { AEON_BRANCH: '${{ github.ref_name }}' }
         run: ./packaging/build-windows.ps1
       - name: Install silently (clean machine, no Python on PATH used)
-        shell: pwsh
+        # Windows PowerShell, like Explorer: from pwsh 7 the installer's powershell.exe
+        # inherits pwsh's PSModulePath and fails to load its own modules.
+        shell: powershell
         run: |
           $p = Start-Process dist\Aeon-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup.log' -Wait -PassThru
           Get-Content "$env:LOCALAPPDATA\Aeon\install.log" -Tail 40
