@@ -34,7 +34,7 @@ jobs:
           "installer exit $($p.ExitCode)"; exit 0
       - name: Check the installed app
         shell: pwsh
-        env: { QT_QPA_PLATFORM: offscreen, GOAT_GUARDS: 'on' }
+        env: { QT_QPA_PLATFORM: offscreen, GOAT_GUARDS: 'on', PYTHONUTF8: '1', PYTHONIOENCODING: utf-8 }
         run: |
           $A = "$env:LOCALAPPDATA\Aeon"
           $py = "$A\.venv\Scripts\python.exe"
@@ -48,7 +48,7 @@ jobs:
           & $py app_update.py --now
           & $py run_tests.py; $t = $LASTEXITCODE
           Pop-Location
-          "offline test suites exit $t"
+          "offline test suites exit $t"; exit $t
       - uses: actions/upload-artifact@v4
         if: always()
         with:
