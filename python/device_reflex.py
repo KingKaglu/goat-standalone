@@ -548,7 +548,21 @@ def _radio(kind: str, on: bool) -> str:
 def _restart_goat() -> str:
     """Same detached launch the brain's RESTART rule uses: through WMI, so the
     helper is not in Aeon's kill-on-close job and survives the app dying.
-    restart-goat.ps1 runs the preflight itself and leaves Aeon alone on FAIL."""
+    restart-goat.ps1 runs the preflight itself and leaves Aeon alone on FAIL.
+    The installed app has no scripts: it relaunches its own executable."""
+    if __import__("goat_paths").FROZEN:
+        import shutil
+        cmd = [sys.executable, "--restart"]
+        kw = ({"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32"
+              else {"start_new_session": True})
+        if sys.platform != "win32" and shutil.which("systemd-run"):
+            cmd = ["systemd-run", "--user", "--collect", "--quiet"] + cmd
+        try:
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, close_fds=True, **kw)
+            return "restart helper launched"
+        except OSError as e:
+            return f"ERROR: couldn't relaunch Aeon ({e})"
     if sys.platform != "win32":   # outside aeon.service's cgroup, so it survives
         import plat_linux
         ok = plat_linux.ok(["systemd-run", "--user", "--collect", "--quiet",

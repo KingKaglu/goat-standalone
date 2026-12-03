@@ -77,3 +77,4 @@ python/.launch-awake
 python/.engine-up
 python/.update-*.json
 python/update-notice.txt
+.work/

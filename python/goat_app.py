@@ -493,6 +493,10 @@ if _APP_MODE:
                      r"with a tight brief \(read first\)\.", "", PERSONA)
     PERSONA = PERSONA.replace(" Root-cause problems, note lessons in STATE.md.", " Root-cause problems.")
     PERSONA = PERSONA.replace(' After changing Aeon\'s own code, tell him to "restart Aeon".', "")
+    PERSONA = PERSONA.replace("you run on Ubuntu (GNOME, Wayland) as the systemd --user unit "
+                              "aeon.service.", "you run on the user's Linux desktop as the Aeon app.")
+    VOICE_BASE_PROMPT = VOICE_BASE_PROMPT.replace(
+        "The user's Ubuntu Linux laptop (GNOME on Wayland)", "The user's Linux computer")
 
 
 # ---- the working brain's prompt in TWO_BRAINS mode (2026-10-24) ----
@@ -589,8 +593,7 @@ VOICE_DOWN = {
 VOICE_TO_JOB = {"en": "My voice is slow right now — I've passed that to Claude.",
                 "ka": "ბატონო, ხმა ახლა ნელა მუშაობს — Claude-ს გადავეცი."}
 
-ROUTE_FILE = os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), ".phone", "route.json")
+ROUTE_FILE = os.path.join(__import__("goat_paths").GOAT_ROOT, ".phone", "route.json")
 
 
 PHONE_HOLD_S = 30.0   # laptop mic can't take the voice back sooner

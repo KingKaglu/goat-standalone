@@ -61,7 +61,7 @@ STREAM_TTL_S = 30.0   # a stream with no chunk and no clip for this long is dead
 BARGE_MARK_S = 40.0   # a paused page's next clip (<=30 s of him) is the cut-in
 BARGE_HEAR_S = 2.5    # paused for him and the streaming ear has no word yet: carry on
 BOOT_GRACE_S = 12   # after a restart, wait this long for the phone to return (was 90: left the laptop mute when the phone was off)
-DIR = os.path.join(os.path.dirname(HERE), ".phone")   # gitignored
+DIR = os.path.join(__import__("goat_paths").GOAT_ROOT, ".phone")   # data dir (gitignored in dev)
 PAGE = os.path.join(HERE, "phone.html")
 COOKIE = "goat_k"
 # Who a push service may write to about this sender (VAPID "sub": a mailto: or
@@ -1485,7 +1485,7 @@ class PhoneServer:
         from aiohttp import web
         if not self._authed(request):
             return web.Response(status=403)
-        up = os.path.join(os.path.dirname(HERE), "workspace", "phone-uploads")
+        up = os.path.join(__import__("goat_paths").WORKSPACE, "phone-uploads")
         os.makedirs(up, exist_ok=True)
         paths, note, total = [], "", 0
         reader = await request.multipart()
