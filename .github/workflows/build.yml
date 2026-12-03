@@ -62,7 +62,7 @@ jobs:
           grep -v '^silero-vad' python/requirements.txt > req.tmp
           uv pip install -q --python .venv/bin/python -r req.tmp secretstorage
           uv pip install -q --python .venv/bin/python --no-deps silero-vad==6.3
-          mkdir -p "$RUNNER_TEMP/home/Desktop"
+          mkdir -p "$RUNNER_TEMP/home/Desktop" "$RUNNER_TEMP/home/Downloads" "$RUNNER_TEMP/home/Documents"   # a real desktop has these
           cd python && HOME="$RUNNER_TEMP/home" QT_QPA_PLATFORM=offscreen ../.venv/bin/python run_tests.py \
             | tee "$RUNNER_TEMP/tests-linux.txt"
 
