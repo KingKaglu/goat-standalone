@@ -258,7 +258,9 @@ TRY_SAYING = {
         ("Bigger jobs", ["Clean up my Downloads folder — ask me before deleting anything.",
                          "Make me a simple budget spreadsheet.",
                          "Research the best laptops under $800 and summarize."]),
-        ("Phone", ["Pair my phone.", "Set an alarm for 7 on my phone."]),
+        ("From your phone", ["(After pairing in Settings → Phone) anything above — your phone's "
+                             "browser talks to the Aeon on your computer.",
+                             "What's on my computer screen right now?"]),
     ],
     "ka": [
         ("ყოველდღიური", ["როგორი ამინდია დღეს?", "დააყენე ტაიმერი 10 წუთზე.",
@@ -273,7 +275,9 @@ TRY_SAYING = {
         ("დიდი საქმეები", ["დაალაგე ჩემი Downloads საქაღალდე — წაშლამდე მკითხე.",
                            "გამიკეთე მარტივი ბიუჯეტის ცხრილი.",
                            "მოიძიე 800 დოლარამდე საუკეთესო ლეპტოპები და შემიჯამე."]),
-        ("ტელეფონი", ["დააკავშირე ჩემი ტელეფონი.", "ტელეფონზე მაღვიძარა 7-ზე დამიყენე."]),
+        ("ტელეფონიდან", ["(პარამეტრები → ტელეფონი-ში დაკავშირების შემდეგ) ყველაფერი ზემოთ — "
+                         "ტელეფონის ბრაუზერი კომპიუტერზე მყოფ Aeon-ს ესაუბრება.",
+                         "რა ჩანს ახლა ჩემი კომპიუტერის ეკრანზე?"]),
     ],
 }
 
@@ -320,8 +324,9 @@ FAQ = {
          "Speech is turned into voice by Microsoft's Edge voice service, or by Piper offline."),
         ("Where are my files and settings?", "Windows: %APPDATA%\\Aeon. Linux: "
          "~/.local/share/aeon. Uninstalling keeps them unless you choose to delete them."),
-        ("Can I use my phone?", "Yes: say \"pair my phone\" or open the phone panel, and scan "
-         "the QR code with your phone on the same Wi-Fi."),
+        ("Can I use my phone?", "Yes, from its web browser on the same Wi-Fi: open Help → "
+         "Phone → Show pairing QR and scan it with the phone. The browser warns once about the "
+         "certificate — it is Aeon's own, made on your computer."),
     ],
     "ka": [
         ("Aeon ფასიანია?", "თავად Aeon უფასოა. Anthropic-ს იხდით იმაში, რასაც Claude თქვენი API "
@@ -340,8 +345,9 @@ FAQ = {
          "Google-საც. ხმას ქმნის Microsoft-ის Edge ხმის სერვისი ან ოფლაინ Piper."),
         ("სად არის ჩემი ფაილები და პარამეტრები?", "Windows: %APPDATA%\\Aeon. Linux: "
          "~/.local/share/aeon. წაშლისას ისინი რჩება, თუ წაშლას თავად არ აირჩევთ."),
-        ("ტელეფონიდან შემიძლია?", "კი: თქვით „დააკავშირე ჩემი ტელეფონი“ ან გახსენით "
-         "ტელეფონის პანელი და იმავე Wi-Fi-ზე QR კოდი ტელეფონით დაასკანერეთ."),
+        ("ტელეფონიდან შემიძლია?", "კი, ტელეფონის ბრაუზერიდან, იმავე Wi-Fi-ში: გახსენით "
+         "დახმარება → ტელეფონი → QR კოდის ჩვენება და ტელეფონით დაასკანერეთ. ბრაუზერი ერთხელ "
+         "გაგაფრთხილებთ სერტიფიკატზე — ის Aeon-ისაა, თქვენს კომპიუტერზე შექმნილი."),
     ],
 }
 

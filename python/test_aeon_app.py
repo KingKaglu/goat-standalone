@@ -7,6 +7,7 @@ panel (Qt offscreen). No network, no audio, never touches the real keychain.
 import os
 import sys
 import tempfile
+import time
 
 HOME = tempfile.mkdtemp(prefix="aeon-test-")
 os.environ["AEON_APP_MODE"] = "1"
@@ -230,7 +231,7 @@ sent = []
 h = aeon_help.HelpPanel(on_submit=sent.append)
 from PySide6.QtWidgets import QTabWidget  # noqa: E402
 tabs = h.findChild(QTabWidget)
-check("help has 6 tabs", tabs is not None and tabs.count() == 6)
+check("help has 7 tabs (incl. Phone)", tabs is not None and tabs.count() == 7)
 labels = " ".join(lab.text() for lab in h.findChildren(type(w.step)))
 check("help keys tab shows only the last 4", "••••WXYZ" in labels and FAKE not in labels)
 h._send("Open Spotify.")
