@@ -50,8 +50,27 @@ fi
 
 say "Python 3.13, packages, speech engines (this takes a while)"
 chmod +x "$DEST"/setup-linux.sh "$DEST"/start-aeon.sh "$DEST"/python/*.sh 2>/dev/null
+[ -x "$DEST/.venv/bin/python" ] || uv venv -q --python 3.13 "$DEST/.venv" || exit 1
+# Packages explicitly (setup-linux.sh's check needs `packaging`, absent in a fresh venv).
+# silero-vad without deps: its wheel pulls PyTorch (~3 GB); Aeon only uses its ONNX model.
+REQ=$(mktemp); grep -v '^silero-vad' "$DEST/python/requirements.txt" > "$REQ"
+UV_HTTP_TIMEOUT=300 VIRTUAL_ENV="$DEST/.venv" uv pip install -q -r "$REQ" packaging &&
+  VIRTUAL_ENV="$DEST/.venv" uv pip install -q --no-deps silero-vad || { echo "package install failed"; exit 1; }
+rm -f "$REQ"
+"$DEST/.venv/bin/python" -c "import numpy, PySide6, claude_agent_sdk" || { echo "packages missing after install"; exit 1; }
+
+say "Speech models (about 1 GB, once)"
+HF=https://huggingface.co
+get() { [ -s "$1" ] && return 0; curl -fsSL --retry 3 -o "$1.part" "$2" && mv -f "$1.part" "$1" || echo "download failed: $2"; }
+mkdir -p "$DEST/stt" "$DEST/tts"
+get "$DEST/stt/ggml-base.en.bin" "$HF/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin"
+get "$DEST/stt/ggml-large-v3-turbo-q8_0.bin" "$HF/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"
+get "$DEST/tts/en_GB-alan-low.onnx" "$HF/rhasspy/piper-voices/resolve/main/en/en_GB/alan/low/en_GB-alan-low.onnx"
+get "$DEST/tts/en_GB-alan-low.onnx.json" "$HF/rhasspy/piper-voices/resolve/main/en/en_GB/alan/low/en_GB-alan-low.onnx.json"
+
 "$DEST/setup-linux.sh" || true
-[ -x "$DEST/.venv/bin/python" ] || { echo "Python environment was not created - see above"; exit 1; }
+# ydotool (typing/clicking for Aeon's hands) needs /dev/uinput
+[ -f /etc/udev/rules.d/60-aeon-uinput.rules ] || { echo 'KERNEL=="uinput", TAG+="uaccess"' | $SUDO tee /etc/udev/rules.d/60-aeon-uinput.rules >/dev/null; $SUDO udevadm trigger 2>/dev/null || true; }
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "$DEST/start-aeon.sh" "$HOME/.local/bin/aeon"
