@@ -6,7 +6,7 @@ Every line below was run; "unverified" means it was not run, with the reason.
 Where the evidence comes from:
 - **Linux local**: this machine (Ubuntu, x86-64) — the final AppImage/.deb from `build.sh`.
 - **Linux CI / Windows CI**: GitHub Actions `ubuntu-latest` / `windows-latest`, workflow
-  "Build Aeon". Green run: **47034805483**, re-run after the last fixes: **CI_RUN_4**.
+  "Build Aeon". Final green run on the fixed code: **47040997409** (both jobs success; earlier green runs 47034805483, 47036477172, 47038620844).
   No Windows machine was available, so Windows evidence is CI only.
 
 ## Release self-tests (goal §6)
@@ -18,7 +18,7 @@ Where the evidence comes from:
 | 2 | Invalid key → friendly message, no crash | **PASS** local + CI: real 401 → `auth: Anthropic didn't accept this key…`, exit 1, no traceback (also Georgian text) | **PASS (CI)**, same message, exit 1 |
 | 3 | Leak check (hard gate) | **PASS** on the onedir (1,135 MB), AppImage and .deb (2,689 MB), markers derived from the owner's checkout (357) + key shapes + forbidden names. Positive control caught 4/4 planted leaks | **PASS (CI)** on the build and on the installed folder (CI has no owner checkout, so only key shapes, forbidden files and `AEON_LEAK_MARKERS` if set) |
 | 4 | Every inventory feature | see table below | see table below |
-| 5 | Phone: new token works, old rejected | **PASS** `test_aeon_phone_token` 11/11 (real HTTPS server: new token logs in, wrong → 401, rotate → old 401 / new OK, sessions cleared, second install gets its own token) | **unverified** on Windows: this suite runs in the CI source run, see CI_RUN_4 |
+| 5 | Phone: new token works, old rejected | **PASS** `test_aeon_phone_token` 11/11 (real HTTPS server: new token logs in, wrong → 401, rotate → old 401 / new OK, sessions cleared, second install gets its own token) | **PASS (CI)** `test_aeon_phone_token` 11/11 on windows-latest |
 | 6 | Uninstall/reinstall keeps settings unless delete chosen | **PASS (CI)** `.deb`: remove keeps `~/.local/share/aeon`, reinstall finds the setting, `aeon --delete-my-data --yes` removes it | **PASS (CI)** Inno: silent uninstall keeps `%APPDATA%\Aeon`, reinstall finds it, `/DELETEDATA=1` removes it |
 | 7 | Startup + first voice reply vs dev | **measured** (below) | **unverified** (no Windows machine) |
 
@@ -66,17 +66,30 @@ message · **unverified** = not run (reason).
   `test_phone_server` screen capture (no display under `env -i`; passes with a display), plus
   an **intermittent harness hang** (one random suite per full run stalls; every suite passes alone
   and on retry — documented in DECISIONS.md, runner now retries once and dumps the stack).
-- **Linux CI / Windows CI**: CI_SUITES
+  The whole suite was also run under a simulated 30 s uptime (fresh boot): 43/46 — the same
+  explained failures plus `test_voice_id` (the voice-lock bug below), which was then fixed and
+  passes under both clocks when run on its own. The full fresh-boot run was not repeated.
+- **Linux CI** (run 47040997409): 44/46 — `self_check` (dev-only, see above) and
+  `test_phone_server` screen capture (no display on the runner).
+- **Windows CI** (run 47040997409): 44/46 — `self_check` (dev-only) and `test_self_update`
+  "LIVE" (runs the owner's dev engine from a hard-coded Python path; the installed app never
+  self-updates). Everything else passes on Windows, including the phone token, router,
+  task routing, voice lock, STT and safety suites.
 
 ## Bugs found and fixed by this test loop
 1. App crashed at start without a sound server (now typing mode + message).
 2. **Windows**: crash at import when the install path contains `\g`, `\1`… (prompt rewrite used
    `re.sub` with the exe path as a template). Found by CI.
-3. STT treated "never heard Georgian" as "just now" during the first 5 min after boot.
+3. "0.0 = never" timestamps compared with `time.monotonic()` (≈ uptime) misbehaved in the
+   first minutes after boot: STT thought Georgian was just spoken, stalled jobs were never
+   announced, Claude's notes to the voice were dropped, and **the voice lock let an "unsure"
+   voice through**. Found by fresh CI runners, then by running every suite with a fake 30 s
+   uptime.
 4. Protected folders bypassed through symlinks; Linux browser profiles/keyrings unprotected.
 5. Phone data dir, restart command, user-facing "GOAT" wake hints, help text promising a
    voice command that didn't exist.
-6. Test-harness issues: inherited `GOAT_*` variables, a flaky 0.1 s sleep, a voice check
+6. `/tmp` (tmpfs) filled during the leak scan; build and tests now use their own temp dirs.
+7. Test-harness issues: inherited `GOAT_*` variables, a flaky 0.1 s sleep, a voice check
    that borrowed the developer's own whisper-server on port 3781.
 
 ## Blockers / not done
