@@ -25,7 +25,7 @@ dxcam>=0.0.5; sys_platform == "win32"           # game capture via Desktop Dupli
 # Imported by the app but missing from this list before 2026-11-01:
 onnxruntime            # audio_io / voice_id: Silero VAD + voice ID
 pillow                 # screenshots
-opencv-python          # screen_sense / game_pilot
+opencv-python-headless # screen_sense / game_pilot (headless: no GUI calls; the full wheel adds ~200 MB of Qt/GUI libs that clash with PySide6)
 segno                  # phone QR code
 soundcard              # audio_io loopback
 websocket-client       # screen_browser
