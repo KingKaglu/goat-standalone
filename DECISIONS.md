@@ -66,3 +66,12 @@ Each entry: date, decision, why.
 - **Support CLI** (`--self-test`, `--voice-check`, `--check-key`, `--delete-my-data`, `--out`):
   what the CI and the uninstaller drive. `--check-key` reads the key from stdin so it never
   shows in a process list.
+- **Intermittent hang in the full offline suite (open item).** In about one of every full
+  `run_tests.py` run, one suite stalls past the 240 s limit — a different suite each time
+  (voice_latency, barge_gaps, barge_acoustic, echo_rescue, side_talk, and the goat_app import
+  check). Every one of them passes alone and in loops (25-36 repeats). No network call, lock or
+  lingering child process was found at import. The runner now dumps the stack with SIGABRT and
+  retries once, reporting "[flaky: hung once, passed on retry]"; the packaged-app tests are not
+  affected.
+- **Fixed for Windows: crash at import when the install path contains `\g`, `\1`, …**: the
+  RESTART prompt line put `sys.executable` into an `re.sub` template. Found by CI.

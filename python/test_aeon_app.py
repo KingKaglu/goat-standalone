@@ -247,11 +247,18 @@ check("help installs F1 + ? button", hasattr(mw, "show_aeon_help") and hasattr(m
 import subprocess  # noqa: E402
 _code = ("import sys; sys.executable = r'D:\\a\\goat-standalone\\dist\\Aeon\\Aeon.exe'; "
          "import goat_app; print('OK' if sys.executable in goat_app.PERSONA else 'MISSING')")
-_r = subprocess.run([sys.executable, "-c", _code], capture_output=True, text=True, timeout=180,
-                    cwd=os.path.dirname(os.path.abspath(__file__)),
-                    env=dict(os.environ, AEON_APP_MODE="1", AEON_HOME=tempfile.mkdtemp()))
+_out = "not run"
+for _try in range(2):   # one retry: a rare stall in the full suite run (see run_tests.py)
+    try:
+        _r = subprocess.run([sys.executable, "-c", _code], capture_output=True, text=True,
+                            timeout=60, cwd=os.path.dirname(os.path.abspath(__file__)),
+                            env=dict(os.environ, AEON_APP_MODE="1", AEON_HOME=tempfile.mkdtemp()))
+        _out = (_r.stdout.strip() or _r.stderr[-200:])
+        break
+    except subprocess.TimeoutExpired:
+        _out = "timed out"
 check("goat_app imports when the exe path has backslash escapes (Windows)",
-      _r.stdout.strip().endswith("OK"), (_r.stderr or _r.stdout)[-200:])
+      _out.endswith("OK"), _out[-200:])
 
 print(f"\n{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)
