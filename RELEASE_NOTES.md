@@ -56,6 +56,12 @@ The Windows installer is not code-signed yet, so SmartScreen will ask once: **Mo
 - Phone data and uploads went to the code folder; they now go to the user's data folder.
 - Protected folders were bypassed through symlinked paths.
 - Linux browser profiles and keyrings were missing from the never-read list.
+- Windows: the app crashed at start when installed in a folder whose path contains `\g`, `\1`, etc.
+- In the first minutes after a reboot:
+  - the voice lock let an "unsure" voice through;
+  - stalled jobs were not announced;
+  - notes from the working brain were dropped;
+  - Georgian was assumed to have just been spoken.
 
 ## Known limitations
 - **Windows results come from CI only.** No Windows machine was available while preparing
