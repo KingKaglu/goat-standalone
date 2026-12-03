@@ -11,7 +11,7 @@ mocks. Verifies the relationship end to end:
   the job" (stop_worker) stops Claude without cutting the voice;
 - a job given while Claude is busy becomes a note into the running job;
 - Gemini down -> Claude covers the turn out loud;
-- Fable 5.1 refused for credits -> the same job reruns on Opus 5.5;
+- Fable 5.2 refused for credits -> the same job reruns on Opus 5.5;
 - news that arrives while he talks is folded into the answer, not repeated.
 
 Run:  python test_two_brains.py
@@ -154,8 +154,8 @@ def make_app(talker, client=None):
     app.client = client or MockClient()
     app.tts = MockTTS()
     app.audio = types.SimpleNamespace(is_tts_playing=False)
-    app.work_model = "fable 5.1"
-    app.hard_model = "fable 5.1"
+    app.work_model = "fable 5.2"
+    app.hard_model = "fable 5.2"
     app.model = g.MODEL_FULL
     app.effort = "max"
     app.loop = None
@@ -319,7 +319,7 @@ async def main():
     check("status note: current step and latest thinking",
           "bash build.sh" in seen and "Gradle is compiling" in seen)
     check("status note names Claude's model and Fable's state",
-          "Opus 5.5" in seen and "Fable 5.1" in seen)
+          "Opus 5.5" in seen and "Fable 5.2" in seen)
 
     # ---- 3. the watch: stuck, repeating, failing, check-ins, holds -------
     w = tb.WorkerWatch()
@@ -434,10 +434,10 @@ async def main():
                                       refused=lambda r: (refused.append(r),
                                                          setattr(app.fable, "ok", False)))
     await app._work_job("Refactor the parser", "refactor it", "deep")
-    check("with credits, the job runs on Fable 5.1", app.client.models[-1:] == [g.MODEL_FABLE],
+    check("with credits, the job runs on Fable 5.2", app.client.models[-1:] == [g.MODEL_FABLE],
           app.client.models)
     app.model = g.MODEL_FABLE
-    app.client.script = [result(is_error=True, text="Fable 5.1 requires usage credits.")]
+    app.client.script = [result(is_error=True, text="Fable 5.2 requires usage credits.")]
     await app._consume()
     await settle()
     check("Fable refused -> gate closed", refused == ["needs usage credits"], refused)

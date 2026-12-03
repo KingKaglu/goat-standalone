@@ -110,7 +110,7 @@ MODEL_FAST = "claude-sonnet-5"
 # claude-sonnet-5-5 -p` answers on his account and modelUsage names it.
 # Per-turn choice lives in brain_route.py.
 MODEL_TALK = "claude-sonnet-5-5"
-MODEL_FABLE = "claude-fable-5-1"  # was claude-fable-5 (Fable 5.1, GA 2026-09-01)
+MODEL_FABLE = "claude-fable-5-2"  # Fable 5.2 (2026-12-03; was 5.1): cheaper, $8/$40 per MTok
 # Re-measured 2026-09-14 11:40 on his account with `claude --model <id> -p`:
 #   opus 5 / sonnet 5 / haiku 4.5 -> "OK"
 #   fable 5.1 -> "You're out of usage credits."
@@ -129,16 +129,16 @@ MODEL_FABLE = "claude-fable-5-1"  # was claude-fable-5 (Fable 5.1, GA 2026-09-01
 # never dead-end the left lane.
 # What the footer shows. The UI displays these verbatim — keep them speakable.
 MODEL_NAMES = {MODEL_FULL: "opus 5.5", MODEL_PREV: "opus 5", MODEL_FAST: "sonnet 5",
-               MODEL_FABLE: "fable 5.1", MODEL_TALK: "sonnet 5.5"}
+               MODEL_FABLE: "fable 5.2", MODEL_TALK: "sonnet 5.5"}
 # Selectable Claude models for the working / hard roles (display -> id).
-WORK_BRAINS = {"opus 5.5": MODEL_FULL, "fable 5.1": MODEL_FABLE}
+WORK_BRAINS = {"opus 5.5": MODEL_FULL, "fable 5.2": MODEL_FABLE}
 # Talking-brain choices. "gemini flash" = the local_llm transport (free,
 # always up); "sonnet 5" routes talk through a dedicated Claude talk client.
 # 2026-10-24: Fable 5.1
 # is the pick; while the account has no usage credits for it the working
 # brain runs on Opus 5.5 instead (talk_brain.FableGate) and the UI says why.
-DEFAULT_WORK = "fable 5.1"
-DEFAULT_HARD = "fable 5.1"
+DEFAULT_WORK = "fable 5.2"
+DEFAULT_HARD = "fable 5.2"
 # Auto brain (brain_route.py): talk on MODEL_TALK; orders (2026-10-16: "when I
 # give a task, Opus does it"), code and serious questions on his working brain. GOAT_BRAIN_ROUTE=off = every turn
 # on the working brain again.
@@ -1934,6 +1934,10 @@ class GoatApp:
         )
         # Streaming ear: transcribe WHILE he talks instead of after. These
         # three fire on the audio callback thread and only queue.
+        if self.audio.no_device:
+            # Typing still works; say so in the window instead of looking deaf.
+            from audio_io import NO_DEVICE_MSG
+            emit("status", NO_DEVICE_MSG)
         self.audio.on_utt_start = self._on_utt_start
         self.audio.on_utt_audio = self._on_utt_audio
         self.audio.on_utt_soft_end = self._on_utt_soft_end
@@ -3543,7 +3547,7 @@ class GoatApp:
 
     def _worker_target(self) -> str:
         """Claude's highest model this account can run right now."""
-        if self.work_model == "fable 5.1" and self.fable.ok:
+        if self.work_model == "fable 5.2" and self.fable.ok:
             return MODEL_FABLE
         return MODEL_FULL
 
@@ -3570,8 +3574,8 @@ class GoatApp:
     def _emit_brains(self):
         """The interface's picture of both brains: 'voice|work|note'."""
         note = ""
-        if self.work_model == "fable 5.1" and not self.fable.ok:
-            note = f"Fable 5.1 {self.fable.reason} — Opus 5.5 works instead"
+        if self.work_model == "fable 5.2" and not self.fable.ok:
+            note = f"Fable 5.2 {self.fable.reason} — Opus 5.5 works instead"
         if self.claude_out:
             note = "Claude is out of usage" + (
                 f" — back at {self.claude_reset}" if self.claude_reset else "")
@@ -3640,8 +3644,8 @@ class GoatApp:
             blocks.append("[self-update since he last spoke — tell him in one "
                           "short line, then answer him]\n" + news)
         extra = ""
-        if self.work_model == "fable 5.1" and not self.fable.ok:
-            extra = (f"(Fable 5.1, Claude's top model, {self.fable.reason}; "
+        if self.work_model == "fable 5.2" and not self.fable.ok:
+            extra = (f"(Fable 5.2, Claude's top model, {self.fable.reason}; "
                      "Opus 5.5 does the work meanwhile)")
         plan = getattr(self, "_plan_now", None) or {}
         try:
@@ -4609,7 +4613,7 @@ class GoatApp:
 
     async def _probe_fable(self):
         """Is Claude's top model usable on this account? (talk_brain.FableGate)"""
-        if self.fable.fresh() or self.work_model != "fable 5.1":
+        if self.fable.fresh() or self.work_model != "fable 5.2":
             self._emit_brains()
             return
         await asyncio.to_thread(self.fable.probe, MODEL_FABLE, WORKSPACE)
@@ -4629,7 +4633,7 @@ class GoatApp:
         target_name = self.hard_model if hard else self.work_model
         target = WORK_BRAINS.get(target_name, MODEL_FULL)
         if target == MODEL_FABLE and not getattr(getattr(self, "fable", None), "ok", False):
-            target = MODEL_FULL   # Fable 5.1 needs usage credits (talk_brain.FableGate)
+            target = MODEL_FULL   # Fable 5.2 needs usage credits (talk_brain.FableGate)
         if self.busy:
             # He spoke while Aeon is mid-turn. JARVIS doesn't announce
             # "adding that" (his goal 2026-09-25: it kept saying "ესეც
@@ -5363,7 +5367,7 @@ class GoatApp:
             # Fable refused (no usage credits): Opus 5.5 takes the same job.
             self.fable.refused("needs usage credits")
             self._job_silent = False
-            self.emit("work_step", "Fable 5.1 needs usage credits — Opus 5.5 takes the job")
+            self.emit("work_step", "Fable 5.2 needs usage credits — Opus 5.5 takes the job")
             self._emit_brains()
             if self._job_args:
                 asyncio.create_task(self._work_job(*self._job_args))
@@ -6039,7 +6043,7 @@ class GoatApp:
         if self.two_brains:
             # ASCII only: Aeon's log is cp1252 and an arrow kills the engine.
             print(f"[brains] voice: {' > '.join(self.talker._models()) or 'none (all resting)'}; "
-                  f"work: {self._worker_label()} — Fable 5.1 {self.fable.reason}",
+                  f"work: {self._worker_label()} — Fable 5.2 {self.fable.reason}",
                   flush=True)
             if self.live is not None:
                 print(f"[brains] live voice: {live_talk.MODEL} first, REST voice "

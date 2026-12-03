@@ -63,8 +63,8 @@ def _run_bg(fn, on_done):
 def mic_level(seconds: float = 3.0) -> float | None:
     """Peak RMS of the default microphone over a few seconds. None = no mic."""
     import numpy as np
-    import sounddevice as sd
     try:
+        import sounddevice as sd   # inside the try: no sound server = "no mic", not a crash
         rec = sd.rec(int(16000 * seconds), samplerate=16000, channels=1, dtype="float32")
         sd.wait()
     except Exception:  # noqa: BLE001 — no input device
@@ -80,8 +80,11 @@ def speak_test(text: str, lang: str) -> str:
     import io
 
     import numpy as np
-    import sounddevice as sd
     import soundfile as sf
+    try:
+        import sounddevice as sd
+    except Exception as e:  # noqa: BLE001 — no sound server at all
+        return f"no speaker ({type(e).__name__})"
     voice = "ka-GE-EkaNeural" if lang == "ka" else "en-GB-LibbyNeural"
     data = None
     try:

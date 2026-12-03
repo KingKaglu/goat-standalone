@@ -255,7 +255,7 @@ async def main():
               and has(app, "work_start"), f"models={c.models}")
         c = MockClient()
         app = make_app(c)
-        app.hard_model = "fable 5.1"
+        app.hard_model = "fable 5.2"
         app.fable = types.SimpleNamespace(ok=True)   # account has Fable credits
         await app._talk("hard brain, run the heavy migration")
         check("'hard brain' -> hard_model", c.models == [g.MODEL_FABLE],
@@ -918,14 +918,14 @@ async def main():
     import ui_qt
     check("UI default roles present (no talking brain)",
           "talk_brain" not in ui_qt.DEFAULT_CFG
-          and ui_qt.DEFAULT_CFG["work_model"] == "fable 5.1"   # 2026-10-24: highest Claude
+          and ui_qt.DEFAULT_CFG["work_model"] == "opus 5.5"   # 2026-12-03: Opus for new installs (Fable ~2x the cost)
           and ui_qt.LANGS.get("ორივე") == "auto"
           and ui_qt.EFFORT_OPTS[-1] == "max"
           and ui_qt.DEFAULT_CFG["effort"] == "high"
-          and ui_qt.DEFAULT_CFG["hard_model"] == "fable 5.1")
+          and ui_qt.DEFAULT_CFG["hard_model"] == "fable 5.2")
     check("UI brain option lists",
           not hasattr(ui_qt, "TALK_OPTS")
-          and ui_qt.WORK_OPTS == ["opus 5.5", "fable 5.1"])
+          and ui_qt.WORK_OPTS == ["opus 5.5", "fable 5.2"])
     # Every name the drawer offers must resolve in the engine, or picking it
     # silently lands on a default and the footer starts lying again.
     check("UI rosters resolve in the engine",
@@ -1218,7 +1218,7 @@ async def main():
     check("brain: a serious 'should I' decision -> his working brain", m == g.MODEL_FULL, (m, b))
     m, b = await brain_for(r, "Make me a plan for the launch week.")
     check("brain: planning -> his working brain", m == g.MODEL_FULL, (m, b))
-    r.hard_model = "fable 5.1"
+    r.hard_model = "fable 5.2"
     r.fable = types.SimpleNamespace(ok=True)   # account has Fable credits
     m, b = await brain_for(r, "hard brain, what's up", hard=True)
     check("brain: an explicit hard order -> hard brain", m == g.MODEL_FABLE, (m, b))

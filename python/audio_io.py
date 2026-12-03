@@ -9,8 +9,18 @@ import sys
 
 import numpy as np
 import onnxruntime as ort
-import sounddevice as sd
 from livekit import rtc
+
+# No sound server / no PortAudio (a headless box, a broken PipeWire): Aeon must
+# still start and work by typing — never crash at import (2026-12-03 release).
+try:
+    import sounddevice as sd
+    AUDIO_IMPORT_ERROR = ""
+except (OSError, Exception) as _e:  # noqa: BLE001 — PortAudioError is an Exception
+    sd = None
+    AUDIO_IMPORT_ERROR = f"{type(_e).__name__}: {_e}"
+NO_DEVICE_MSG = ("No microphone or speaker found — type to Aeon for now. Plug one in "
+                 "(or check Sound settings) and Aeon picks it up by itself.")
 
 SAMPLE_RATE = 16000
 BLOCK_SAMPLES = 160          # 10ms frames, per spec
@@ -149,6 +159,46 @@ PLAY_GATE_MIN = float(os.environ.get("GOAT_PLAY_GATE_MIN", PLAY_GATE_MIN))
 DUCKED_NEEDED = 10           # of VOTE_WINDOW (~320 ms voiced in ~640 ms; through the
                              # canceller that is ~0.6 s of his real speech, so an
                              # 'mm-hm' still doesn't cut Aeon, his 2026-10-17 order)
+
+
+class NullStream:
+    """Stands in for sd.Stream when no device opens: calls the same callback
+    every 10 ms with mic silence and discards what would be played, so every
+    timing rule (TTS 'done', barge votes, the watchdog) keeps working and the
+    app runs by typing. DuplexAudio swaps in a real stream when one opens."""
+
+    def __init__(self, callback, blocksize=None):
+        self._cb = callback
+        self._n = blocksize or BLOCK_SAMPLES
+        self._run = False
+        self._t = None
+        self.active = False
+
+    def _loop(self):
+        indata = np.zeros((self._n, 1), dtype=np.float32)
+        outdata = np.zeros((self._n, 1), dtype=np.float32)
+        step = self._n / SAMPLE_RATE
+        nxt = time.monotonic()
+        while self._run:
+            self._cb(indata, outdata, self._n, None, None)
+            nxt += step
+            time.sleep(max(0.0, nxt - time.monotonic()))
+
+    def start(self):
+        if not self._run:
+            self._run = True
+            self.active = True
+            self._t = threading.Thread(target=self._loop, daemon=True, name="null-audio")
+            self._t.start()
+
+    def stop(self):
+        self._run = False
+        self.active = False
+
+    abort = stop
+
+    def close(self):
+        self.stop()
 
 
 def _wasapi_devices():
@@ -425,9 +475,18 @@ class DuplexAudio:
 
         self._last_cb = time.monotonic()
         self.stream_reopens = 0
-        self._stream = self._open_stream()
+        self.no_device = ""          # why audio is off ("" = a real device is open)
+        try:
+            self._stream = self._open_stream()
+        except Exception as e:  # noqa: BLE001 — no mic/speaker/sound server
+            self.no_device = AUDIO_IMPORT_ERROR or f"{type(e).__name__}: {e}"
+            print(f"[audio] no device ({self.no_device}) — running silent, typing works",
+                  flush=True)
+            self._stream = NullStream(self._callback)
 
     def _open_stream(self):
+        if sd is None:
+            raise OSError(AUDIO_IMPORT_ERROR or "sounddevice unavailable")
         in_dev, out_dev = _wasapi_devices()
         # These devices are 48kHz-native — WASAPI shared mode rejects a bare
         # request for 16kHz (PaErrorCode -9997). auto_convert lets PortAudio
@@ -469,10 +528,29 @@ class DuplexAudio:
     STALL_S = 3.0
 
     def _stream_watchdog(self):
+        last_try = time.monotonic()
         while self._running:
             time.sleep(1.0)
             if not self._running:
                 return
+            if isinstance(self._stream, NullStream):
+                # Silent stand-in: look for a real device every 10 s.
+                if time.monotonic() - last_try >= 10.0 and sd is not None:
+                    last_try = time.monotonic()
+                    try:
+                        sd._terminate()
+                        sd._initialize()
+                        real = self._open_stream()
+                        real.start()
+                    except Exception:  # noqa: BLE001 — still nothing plugged in
+                        continue
+                    self._stream.stop()
+                    self._stream = real
+                    self.no_device = ""
+                    self._last_cb = time.monotonic()
+                    print("[audio] a microphone/speaker appeared — voice is on", flush=True)
+                    self._status("microphone found — I can hear you now")
+                continue
             gap = time.monotonic() - self._last_cb
             if gap < self.STALL_S and self._stream.active:
                 continue
@@ -498,8 +576,9 @@ class DuplexAudio:
             old.close()
         except Exception:  # noqa: BLE001
             pass
-        sd._terminate()
-        sd._initialize()
+        if sd is not None:
+            sd._terminate()
+            sd._initialize()
         self.clear_playback()
         self._stream = self._open_stream()
         self._last_cb = time.monotonic()

@@ -301,10 +301,10 @@ REPLY_OLD_K = 0.78
 # doesn't have (measured) — picking Fable still works, the engine just falls
 # back to Opus 5 instead of dead-ending the work lane.
 # 2026-09-25: Opus 5.5 replaces Opus 5 as the default.
-WORK_OPTS = ["opus 5.5", "fable 5.1"]
+WORK_OPTS = ["opus 5.5", "fable 5.2"]
 # Old names, so a saved config from before the refresh lands on the model
 # that replaced its pick instead of being silently reset.
-WORK_OPTS_RENAMED = {"fable 5": "fable 5.1", "opus 5": "opus 5.5",
+WORK_OPTS_RENAMED = {"fable 5": "fable 5.2", "fable 5.1": "fable 5.2", "opus 5": "opus 5.5",
                      "opus 4.8": "opus 5.5", "opus 4.6": "opus 5.5",
                      "sonnet 4.6": "opus 5.5"}
 # Thinking depth on the work lane.
@@ -334,7 +334,9 @@ DESIGN_VERSION = 11
 DEFAULT_CFG = {"theme": "aeon", "text": "normal", "voice": True,
                "level": "normal", "wake": True, "ontop": False,
                "lang": "en", "character": "goat",
-               "work_model": "fable 5.1", "hard_model": "fable 5.1",
+               # Opus 5.5 for both lanes: Fable costs ~2x Opus per token on the
+               # user's own key; it stays one click away in the drawer.
+               "work_model": "opus 5.5", "hard_model": "opus 5.5",
                "effort": "high", "last_lang": "en",
                "scale": 1.0, "colors": {},
                "geom": None,    # [x, y, w, h] — remembered window box
@@ -2403,21 +2405,21 @@ class SettingsPage(QWidget):
         vid = getattr(goat, "vid", None) if goat else None
         state["voice_lock"] = ("on" if vid is not None and vid.locked else "off")
         # 2026-11-22:
-        # Fable 5.1 picked but not runnable on his account = Opus 5.5 does the
+        # Fable 5.2 picked but not runnable on his account = Opus 5.5 does the
         # work, so Opus is what lights, and Fable says why it isn't running.
         # His pick stays saved: when Fable becomes usable it lights again.
         gate = getattr(goat, "fable", None) if goat else None
         fable_off = gate is not None and not getattr(gate, "ok", False)
         fable_why = str(getattr(gate, "reason", "") or "unavailable")
         for key in ("work_model", "hard_model"):
-            if fable_off and state.get(key) == "fable 5.1":
+            if fable_off and state.get(key) == "fable 5.2":
                 state[key] = "opus 5.5"
         for key, btns in self._groups.items():
             active = str(state.get(key, ""))
             for opt, b in btns:
-                if opt == "fable 5.1" and key in ("work_model", "hard_model"):
-                    b.setText(f"fable 5.1 · {fable_why}" if fable_off else opt)
-                    b.setToolTip(f"Fable 5.1 {fable_why} on this account — Opus 5.5 "
+                if opt == "fable 5.2" and key in ("work_model", "hard_model"):
+                    b.setText(f"fable 5.2 · {fable_why}" if fable_off else opt)
+                    b.setToolTip(f"Fable 5.2 {fable_why} on this account — Opus 5.5 "
                                  "runs instead" if fable_off else "")
                 b.setProperty("on", "true" if opt == active else "false")
                 repolish(b)
@@ -7221,8 +7223,8 @@ class GoatWindow(QWidget):
     def _fable_say(self, name: str):
         """Picked Fable while the account can't run it: say so, don't pretend."""
         gate = getattr(self.goat, "fable", None) if self.goat else None
-        if name == "fable 5.1" and gate is not None and not getattr(gate, "ok", False):
-            self._on_event("status", f"Fable 5.1 {gate.reason} — Opus 5.5 keeps working")
+        if name == "fable 5.2" and gate is not None and not getattr(gate, "ok", False):
+            self._on_event("status", f"Fable 5.2 {gate.reason} — Opus 5.5 keeps working")
 
     def set_effort_opt(self, level: str):
         """Thinking depth on the work lane. The engine can't re-effort a live
