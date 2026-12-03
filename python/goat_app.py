@@ -703,7 +703,7 @@ HEAR_CHECK_RE = re.compile(
     r"|\bare\s+you\s+(?:\w+\s+)?(?:there|listening)\b"
     r"|გესმის", re.IGNORECASE)
 NAME_ONLY_HINT = {
-    "en": "I hear you. Name-only mode is on — start with \"GOAT\", or say "
+    "en": "I hear you. Name-only mode is on — start with \"Aeon\", or say "
           "\"you can talk freely again\" to turn it off.",
     "ka": "ბატონო, გისმენ. მხოლოდ სახელზე ვპასუხობ — დაიწყე „Aeon“-ით, ან "
           "მითხარი „you can talk freely again“, რომ გამოვრთო.",
@@ -3149,7 +3149,7 @@ class GoatApp:
                 self._say_now(NAME_ONLY_HINT.get(self.turn_lang, NAME_ONLY_HINT["en"]))
                 return
             print(f"[wake] name-only mode, not addressed: {text!r}")
-            self.emit("status", "name-only mode — say \"GOAT\" to talk to me")
+            self.emit("status", "name-only mode — say \"Aeon\" to talk to me")
             return
         if (not phone
                 and (self.wake_enabled or getattr(self, "_asleep", False)) and not self.busy
@@ -3179,7 +3179,7 @@ class GoatApp:
                 self._side_until = now + side_talk.SIDE_QUIET_S
                 print(f"[side-talk] ignored: {text!r}")
                 metrics.emit("drop", reason="side-talk")
-                self.emit("status", "on a call? say \"GOAT\" to talk to me")
+                self.emit("status", "on a call? say \"Aeon\" to talk to me")
                 return
             if verdict == "pass":
                 self._side_until = 0.0
@@ -4131,7 +4131,7 @@ class GoatApp:
                 self._side_until = time.monotonic() + side_talk.SIDE_QUIET_S
                 print(f"[side-talk] voice stayed quiet: {text!r}", flush=True)
                 self.emit("reply_drop", "")
-                self.emit("status", "on a call? say \"GOAT\" to talk to me")
+                self.emit("status", "on a call? say \"Aeon\" to talk to me")
                 self.talker.remember(text, side_talk.QUIET_TOKEN)
                 return
             self._quiet_state = "speak"
@@ -5207,7 +5207,7 @@ class GoatApp:
                     self._side_until = time.monotonic() + side_talk.SIDE_QUIET_S
                     print(f"[side-talk] brain stayed quiet: {self.last_user_text!r}")
                     self.emit("reply_drop", "")
-                    self.emit("status", "on a call? say \"GOAT\" to talk to me")
+                    self.emit("status", "on a call? say \"Aeon\" to talk to me")
                     quiet_turn = True
                 self._quiet_state = "speak"   # never leaks into a later turn
                 self._stale_voice = False     # quiet/empty: the old answer plays on

