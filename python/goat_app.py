@@ -481,10 +481,12 @@ if _APP_MODE:
             else f'"{sys.executable}" {os.path.dirname(os.path.abspath(__file__))}/aeon_main.py --run')
     PERSONA = re.sub(r"`(?:\S*python\S*) " + re.escape(_ROOT) + r"/python/(\w+)\.py",
                      lambda m: f"`{_RUN} {m.group(1)}", PERSONA)
-    PERSONA = re.sub(r"\nRESTART:.*?(?=\n\n)", "\nRESTART: when he asks you to restart Aeon, "
-                     f"say ONE goodbye line and in the SAME turn run `{_RUN.replace(' --run', '')} --restart`. "
-                     "Garbled/out-of-nowhere restart order: confirm first.",
-                     PERSONA, flags=re.DOTALL)
+    # Replacement via a function: a Windows path in a template string is parsed
+    # for escapes ("D:\\a\\goat..." -> "\\g" = bad group ref; CI 2026-12-03).
+    _RESTART_TXT = ("\nRESTART: when he asks you to restart Aeon, "
+                    f"say ONE goodbye line and in the SAME turn run `{_RUN.replace(' --run', '')} --restart`. "
+                    "Garbled/out-of-nowhere restart order: confirm first.")
+    PERSONA = re.sub(r"\nRESTART:.*?(?=\n\n)", lambda _m: _RESTART_TXT, PERSONA, flags=re.DOTALL)
     PERSONA = re.sub(r"\nSELF-EDIT SAFETY:.*?(?=\n\n)",
                      "\nYOUR OWN CODE: Aeon is an installed app; its code is read-only and is "
                      "updated only by a new Aeon installer. Never try to edit it.",

@@ -242,5 +242,16 @@ mw = QMainWindow()
 aeon_help.install(mw)
 check("help installs F1 + ? button", hasattr(mw, "show_aeon_help") and hasattr(mw, "_aeon_help_button"))
 
+# Windows install path with "\g" etc. must not break the prompt rewrite
+# (re.sub template escapes: the CI runner's D:\a\goat-standalone\... crashed import).
+import subprocess  # noqa: E402
+_code = ("import sys; sys.executable = r'D:\\a\\goat-standalone\\dist\\Aeon\\Aeon.exe'; "
+         "import goat_app; print('OK' if sys.executable in goat_app.PERSONA else 'MISSING')")
+_r = subprocess.run([sys.executable, "-c", _code], capture_output=True, text=True, timeout=180,
+                    cwd=os.path.dirname(os.path.abspath(__file__)),
+                    env=dict(os.environ, AEON_APP_MODE="1", AEON_HOME=tempfile.mkdtemp()))
+check("goat_app imports when the exe path has backslash escapes (Windows)",
+      _r.stdout.strip().endswith("OK"), (_r.stderr or _r.stdout)[-200:])
+
 print(f"\n{PASSED} passed, {FAILED} failed")
 sys.exit(1 if FAILED else 0)
