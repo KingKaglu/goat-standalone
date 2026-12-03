@@ -443,7 +443,7 @@ def transcribe_lang(audio: np.ndarray, sample_rate: int = 16000,
     return text, lang
 
 
-_ka_at = 0.0         # when he last spoke Georgian
+_ka_at = float("-inf")  # never; 0.0 read as "just now" on a freshly booted machine (monotonic ~ uptime)
 KA_WARM_S = 300.0    # he spoke Georgian this recently: dial Live as he starts
 
 

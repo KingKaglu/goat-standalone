@@ -36,7 +36,7 @@ def main() -> int:
               os.path.join(home, "Documents", "proj", ".env"),
               os.path.join(home, "Documents", "proj", ".env.local"),
               os.path.join(GOAT_ROOT, "python", "..", ".goat-secrets.json")):
-        check(f"secret: {os.path.relpath(p, home)}", secret_paths.is_secret(p))
+        check(f"secret: {os.path.basename(p) or p}", secret_paths.is_secret(p))
     for p in (os.path.join(home, "Desktop", "notes.txt"),
               os.path.join(GOAT_ROOT, "workspace", "memory.md"),
               os.path.join(home, "Documents", "environment.md"),

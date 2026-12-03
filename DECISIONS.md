@@ -75,3 +75,9 @@ Each entry: date, decision, why.
   affected.
 - **Fixed for Windows: crash at import when the install path contains `\g`, `\1`, …**: the
   RESTART prompt line put `sys.executable` into an `re.sub` template. Found by CI.
+- **Fixed: Georgian "recently heard" right after boot.** `stt_whisper._ka_at = 0.0` meant
+  "never", but it is compared with `time.monotonic()` (≈ uptime), so for the first 5 minutes
+  after a reboot Aeon behaved as if Georgian had just been spoken (no sticky English, extra
+  Georgian checks). Found by a fresh CI runner; now `-inf`, with a regression test.
+- **Dev self-update no longer crashes when its Python is missing** (`self_update._run`
+  returns 127). The installed app never self-updates.

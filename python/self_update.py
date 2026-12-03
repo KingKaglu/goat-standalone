@@ -62,9 +62,12 @@ def _save(path, obj):
 
 
 def _run(args, timeout=300):
-    r = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
-                       encoding="utf-8", errors="replace",
-                       creationflags=NO_WINDOW)
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
+                           encoding="utf-8", errors="replace",
+                           creationflags=NO_WINDOW)
+    except (FileNotFoundError, PermissionError) as e:   # no such Python/claude here
+        return 127, f"cannot run {args[0]}: {e}"
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 

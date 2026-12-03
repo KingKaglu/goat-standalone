@@ -48,7 +48,7 @@ def ear_contract():
     w._post = lambda audio, sr, data: reply.get("got")
     w.GPU = True
     w._en_sure_until = 0.0
-    w._ka_at = 0.0
+    w._ka_at = float("-inf")
 
     reply["got"] = None
     check("server broken: transcribe gives None", w.transcribe(SEC) is None)

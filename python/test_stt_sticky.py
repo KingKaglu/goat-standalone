@@ -9,6 +9,7 @@ import numpy as np
 
 import stt_whisper as w
 
+KA_AT_DEFAULT = w._ka_at     # as shipped, before any test touches it
 fails = []
 
 
@@ -34,7 +35,7 @@ def reset():
     calls.clear()
     w._en_sure_until = 0.0
     w._sticky_n = 0
-    w._ka_at = 0.0
+    w._ka_at = float("-inf")
     w.EN_STICKY = True
     reply.update(p_en=0.97, lang="english")
 
@@ -91,6 +92,18 @@ def main() -> int:
     check("a new utterance while sticky streams pinned", s.fast is True)
     s2 = w.Stream(loop=None, lang="ka")
     check("a non-English stream is never pinned", s2.fast is False)
+
+    # Freshly booted machine: monotonic() ~ uptime (50 s here). "Never spoke
+    # Georgian" must not read as "spoke Georgian 50 s ago" (CI runner, 2026-12-03).
+    real_mono = w.time.monotonic
+    try:
+        w.time.monotonic = lambda: 50.0
+        reset()
+        w._ka_at = KA_AT_DEFAULT
+        w._en_sure_until = 100.0
+        check("fresh boot: never-Georgian still lets English stick", w.sticky_en())
+    finally:
+        w.time.monotonic = real_mono
 
     print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED")
     return 1 if fails else 0
