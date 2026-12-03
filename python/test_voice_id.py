@@ -249,9 +249,9 @@ def t_engine():
     app.events, app.said = [], []
     app.emit = lambda *a: app.events.append(a)
     app._say_now = lambda line: app.said.append(line)
-    app.audio, app.vid, app._voice_ok_t = Audio(), FakeVid(), 0.0
+    app.audio, app.vid, app._voice_ok_t = Audio(), FakeVid(), float("-inf")
 
-    async def gate(decision, text, ok_t=0.0):
+    async def gate(decision, text, ok_t=float("-inf")):
         app._voice_ok_t = ok_t
         fut = asyncio.get_running_loop().create_future()
         fut.set_result(V.Verdict(decision, 1.0, 2.0, "laptop"))

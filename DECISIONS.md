@@ -81,3 +81,11 @@ Each entry: date, decision, why.
   Georgian checks). Found by a fresh CI runner; now `-inf`, with a regression test.
 - **Dev self-update no longer crashes when its Python is missing** (`self_update._run`
   returns 127). The installed app never self-updates.
+- **Fixed: the same "0.0 = just now" bug in three more places**, found by running every suite
+  with a simulated 30 s uptime (`.work/youngsite/sitecustomize.py`, as on a fresh CI runner or
+  right after a reboot): stalled jobs were never announced (`stuck_at`), Claude's notes to the
+  voice were dropped (`last_note`), and **the voice lock let an "unsure" voice through**
+  (`_voice_ok_t`). All now start at `-inf`. `_limit_hit_at` looked similar but uses wall-clock
+  `time.time()`, where 0.0 correctly means "long ago".
+- CI `test_self_update` "LIVE" check stays red on Windows: it runs the owner's dev engine from a
+  hard-coded Python path. Dev-only; the installed app never self-updates.

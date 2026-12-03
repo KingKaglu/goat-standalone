@@ -908,7 +908,7 @@ async def main():
     app = make_app(FakeTalker(lambda tx: (["Sir."], [])))
     adapted = []
     app.vid = types.SimpleNamespace(locked=False, adapt=lambda v: adapted.append(v))
-    app._voice_ok_t = 0.0
+    app._voice_ok_t = float("-inf")
 
     async def verdict(d, sc):
         return voice_id.Verdict(d, sc, 3.0, "phone")

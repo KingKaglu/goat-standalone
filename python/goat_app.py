@@ -1947,7 +1947,7 @@ class GoatApp:
         self.audio.sentence_state = self._sentence_state
         # Voice lock. None when the models/cohort are missing: hears everyone.
         self.vid = voice_id.get()
-        self._voice_ok_t = 0.0
+        self._voice_ok_t = float("-inf")   # never (0.0 = "just now" right after boot)
         if self.vid is not None:
             self.audio.voice_veto = lambda a: self.vid.clearly_not_him(a, "laptop")
             if self.vid.locked:   # first check shouldn't pay the model load
