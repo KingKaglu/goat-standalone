@@ -432,6 +432,9 @@ class Wizard(QDialog):
 def run_wizard(app: QApplication | None = None) -> bool:
     app = app or QApplication.instance() or QApplication([])
     w = Wizard()
+    from PySide6.QtCore import QTimer
+    QTimer.singleShot(0, lambda: print(f"[wizard] shown ({w.windowTitle()}, "
+                                       f"{w.width()}x{w.height()})", flush=True))
     w.exec()
     return bool(aeon_keys.get("anthropic")) and aeon_settings.load().get("wizard_done", False)
 
