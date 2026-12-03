@@ -154,7 +154,10 @@ async def main():
             check("snapshot on connect, warm-up hidden",
                   m["type"] == "snapshot" and m["history"] == [["what's up", "Not much."]])
             await ws.send_str(json.dumps({"type": "live", "on": True}))
-            await asyncio.sleep(0.1)
+            for _ in range(40):   # poll, not a fixed 0.1 s: flaky on a loaded machine
+                await asyncio.sleep(0.05)
+                if app.phone_live and app.tts.local_mute:
+                    break
             check("live -> laptop mic+speaker off",
                   app.phone_live and app.tts.local_mute)
             await ws.send_str(json.dumps({"type": "text", "text": "hello goat"}))
