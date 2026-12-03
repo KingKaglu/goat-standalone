@@ -77,7 +77,7 @@ WHISPER_GPU_BIN = (os.path.join(GOAT_ROOT, "stt", "bin-cuda", "whisper-server.ex
 WHISPER_MODEL_TURBO = os.path.join(GOAT_ROOT, "stt", "ggml-large-v3-turbo-q8_0.bin")
 GPU = (os.environ.get("GOAT_STT_GPU", "on").strip().lower() not in ("off", "0", "no")
        and os.path.exists(WHISPER_GPU_BIN) and os.path.exists(WHISPER_MODEL_TURBO))
-STT_PORT = 3781
+STT_PORT = int(os.environ.get("AEON_STT_PORT", "3781") or 3781)   # tests: a private port
 STT_URL = f"http://127.0.0.1:{STT_PORT}/inference"
 FIXES_FILE = os.path.join(GOAT_ROOT, "stt-fixes.json")
 
