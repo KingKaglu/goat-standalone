@@ -242,6 +242,26 @@ _MAX_BYTES = 3000        # longer text goes the old way (service splits at 4096)
 HEARTBEAT_S = float(os.environ.get("GOAT_TTS_HEARTBEAT", "15"))
 
 
+def _edge_ssl_ctx():
+    """edge-tts's own TLS context: communicate._SSL_CTX up to 7.3.x,
+    network.SSL_CTX from 7.4 (private names; checked on every bump)."""
+    try:
+        from edge_tts.network import SSL_CTX
+        return SSL_CTX
+    except ImportError:
+        from edge_tts import communicate as C
+        return C._SSL_CTX
+
+
+def _edge_tts_config():
+    """TTSConfig moved from edge_tts.data_classes (<=7.3) to edge_tts.config (7.4+)."""
+    try:
+        from edge_tts.config import TTSConfig
+    except ImportError:
+        from edge_tts.data_classes import TTSConfig
+    return TTSConfig
+
+
 class _Live:
     def __init__(self):
         import threading
@@ -276,7 +296,7 @@ class _Live:
             f"&Sec-MS-GEC={DRM.generate_sec_ms_gec()}"
             f"&Sec-MS-GEC-Version={SEC_MS_GEC_VERSION}",
             compress=15, headers=DRM.headers_with_muid(WSS_HEADERS),
-            ssl=C._SSL_CTX, timeout=aiohttp.ClientWSTimeout(ws_close=2.0),
+            ssl=_edge_ssl_ctx(), timeout=aiohttp.ClientWSTimeout(ws_close=2.0),
             heartbeat=HEARTBEAT_S or None)
         print(f"[tts] voice socket dialled in "
               f"{(asyncio.get_running_loop().time() - t0) * 1000:.0f}ms")
@@ -298,7 +318,7 @@ class _Live:
         import aiohttp
         from xml.sax.saxutils import escape
         from edge_tts import communicate as C
-        from edge_tts.data_classes import TTSConfig
+        TTSConfig = _edge_tts_config()
         await self._ensure()
         ws = self.ws
         if not self.configured:
