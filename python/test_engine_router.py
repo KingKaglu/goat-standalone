@@ -922,7 +922,7 @@ async def main():
           and ui_qt.LANGS.get("ორივე") == "auto"
           and ui_qt.EFFORT_OPTS[-1] == "max"
           and ui_qt.DEFAULT_CFG["effort"] == "high"
-          and ui_qt.DEFAULT_CFG["hard_model"] == "fable 5.2")
+          and ui_qt.DEFAULT_CFG["hard_model"] == "opus 5.5")
     check("UI brain option lists",
           not hasattr(ui_qt, "TALK_OPTS")
           and ui_qt.WORK_OPTS == ["opus 5.5", "fable 5.2"])
