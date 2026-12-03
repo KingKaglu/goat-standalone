@@ -40,3 +40,29 @@ Each entry: date, decision, why.
 - **No push credentials / no Docker on this machine** (gh logged out, HTTPS + SSH push
   refused). Work continues locally; pushing needs the owner to run `gh auth login`.
   Windows can only be built/tested by the GitHub Actions workflow once the branch is pushed.
+
+### 2026-12-03 (later)
+- **Fable 5.1 → Fable 5.2** (`claude-fable-5-2`): the current Fable, cheaper ($8/$40 vs $10/$50
+  per MTok). Saved configs that picked "fable 5.1" are migrated by `WORK_OPTS_RENAMED`.
+- **New installs default the working + hard lanes to Opus 5.5**, not Fable. Aeon now runs on the
+  user's own key, and Fable costs 2x Opus per token. Fable stays one click away in the drawer.
+  Talk stays Sonnet 5.5; the key test uses Haiku 5.5 (cheapest; 1 token).
+- **No audio device must not crash the app.** A clean `env -i` run showed `goat_app` failing at
+  import (`sounddevice` raises PortAudioError when no sound server is reachable). `audio_io` now
+  imports sounddevice defensively and falls back to `NullStream`, a 10 ms silent stand-in that
+  drives the same callback, so all timing logic keeps working. The watchdog retries a real device
+  every 10 s; the UI shows "No microphone or speaker found — type to Aeon for now". The wizard's
+  mic/speaker tests import sounddevice inside their `try` too.
+- **Linux browser profiles and keyrings added to the never-read list** (`secret_paths`):
+  Chrome, Chromium, Brave, Edge, Firefox (incl. snap), `~/.local/share/keyrings`,
+  `~/.password-store`. The list only had the Windows locations.
+- **User-facing "GOAT" left in wake hints** ("say GOAT to talk to me") → "Aeon".
+- **opencv-python → opencv-python-headless 5.1.0.95**: the GUI build bundles its own Qt plugins
+  which clash with PySide6's; Aeon only uses cv2 for image math.
+- **Leak gate design**: markers are derived at build time from the owner's checkout (never stored
+  in the repo), it reports labels not values, and it scans inside the PyInstaller archives,
+  the AppImage and the .deb. Lines from memory notes that also occur in Aeon's own source are
+  dropped as template text (they caused false positives, not leaks).
+- **Support CLI** (`--self-test`, `--voice-check`, `--check-key`, `--delete-my-data`, `--out`):
+  what the CI and the uninstaller drive. `--check-key` reads the key from stdin so it never
+  shows in a process list.
