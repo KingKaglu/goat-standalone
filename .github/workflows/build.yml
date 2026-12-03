@@ -1,5 +1,5 @@
 # Build + self-test Aeon on Windows and Linux.
-# Runs on a version tag push (v*) and by hand (Actions → "Build Aeon" → Run workflow).
+# Runs on a version tag push (v*), on pushes to release/aeon-app, and by hand (Actions → "Build Aeon" → Run workflow).
 # It uploads the installers as workflow artifacts only: it never creates or
 # publishes a GitHub Release.
 #
@@ -13,6 +13,7 @@ name: Build Aeon
 on:
   push:
     tags: ["v*"]
+    branches: ["release/aeon-app"]   # test builds of the release branch (artifacts only)
   workflow_dispatch:
 
 permissions:
