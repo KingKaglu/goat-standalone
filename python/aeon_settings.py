@@ -21,6 +21,7 @@ DEFAULTS = {
     "ui_lang": "en",           # wizard / help / tour language: en | ka
     "user_name": "",           # how Aeon may address the user (optional)
     "ask_shell": True,         # every non-read-only shell command asks first
+    "confirm_risky": True,     # deleting, sending, closing unsaved work... asks first (GOAT_GUARDS)
     "background_thoughts": False,   # Haiku reflections while idle (cost!)
     "phone_enabled": True,
 }
@@ -63,6 +64,9 @@ def apply_env(cfg: dict | None = None) -> None:
     """Settings that the engine reads as environment switches."""
     cfg = cfg or load()
     os.environ["AEON_ASK_SHELL"] = "on" if cfg.get("ask_shell", True) else "off"
+    # Always set from Aeon's own setting: an inherited GOAT_GUARDS=off from a
+    # developer's shell must never switch a user's safety gates off.
+    os.environ["GOAT_GUARDS"] = "on" if cfg.get("confirm_risky", True) else "off"
     os.environ.setdefault("GOAT_AWARE_THINK", "on" if cfg.get("background_thoughts") else "dry")
     if not cfg.get("phone_enabled", True):
         os.environ.setdefault("GOAT_PHONE", "off")

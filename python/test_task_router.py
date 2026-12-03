@@ -179,23 +179,23 @@ class AuditRouterFixes(unittest.TestCase):
         self.assertIn("კარგი, გადაეცი.", job)
 
     def test_posting_a_short(self):
-        # With a topic (or "the last clip") it's Claude's job with the post-short skill.
+        # With a topic (or "the last clip") it's Claude's job with the content-studio skill.
         for s in ("post a new video about sharks", "Hey Aeon, post a short about black holes from this week",
                   "can you post a video about Rome", "upload the last clip", "post the clip you already made"):
             r = tr.route(s)
             self.assertEqual((r["size"], r["why"]), (tr.BIG, "post a short"), s)
-            self.assertIn("post-short skill", r["task_summary"], s)
+            self.assertIn("content-studio skill", r["task_summary"], s)
         # Without one the voice asks what about.
         r = tr.route("post a new video")
         self.assertEqual((r["size"], r["why"]), (tr.SMALL, "post a short: ask the topic"))
-        self.assertIn("not check-first", tr.route("post a video about Rome")["task_summary"])
-        self.assertIn("--dry-run", tr.route("post a video about Rome, let me check it first")["task_summary"])
+        self.assertIn("ask once before uploading", tr.route("post a video about Rome")["task_summary"])
+        self.assertIn("don't upload", tr.route("post a video about Rome, let me check it first")["task_summary"])
         # His answer to "what should it be about?" becomes the job.
         job = tr.post_short_job("the deep ocean")
         self.assertIn('"the deep ocean"', job)
-        self.assertIn("not check-first", job)
+        self.assertIn("ask once before uploading", job)
         self.assertIn("you pick", tr.post_short_job("anything you want").lower())
-        self.assertIn("--dry-run", tr.post_short_job("sharks, but let me check it before it goes live"))
+        self.assertIn("don't upload", tr.post_short_job("sharks, but let me check it before it goes live"))
         # Questions and playing media are not posting.
         for s in ("how do I post a video on TikTok?", "play a video"):
             self.assertNotIn("post a short", tr.route(s)["why"], s)

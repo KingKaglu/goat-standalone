@@ -5,7 +5,7 @@ silero-vad==6.3          # install with --no-deps: Aeon only reads its bundled .
 livekit
 claude-agent-sdk>=0.2.188   # bundles the Claude engine; runs on the user's ANTHROPIC_API_KEY
 httpx
-edge-tts==7.3.1   # tts_edge.py uses its private internals (drm, constants): test before bumping
+edge-tts==7.4.2   # tts_edge.py uses its private internals (drm, constants): test before bumping
 soundfile
 PySide6==6.11.3   # 6.12.0 crashed the window (access violation in pyside6.abi3.dll), 2026-11-01
 psutil

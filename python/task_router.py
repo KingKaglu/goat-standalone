@@ -287,8 +287,9 @@ def route(text: str, *, job_running: bool = False) -> dict:
                     why="the terminal Claude")
     if _POST_SHORT_RE.search(t) and not question_like(t):
         if _POST_TOPIC_RE.search(t):
-            mode = (" He wants to check it first: --dry-run, don't press Post." if _CHECK_FIRST_RE.search(t)
-                    else " Upload it and press Post (no --dry-run): this request is not check-first.")
+            mode = (" They want to check it first: make it and open it, don't upload."
+                    if _CHECK_FIRST_RE.search(t) else
+                    " When it's made, show it and ask once before uploading it anywhere.")
             return done(type=TASK, size=BIG, task_summary=_summary(t) + POST_SHORT_HINT + mode,
                         needs_confirmation=False, why="post a short", depth="quick")
         return done(type=TASK, size=SMALL, task_summary=_summary(t),

@@ -136,6 +136,12 @@ del os.environ["AEON_ASK_SHELL"]
 import aeon_settings  # noqa: E402
 cfg = aeon_settings.load()
 check("settings defaults: safe", cfg["ask_shell"] and not cfg["background_thoughts"] and not cfg["wizard_done"])
+os.environ["GOAT_GUARDS"] = "off"          # a developer's shell must not leak into the app
+aeon_settings.apply_env(cfg)
+check("app forces the confirm gates on by default", os.environ["GOAT_GUARDS"] == "on")
+aeon_settings.apply_env(dict(cfg, confirm_risky=False))
+check("the user can switch the confirm gates off", os.environ["GOAT_GUARDS"] == "off")
+os.environ["GOAT_GUARDS"] = "on"
 aeon_settings.update(ui_lang="ka", user_name="Nika", api_key="nope")
 cfg = aeon_settings.load()
 check("settings persist", cfg["ui_lang"] == "ka" and cfg["user_name"] == "Nika")

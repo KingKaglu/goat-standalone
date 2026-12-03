@@ -43,7 +43,7 @@ DIRS = [
 
 # Single files, by name anywhere: keys, env files, credential stores.
 NAME_RE = re.compile(
-    r"^(?:\.goat-secrets.*|\.env(?:\..+)?|\.netrc|_netrc|\.git-credentials|"
+    r"^(?:\.goat-secrets.*|keys\.(?:enc|key)|\.env(?:\..+)?|\.netrc|_netrc|\.git-credentials|"
     r"\.pypirc|\.npmrc|credentials(?:\.json)?|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|"
     r".+\.(?:pem|key|pfx|p12|jks|keystore|kdbx|ppk|ovpn))$",
     re.IGNORECASE)
@@ -53,7 +53,21 @@ def _norm(p: str) -> str:
     return os.path.normcase(os.path.normpath(p))
 
 
-_DIRS_N = [_norm(d) for d in DIRS]
+def _both(d: str) -> list[str]:
+    """A listed folder as written AND as its real path: is_secret compares the
+    real path of what a tool touches, so a symlinked home or data folder
+    (e.g. ~/projects -> /data/projects) must match either way."""
+    out = [_norm(d)]
+    try:
+        r = _norm(os.path.realpath(d))
+        if r not in out:
+            out.append(r)
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+_DIRS_N = [n for d in DIRS for n in _both(d)]
 
 
 def _real(path: str) -> str:

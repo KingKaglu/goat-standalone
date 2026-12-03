@@ -222,6 +222,8 @@ S: dict[str, dict[str, str]] = {
     "keys_from_env": {"en": "(from an environment variable)", "ka": "(გარემოს ცვლადიდან)"},
     "safety_shell": {"en": "Ask before running commands that change my computer",
                      "ka": "მკითხე, სანამ კომპიუტერის შემცვლელ ბრძანებას გაუშვებ"},
+    "safety_risky": {"en": "Ask before deleting, sending, buying or closing unsaved work",
+                     "ka": "მკითხე, სანამ რამეს წაშლი, გაგზავნი, იყიდი ან შეუნახავს დახურავ"},
     "safety_thoughts": {"en": "Background thoughts while idle (a few small Claude calls a day)",
                         "ka": "ფონური ფიქრები უქმობისას (დღეში რამდენიმე მცირე მოთხოვნა)"},
     "safety_restart": {"en": "Changes apply after Aeon restarts.",
