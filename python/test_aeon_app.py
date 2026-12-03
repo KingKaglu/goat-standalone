@@ -164,6 +164,11 @@ import aeon_main  # noqa: E402
 made = aeon_main.seed_data_dir()
 check("first run creates memory + stt fixes", "workspace/memory.md" in made and "stt-fixes.json" in made)
 check("second run creates nothing", aeon_main.seed_data_dir() == [])
+_sk = os.path.join(goat_paths.WORKSPACE, ".claude", "skills")
+check("starter skills land where the engine loads them (incl. content-studio)",
+      all(os.path.isfile(os.path.join(_sk, n, "SKILL.md"))
+          for n in ("content-studio", "remember", "skill-creator")),
+      sorted(os.listdir(_sk)) if os.path.isdir(_sk) else "no skills dir")
 
 # ---- i18n ---------------------------------------------------------------------
 import aeon_i18n as L  # noqa: E402
