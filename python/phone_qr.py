@@ -64,6 +64,10 @@ def main(argv: list) -> int:
             seen = datetime.datetime.fromtimestamp(e.get("seen", 0))
             print(f"last used {seen:%Y-%m-%d %H:%M}  {e.get('via', '')}")
         print(f"{len(rows)} browser login(s)")
+    elif cmd == "rotate":
+        ps.rotate_token()
+        print("new phone token made; the old one no longer works. Restart Aeon, then pair "
+              "the phone again (Settings → Phone or the login QR)")
     elif cmd == "logout-all":
         n = ps.Sessions(os.path.join(ps.DIR, "sessions.json")).clear()
         print(f"ended {n} browser login(s); phones must scan a new login QR")

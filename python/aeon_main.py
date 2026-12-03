@@ -9,6 +9,12 @@
     Aeon --restart             stop the running Aeon and start a new one
     Aeon --version
     Aeon --self-test           headless checks for CI (no window, no audio)
+    Aeon --check-key [--lang ka] key on stdin -> the wizard's friendly verdict
+                               (one tiny Haiku call; the key is never printed)
+    Aeon --delete-my-data [--yes]
+                               remove this user's Aeon data folder and stored
+                               API keys (the uninstallers offer this; never
+                               automatic)
 """
 from __future__ import annotations
 
@@ -229,6 +235,33 @@ def self_test() -> int:
     return fails
 
 
+def delete_my_data(assume_yes: bool = False) -> int:
+    """Remove the per-user data folder and every stored key. Only in app mode:
+    a source checkout's data folder is the repo itself."""
+    import shutil
+    import aeon_keys
+    if not goat_paths.APP_MODE:
+        print("refusing: not the installed app (the data folder here is the source checkout)")
+        return 2
+    root = os.path.abspath(goat_paths.GOAT_ROOT)
+    if not assume_yes:
+        try:
+            ans = input(f"Delete Aeon's data in {root} and its stored API keys? [y/N] ")
+        except EOFError:
+            ans = ""
+        if ans.strip().lower() not in ("y", "yes"):
+            print("nothing deleted")
+            return 1
+    if _running_pid():
+        print("Aeon is running — close it first")
+        return 3
+    aeon_keys.delete_all()
+    if os.path.isdir(root):
+        shutil.rmtree(root, ignore_errors=True)
+    print(f"deleted {root} and the stored keys")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["--version"]:
@@ -240,9 +273,29 @@ def main(argv: list[str] | None = None) -> int:
         aeon_keys.export_env()
         return _run_module(argv[1], argv[2:])
     if argv[:1] == ["--self-test"]:
+        # The Windows exe is windowed (no console): --out <file> captures the report.
+        if "--out" in argv and argv.index("--out") + 1 < len(argv):
+            out = open(argv[argv.index("--out") + 1], "w", encoding="utf-8", buffering=1)
+            sys.stdout = sys.stderr = out
         return self_test()
     if argv[:1] == ["--restart"]:
         return _restart()
+    if argv[:1] == ["--check-key"]:
+        import aeon_keys
+        import aeon_keytest
+        aeon_keys.install_log_redaction()
+        key = sys.stdin.readline().strip() if not sys.stdin.isatty() else ""
+        aeon_keys.register_redaction(key)
+        lang = argv[argv.index("--lang") + 1] if "--lang" in argv[:-1] else "en"
+        try:
+            r = aeon_keytest.check_key(key)
+        except Exception as e:  # noqa: BLE001 — must never crash, that's the point
+            print(f"unknown: {type(e).__name__}")
+            return 1
+        print(f"{r.code}: {r.text(lang)}")
+        return 0 if r.ok else 1
+    if argv[:1] == ["--delete-my-data"]:
+        return delete_my_data("--yes" in argv)
 
     _setup_logging()
     if goat_paths.APP_MODE and _running_pid():

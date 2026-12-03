@@ -69,6 +69,7 @@ class HelpPanel(QDialog):
         tabs.addTab(_scroll(self._qa_tab(L.TROUBLE[self.lang])), L.t("h_trouble", self.lang))
         tabs.addTab(_scroll(self._keys_tab()), L.t("h_keys", self.lang))
         tabs.addTab(_scroll(self._safety_tab()), L.t("h_safety", self.lang))
+        tabs.addTab(_scroll(self._phone_tab()), L.t("h_phone", self.lang))
         lay.addWidget(tabs, 1)
         row = QHBoxLayout()
         tour = QPushButton(L.t("h_tour", self.lang))
@@ -189,6 +190,36 @@ class HelpPanel(QDialog):
         lay.addWidget(thoughts)
         lay.addWidget(_label(L.t("t3_body", self.lang)))
         lay.addWidget(_label(L.t("safety_restart", self.lang), "color:#8a919c; font-size:12px;"))
+        lay.addStretch(1)
+        return w
+
+    def _phone_tab(self) -> QWidget:
+        from PySide6.QtWidgets import QPushButton
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.addWidget(_label(L.t("phone_body", self.lang)))
+        status = _label("")
+        btn = QPushButton(L.t("phone_rotate", self.lang))
+
+        def rotate():
+            import phone_server
+            if phone_server.ACTIVE is not None:
+                phone_server.ACTIVE.rotate()
+            else:
+                phone_server.rotate_token()
+            status.setText(L.t("phone_rotated", self.lang))
+        btn.clicked.connect(rotate)
+        qr = QPushButton(L.t("phone_qr", self.lang))
+
+        def show_qr():
+            import threading
+            import phone_qr
+            threading.Thread(target=phone_qr.main, args=(["phone_qr", "login", "--open"],),
+                             daemon=True).start()
+        qr.clicked.connect(show_qr)
+        lay.addWidget(qr)
+        lay.addWidget(btn)
+        lay.addWidget(status)
         lay.addStretch(1)
         return w
 

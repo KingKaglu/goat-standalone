@@ -27,6 +27,24 @@ if WIN:
 else:
     modules = [m for m in modules if m not in ("screen_hands_win",)]
 
+# The build interpreter's _sysconfigdata records where Python was installed
+# (with uv: under the builder's home folder). Bundle a copy with that prefix
+# rewritten so no home path ships; pathex puts it ahead of the original.
+SANITIZED = os.path.join(ROOT, "build", "sanitized")
+pathex = [PY]
+if not WIN:
+    import sysconfig
+    _name = sysconfig._get_sysconfigdata_name()
+    _mod = __import__(_name)
+    _home = os.path.expanduser("~")
+    _txt = open(_mod.__file__, encoding="utf-8").read()
+    if _home and _home != "/" and _home in _txt:
+        os.makedirs(SANITIZED, exist_ok=True)
+        with open(os.path.join(SANITIZED, _name + ".py"), "w", encoding="utf-8") as f:
+            f.write(_txt.replace(_home, "/opt/aeon-build"))
+        pathex.insert(0, SANITIZED)
+        print(f"[aeon.spec] sanitized {_name} (home path removed)")
+
 datas = [
     (os.path.join(ROOT, "VERSION"), "."),
     (os.path.join(ROOT, "stt-fixes.json"), "."),
@@ -50,6 +68,15 @@ for sub in ("whisper", "piper"):
         datas.append((d, os.path.join("bin", sub)))
     else:
         print(f"[aeon.spec] WARNING: {d} missing — that engine will not be bundled")
+
+if not WIN:
+    for cand in ("/usr/lib/x86_64-linux-gnu/libportaudio.so.2", "/usr/lib64/libportaudio.so.2",
+                 "/usr/lib/libportaudio.so.2"):
+        if os.path.exists(cand):
+            binaries.append((cand, "."))
+            break
+    else:
+        print("[aeon.spec] WARNING: libportaudio.so.2 not found — install libportaudio2")
 
 hiddenimports = list(modules)
 hiddenimports += collect_submodules("keyring.backends")
@@ -86,11 +113,12 @@ excludes = ["torch", "torchaudio", "tkinter", "scipy", "matplotlib", "IPython",
 
 a = Analysis(
     [os.path.join(PY, "aeon_main.py")],
-    pathex=[PY],
+    pathex=pathex,
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     excludes=excludes,
+    runtime_hooks=[os.path.join(SPECPATH, "rthook_portaudio.py")],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

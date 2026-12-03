@@ -1,0 +1,7 @@
+Aeon — desktop voice assistant.
+Bundled third-party software keeps its own licence:
+  Qt / PySide6 (LGPLv3), whisper.cpp (MIT), Piper (MIT) + espeak-ng (GPLv3),
+  ONNX Runtime (MIT), Silero VAD (MIT), Claude Agent SDK (see its licence),
+  PortAudio (MIT), and the Python packages listed in requirements.txt.
+Speech models are downloaded on first run under their own licences
+(whisper: MIT; Piper voices: see each voice card; FastConformer Georgian: CC-BY-4.0).

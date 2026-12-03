@@ -318,10 +318,33 @@ def load_token() -> str:
         retired.add(_sha(old))
         with open(os.path.join(DIR, "retired.json"), "w", encoding="utf-8") as f:
             json.dump(sorted(retired)[-20:], f)
-        print("[phone] login token was too short: replaced. Log the phone in "
-              "with: py -3.13 python\\phone_qr.py login --open", flush=True)
+        print("[phone] login token was too short: replaced. Log the phone in again "
+              "(Settings → Phone, or the pairing QR).", flush=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(t)
+    return t
+
+
+def rotate_token() -> str:
+    """A brand-new login token (Settings → Phone → "New phone token", or
+    `Aeon --run phone_qr rotate`). The old one is retired by hash (a phone
+    still holding it is told to log in again) and every browser login ends."""
+    path = os.path.join(DIR, "token.txt")
+    try:
+        with open(path, encoding="utf-8") as f:
+            old = f.read().strip().lower()
+    except OSError:
+        old = ""
+    t = "".join(secrets.choice(_TOKEN_ABC) for _ in range(TOKEN_LEN))
+    os.makedirs(DIR, exist_ok=True)
+    if old:
+        retired = _retired()
+        retired.add(_sha(old))
+        with open(os.path.join(DIR, "retired.json"), "w", encoding="utf-8") as f:
+            json.dump(sorted(retired)[-20:], f)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(t)
+    Sessions(os.path.join(DIR, "sessions.json")).clear()
     return t
 
 
@@ -934,6 +957,9 @@ def _page_ver() -> str:
         return ""
 
 
+ACTIVE = None   # the running PhoneServer (Settings → Phone rotates its token live)
+
+
 class PhoneServer:
     def __init__(self, app, port: int = PORT):
         self.app = app
@@ -977,6 +1003,13 @@ class PhoneServer:
         self.aec_last = {}   # echo canceller reports: src -> (time, line)
         self._you_n = 0        # how many of his messages the app has taken
 
+    def rotate(self) -> str:
+        """New token for a running server: the old one stops working at once."""
+        self.token = rotate_token()
+        self._retired = _retired()
+        self.sessions = Sessions(os.path.join(DIR, "sessions.json"))
+        return self.token
+
     # ---- lifecycle ----
     async def start(self) -> list:
         from aiohttp import web
@@ -986,6 +1019,8 @@ class PhoneServer:
         ips = local_ips()
         self.token = load_token()
         self._retired = _retired()
+        global ACTIVE
+        ACTIVE = self
         await asyncio.to_thread(self._lan.refresh)   # before the first request
         for row in self._lan.describe():
             print(f"[phone] network {row}", flush=True)

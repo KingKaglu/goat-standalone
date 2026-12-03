@@ -222,6 +222,20 @@ S: dict[str, dict[str, str]] = {
     "keys_from_env": {"en": "(from an environment variable)", "ka": "(გარემოს ცვლადიდან)"},
     "safety_shell": {"en": "Ask before running commands that change my computer",
                      "ka": "მკითხე, სანამ კომპიუტერის შემცვლელ ბრძანებას გაუშვებ"},
+    "h_phone": {"en": "Phone", "ka": "ტელეფონი"},
+    "phone_body": {"en": "Use Aeon from your phone's browser on the same Wi-Fi. Each Aeon install "
+                         "makes its own secret phone token and certificate; your browser will warn "
+                         "once about the certificate (it is your own computer). Press \"Show pairing QR\" and "
+                         "scan it with the phone.",
+                   "ka": "გამოიყენეთ Aeon ტელეფონის ბრაუზერიდან იმავე Wi-Fi-ში. ყოველი დაყენება "
+                         "საკუთარ საიდუმლო ტოკენს და სერტიფიკატს ქმნის; ბრაუზერი ერთხელ გაგაფრთხილებთ "
+                         "სერტიფიკატზე (ეს თქვენივე კომპიუტერია). დააჭირეთ „QR კოდის ჩვენებას“ "
+                         "და ტელეფონით დაასკანერეთ."},
+    "phone_qr": {"en": "Show pairing QR", "ka": "QR კოდის ჩვენება"},
+    "phone_rotate": {"en": "New phone token (logs every phone out)",
+                     "ka": "ახალი ტოკენი (ყველა ტელეფონი გამოვა)"},
+    "phone_rotated": {"en": "Done. The old token no longer works; pair your phone again.",
+                      "ka": "მზადაა. ძველი ტოკენი აღარ მუშაობს; ტელეფონი თავიდან დააკავშირეთ."},
     "safety_risky": {"en": "Ask before deleting, sending, buying or closing unsaved work",
                      "ka": "მკითხე, სანამ რამეს წაშლი, გაგზავნი, იყიდი ან შეუნახავს დახურავ"},
     "safety_thoughts": {"en": "Background thoughts while idle (a few small Claude calls a day)",

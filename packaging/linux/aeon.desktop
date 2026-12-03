@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Aeon
+GenericName=Voice assistant
+GenericName[ka]=ხმოვანი ასისტენტი
+Comment=Talk or type to your own AI assistant (uses your Anthropic API key)
+Comment[ka]=ესაუბრეთ ან მისწერეთ თქვენს AI ასისტენტს (თქვენი Anthropic API გასაღებით)
+Exec=aeon %U
+Icon=aeon
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=assistant;voice;ai;claude;
+StartupWMClass=Aeon

@@ -267,8 +267,14 @@ def main(argv=None) -> int:
     # other templates) are not personal: drop those markers, and only those.
     src = b""
     here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "python")
+    import marshal
     for f in glob.glob(os.path.join(here, "*.py")):
-        src += open(f, "rb").read().lower()
+        raw = open(f, "rb").read()
+        src += raw.lower()
+        try:   # implicit "a" "b" concatenation only exists in the compiled constants
+            src += marshal.dumps(compile(raw, f, "exec")).lower()
+        except (SyntaxError, ValueError):
+            pass
     dropped = [m for m in markers if m[0].startswith("line of the owner's") and m[1] in src]
     markers = [m for m in markers if m not in dropped]
     if dropped:

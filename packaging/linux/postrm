@@ -1,0 +1,6 @@
+#!/bin/sh
+# Aeon keeps each user's settings, memory and keys (~/.local/share/aeon and the
+# keychain) when the package is removed or upgraded. To delete them too, run
+# "aeon --delete-my-data" before uninstalling, or remove ~/.local/share/aeon.
+set -e
+exit 0

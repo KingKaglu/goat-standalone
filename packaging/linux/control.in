@@ -1,0 +1,15 @@
+Package: aeon
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: amd64
+Installed-Size: @SIZE@
+Maintainer: Aeon <noreply@aeon-app.invalid>
+Depends: libportaudio2, libxcb-cursor0, libxkbcommon-x11-0, libegl1, libgl1, libdbus-1-3
+Recommends: gnome-keyring | kwalletmanager, tesseract-ocr, pulseaudio-utils, playerctl, libnotify-bin, at-spi2-core, xdg-utils
+Suggests: ydotool, xdotool, brightnessctl, libreoffice-calc
+Description: Aeon voice assistant
+ Talk or type to an AI assistant that can use your computer. Runs on your
+ own Anthropic API key (entered in the first-run wizard, stored in the
+ system keychain). Your settings and data live in ~/.local/share/aeon and
+ are kept when the package is removed.
