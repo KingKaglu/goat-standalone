@@ -75,7 +75,7 @@ def _pip():
     lines = [l for l in open(req, encoding="utf-8") if not l.startswith("silero-vad")]
     tmp = req + ".nosilero"
     open(tmp, "w", encoding="utf-8").writelines(lines)
-    uv = os.path.expanduser("~/.local/bin/uv")
+    uv = os.path.expanduser("~/.local/bin/uv" + (".exe" if os.name == "nt" else ""))
     cmd = ([uv, "pip", "install", "--python", sys.executable, "-r", tmp]
            if os.path.exists(uv) else [sys.executable, "-m", "pip", "install", "-r", tmp])
     subprocess.run(cmd, timeout=1800)

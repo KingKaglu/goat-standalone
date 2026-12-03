@@ -87,4 +87,13 @@ extra = ""
 If WScript.Arguments.Count > 0 Then
   If LCase(WScript.Arguments(0)) = "/startup" Then extra = " --startup"
 End If
-sh.Run "cmd /c """ & PY_LAUNCHER & """ -3.13 -u ui_qt.py" & extra & " >> " & logName & " 2>&1", 0, False
+' Installed copy (Aeon-Windows-Setup.exe): its own venv, and a daily self-update first.
+PY_CMD = """" & PY_LAUNCHER & """ -3.13"
+VENV_PY = fso.GetParentFolderName(APP_DIR) & "\.venv\Scripts\python.exe"
+If fso.FileExists(VENV_PY) Then
+  PY_CMD = """" & VENV_PY & """"
+  If fso.FileExists(fso.GetParentFolderName(APP_DIR) & "\.aeon-installed") Then
+    sh.Run "cmd /c " & PY_CMD & " app_update.py >> " & logName & " 2>&1", 0, True
+  End If
+End If
+sh.Run "cmd /c " & PY_CMD & " -u ui_qt.py" & extra & " >> " & logName & " 2>&1", 0, False
