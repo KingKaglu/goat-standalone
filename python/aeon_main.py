@@ -9,6 +9,9 @@
     Aeon --restart             stop the running Aeon and start a new one
     Aeon --version
     Aeon --self-test           headless checks for CI (no window, no audio)
+    Aeon --voice-check         offline voice path, no API key: downloads the
+                               required speech models (checksum), Piper speaks a
+                               sentence, the bundled whisper-server hears it back
     Aeon --check-key [--lang ka] key on stdin -> the wizard's friendly verdict
                                (one tiny Haiku call; the key is never printed)
     Aeon --delete-my-data [--yes]
@@ -235,6 +238,54 @@ def self_test() -> int:
     return fails
 
 
+def voice_check() -> int:
+    """The voice path end to end without any API key or microphone."""
+    import re
+    import aeon_models
+    t0 = time.monotonic()
+    last = [0.0]
+
+    def prog(have, size, m):
+        if time.monotonic() - last[0] > 5:
+            last[0] = time.monotonic()
+            print(f"  downloading {m.name}: {have * 100 // max(size, 1)}%", flush=True)
+    errs = aeon_models.ensure_required(progress=prog)
+    if errs:
+        print("FAIL model download: " + "; ".join(errs))
+        return 1
+    print(f"PASS required speech models present + sha256 verified ({time.monotonic() - t0:.1f}s)")
+    import tts_piper
+    import stt_whisper
+    said = "Hello Aeon, please open the calculator."
+    t1 = time.monotonic()
+    try:
+        audio = tts_piper.synth_to_16k(said)
+    except Exception as e:  # noqa: BLE001
+        print(f"FAIL Piper offline voice: {type(e).__name__}: {e}")
+        return 1
+    print(f"PASS Piper offline voice: {len(audio) / 16000:.1f}s of speech in "
+          f"{time.monotonic() - t1:.2f}s ({os.path.basename(tts_piper.PIPER_EXE)})")
+    t2 = time.monotonic()
+    if not stt_whisper.ensure_server():
+        print("FAIL whisper-server did not start")
+        return 1
+    print(f"PASS whisper-server up in {time.monotonic() - t2:.1f}s")
+    t3 = time.monotonic()
+    heard = stt_whisper.transcribe(audio) or ""
+    stt_whisper.shutdown()
+    words = set(re.findall(r"[a-z]+", heard.lower()))
+    ok = {"hello", "open", "calculator"} <= words
+    print(("PASS" if ok else "FAIL") + f" speech recognition heard {heard!r} "
+          f"in {time.monotonic() - t3:.2f}s")
+    try:
+        import tts_edge
+        n = len(tts_edge.synth("Online voice check."))
+        print(f"PASS online voice (Edge): {n} samples")
+    except Exception as e:  # noqa: BLE001 — needs the internet; Piper covers it
+        print(f"WARN online voice unavailable ({type(e).__name__}); Piper takes over")
+    return 0 if ok else 1
+
+
 def delete_my_data(assume_yes: bool = False) -> int:
     """Remove the per-user data folder and every stored key. Only in app mode:
     a source checkout's data folder is the repo itself."""
@@ -283,6 +334,10 @@ def main(argv: list[str] | None = None) -> int:
         return self_test()
     if argv[:1] == ["--restart"]:
         return _restart()
+    if argv[:1] == ["--voice-check"]:
+        import aeon_keys
+        aeon_keys.install_log_redaction()
+        return voice_check()
     if argv[:1] == ["--check-key"]:
         import aeon_keys
         import aeon_keytest
