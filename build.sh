@@ -12,6 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"
+export TMPDIR="$ROOT/build/tmp"; mkdir -p "$TMPDIR"   # leak gate unpacks ~2 GB; /tmp may be a small tmpfs
 VER="$(tr -d ' \r\n' < VERSION)"
 PY="${AEON_PYTHON:-python3.13}"
 VENV="$ROOT/.venv-build"

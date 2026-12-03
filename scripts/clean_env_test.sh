@@ -5,13 +5,14 @@
 # first on PATH that record any call: Aeon must need neither Python nor Claude Code.
 set -uo pipefail
 APP="$(readlink -f "$1")"
-T="$(mktemp -d)"; H="$T/home"; SH="$T/shims"; mkdir -p "$H/Desktop" "$SH"
+W="$(cd "$(dirname "$0")/.." && pwd)/.work"; mkdir -p "$W"   # not /tmp: a small tmpfs fills up
+T="$(mktemp -d -p "$W" cleanenv.XXXXXX)"; H="$T/home"; SH="$T/shims"; mkdir -p "$H/Desktop" "$H/tmp" "$SH"
 for n in python python3 python3.13 pip pip3 claude node npm; do
   printf '#!/bin/sh\necho "%s $*" >> "%s/shim-calls.txt"\nexit 127\n' "$n" "$T" > "$SH/$n"; chmod +x "$SH/$n"
 done
 run() { env -i HOME="$H" USER=aeontest LANG=C.UTF-8 PATH="$SH:/usr/bin:/bin" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}" QT_QPA_PLATFORM=offscreen \
-        APPIMAGE_EXTRACT_AND_RUN=1 AEON_KEYRING=file AEON_STT_PORT=3791 "$@"; }
+        APPIMAGE_EXTRACT_AND_RUN=1 AEON_KEYRING=file AEON_STT_PORT=3791 TMPDIR="$H/tmp" "$@"; }
 # Port 3791, not 3781: a developer's own Aeon may already serve 3781, and the
 # test must prove the BUNDLED whisper-server, not borrow that one.
 stop_stt() { for p in $(ss -ltnpH "sport = :3791" 2>/dev/null | grep -o "pid=[0-9]*" | cut -d= -f2); do kill "$p"; done; }
