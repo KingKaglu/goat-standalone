@@ -141,7 +141,7 @@ jobs:
           $rc = Run "$dir\Aeon.exe" "--self-test --out `"$env:RUNNER_TEMP\selftest-installed.txt`""
           Get-Content "$env:RUNNER_TEMP\selftest-installed.txt"
           if ($rc) { throw "installed self-test failed" }
-          python scripts\leak_check.py "$dir"
+          .venv-build\Scripts\python scripts\leak_check.py "$dir"   # needs PyInstaller to open the archive
           if ($LASTEXITCODE) { throw "leak check on the installed app failed" }
           # settings survive uninstall + reinstall; /DELETEDATA=1 removes them
           New-Item -ItemType Directory -Force "$env:APPDATA\Aeon" | Out-Null

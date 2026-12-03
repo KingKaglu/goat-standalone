@@ -79,6 +79,37 @@ LIVE = ["test_screen"]
 TIMEOUT_S = 240
 
 
+def _once(name: str, env: dict) -> tuple:
+    p = subprocess.Popen([sys.executable, "-u", name + ".py"], cwd=HERE, env=env,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         encoding="utf-8", errors="replace",
+                         start_new_session=(os.name != "nt"))
+    try:
+        out, _ = p.communicate(timeout=TIMEOUT_S)
+        return p.returncode, out or ""
+    except subprocess.TimeoutExpired:
+        if os.name != "nt":
+            import signal
+            try:
+                os.kill(p.pid, signal.SIGABRT)       # faulthandler prints every thread
+            except OSError:
+                pass
+        else:
+            p.kill()
+        try:
+            out, _ = p.communicate(timeout=10)
+        except subprocess.TimeoutExpired:            # a child still holds the pipe
+            if os.name != "nt":
+                import signal
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except OSError:
+                    pass
+            p.kill()
+            out, _ = p.communicate()
+        return "timeout", (out or "")[-6000:]
+
+
 def run(name: str) -> tuple:
     t0 = time.monotonic()
     try:
@@ -86,13 +117,22 @@ def run(name: str) -> tuple:
         # unless a test switches it on with a fake (test_smoke does).
         # The suites test the gates as shipped, whatever his own switch says;
         # test_guards sets GOAT_GUARDS itself.
-        env = dict(os.environ, GOAT_STT_KA_LOCAL="off", GOAT_GUARDS="on")
-        p = subprocess.run([sys.executable, "-u", name + ".py"], cwd=HERE, env=env,
-                           capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=TIMEOUT_S)
-        code, out = p.returncode, (p.stdout or "") + (p.stderr or "")
-    except subprocess.TimeoutExpired:
-        code, out = -9, f"timed out after {TIMEOUT_S}s"
+        env = dict(os.environ, GOAT_STT_KA_LOCAL="off", GOAT_GUARDS="on",
+                   PYTHONFAULTHANDLER="1")
+        code, out = _once(name, env)
+        if code == "timeout":
+            # Seen 2026-12-03: one random suite per full run hangs, each passes
+            # alone. The SIGABRT dump says where; one retry tells flaky from broken.
+            first = out
+            code, out = _once(name, env)
+            if code == "timeout":
+                code, out = -9, first + f"\ntimed out after {TIMEOUT_S}s (twice)"
+            else:
+                out = (f"{out}\n[flaky] first attempt hung; stack at the hang:\n"
+                       + first[-3000:] + "\n[flaky: hung once, passed on retry] "
+                       + (out.strip().splitlines() or [""])[-1])
+    except OSError as e:
+        code, out = -1, f"could not start: {e}"
     tail = [ln for ln in out.strip().splitlines() if ln.strip()][-1:] or [""]
     return code, time.monotonic() - t0, tail[0][:110], out
 
