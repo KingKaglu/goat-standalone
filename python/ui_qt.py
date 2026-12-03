@@ -6344,13 +6344,15 @@ class GoatWindow(QWidget):
         self.chip_screen = self._chip("  Screen", self._act_screen, "what's on my screen?")
         self.chip_file = self._chip("  File", self._pick_files, "send a file — ctrl+o")
         self.chip_lang = self._chip("", self._menu_lang, "language — ctrl+l")
+        self.chip_settings = self._chip("  Settings", self._open_settings,
+                                        "API keys and the beginner guide")
         # Context-aware (2026-12-01): one chip that follows the app he was
         # last in (_refresh_context); hidden when nothing fits.
         self._ctx_prompt = ""
         self.chip_ctx = self._chip("", lambda: self._prefill(self._ctx_prompt), "")
         self.chip_ctx.hide()
         for c in (self.chip_ctx, self.chip_model, self.chip_effort, self.chip_work, self.chip_web,
-                  self.chip_screen, self.chip_file, self.chip_lang):
+                  self.chip_screen, self.chip_file, self.chip_lang, self.chip_settings):
             c.setFocusPolicy(Qt.NoFocus)     # a click keeps the box focused
             chips.addWidget(c)
         self._under.addWidget(chip_host)
@@ -6444,6 +6446,12 @@ class GoatWindow(QWidget):
         need = sum(c.sizeHint().width() for c in shown) + 8 * (len(shown) - 1)
         if need > avail:
             dress(True)
+
+    def _open_settings(self):
+        """API keys + guide, its own process (packaged app, 2026-12-03)."""
+        import subprocess
+        subprocess.Popen([sys.executable, os.path.join(GOAT_ROOT, "python",
+                                                        "settings_window.py")])
 
     def _chip(self, text: str, cb, tip: str) -> QPushButton:
         b = QPushButton(text)
@@ -9007,6 +9015,11 @@ class GoatWindow(QWidget):
 
 
 def main():
+    try:                       # the user's own keys from Settings (2026-12-03)
+        import user_settings
+        user_settings.apply_env()
+    except Exception:  # noqa: BLE001
+        pass
     # Hard-crash capture (2026-09-15). GOAT died at 01:56:55 that morning with
     # no trace of why: Windows logged "python.exe faulting module
     # shiboken6.abi3.dll, exception 0xc0000005" (an access violation inside

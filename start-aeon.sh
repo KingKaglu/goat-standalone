@@ -42,6 +42,8 @@ case "${1:-}" in
     # systemd already gave the portal our app ID; Qt's second try is refused
     # with a harmless warning that the doctor would count as an error.
     export QT_LOGGING_RULES="${QT_LOGGING_RULES:+$QT_LOGGING_RULES;}qt.qpa.services.warning=false"
+    # Installed copies update themselves once a day (app_update.py; no-op in a dev checkout)
+    timeout 300 "$PY" app_update.py >> goat-app.log 2>&1 || true
     exec "$PY" -u ui_qt.py "${ARGS[@]}" >> goat-app.log 2>&1
     ;;
   --startup)

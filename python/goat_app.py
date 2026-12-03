@@ -5771,6 +5771,10 @@ class GoatApp:
             boot_model = self._worker_target()
             if talk_brain.VOICE_SERVER is not None:
                 servers["voice"] = talk_brain.VOICE_SERVER
+        # Settings > Working brain = local (2026-12-03): Ollama speaks the
+        # Anthropic API; user_settings.apply_env pointed the CLI at it.
+        if os.environ.get("GOAT_BRAIN") == "ollama":
+            boot_model = os.environ.get("GOAT_OLLAMA_MODEL") or "qwen3-coder"
         options = ClaudeAgentOptions(
             cwd=WORKSPACE,
             permission_mode="bypassPermissions",
@@ -5786,7 +5790,8 @@ class GoatApp:
             # If the picked brain can't serve (Fable's separate credit
             # bucket, or an overload), the turn lands on Opus 5 instead of
             # dying. Without this a credit-less Fable pick kills work.
-            fallback_model=(MODEL_FULL if boot_model == MODEL_FABLE else MODEL_PREV),
+            fallback_model=(None if os.environ.get("GOAT_BRAIN") == "ollama"
+                            else MODEL_FULL if boot_model == MODEL_FABLE else MODEL_PREV),
             # Custom short prompt instead of the claude_code preset (his order
             # 2026-10-17: the preset is ~10k+ tokens of coding-CLI guidance a
             # voice assistant never uses). Persona rides after it unchanged.
