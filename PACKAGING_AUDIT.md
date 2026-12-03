@@ -162,7 +162,7 @@ System packages (Linux): `libportaudio2`, `libxcb-cursor0` (Qt xcb), `tesseract-
 ### 3.1 Paths and usernames (all fixed on this branch)
 | Item | Where | Fix |
 |---|---|---|
-| `C:/Users/giorg/projects/goat-standalone-master` | PERSONA (`goat_app.py:390-425`), docstrings (`goat_doctor.py:5`, `make_icon.py:8`, `self_check.py:22`, `ui_qt.py:3`), ~12 tests | `<AEON_HOME>` placeholder, filled with the data dir at runtime |
+| `C:/Users/<owner>/projects/goat-standalone-master` | PERSONA (`goat_app.py:390-425`), docstrings (`goat_doctor.py:5`, `make_icon.py:8`, `self_check.py:22`, `ui_qt.py:3`), ~12 tests | `<AEON_HOME>` placeholder, filled with the data dir at runtime |
 | State written next to the code | `.talk-quota.json`, `.fable-gate.json`, `.goat-name-only`, `metrics.jsonl`, `screen-actions.jsonl`, `live-shot.png`, `.update-*.json`, `.engine-up`, `.stt-rt-broke.json`, logs | `goat_paths.state()` / `log()` (data dir in app mode) |
 | Modules computing ROOT from `__file__` | episodes, goals, inner_life, awareness, body_sense, device_reflex, phone_hands, trade_hands, phone_server, goat_doctor, voice_id, game_pilot, desk_hands, stt_fastconformer | `goat_paths.GOAT_ROOT` / `WORKSPACE` |
 | Owner handle in IDs | `linux/aeon-hands@kingkaglu`, `org.kingkaglu.AeonHands`, AppUserModelID `KingKaglu.GOAT`, test `com.kingkaglu.goat` | `aeon-hands@aeon-app`, `org.aeonapp.AeonHands`, `Aeon.Desktop`, `com.example.aeon` |
