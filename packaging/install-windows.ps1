@@ -65,7 +65,8 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue) -and (Get-Command winge
     winget install --id Git.Git -e --silent --accept-package-agreements --accept-source-agreements --scope user | Out-Null
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:Path"
 }
-Set-Content -NoNewline "$Dest\.aeon-installed" $Branch
+[IO.File]::WriteAllText("$Dest\.aeon-installed", $Branch)
+Write-Host "update marker: $(Test-Path -LiteralPath "$Dest\.aeon-installed") branch=$Branch"
 if ((Get-Command git -ErrorAction SilentlyContinue) -and -not (Test-Path "$Dest\.git")) {
     git -C $Dest init -q; git -C $Dest remote add origin 'https://github.com/KingKaglu/goat-standalone.git'
     git -C $Dest fetch -q --depth 1 origin $Branch 2>$null

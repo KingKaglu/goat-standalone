@@ -39,7 +39,7 @@ jobs:
           $A = "$env:LOCALAPPDATA\Aeon"
           $py = "$A\.venv\Scripts\python.exe"
           foreach ($f in 'python\start-goat-app.vbs','.aeon-installed','stt\ggml-large-v3-turbo-q8_0.bin','stt\bin\Release\whisper-server.exe','tts\piper\piper.exe','tts\en_GB-alan-medium.onnx') {
-            if (-not (Test-Path "$A\$f")) { Write-Error "missing $f"; exit 1 } else { "ok  $f" }
+            if (-not (Test-Path -LiteralPath "$A\$f")) { "MISSING $f"; Get-ChildItem -Force $A | Format-Table Mode, Length, Name | Out-String; exit 1 } else { "ok  $f" }
           }
           Push-Location "$A\python"
           & $py -c "import goat_app, settings_window, user_settings, app_update, phone_server, audio_io, screen_tools; print('imports ok')"
