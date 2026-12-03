@@ -153,8 +153,13 @@ def main(argv: list) -> int:
     print(f"\n{len(suites) - len(bad)}/{len(suites)} suites passed "
           f"in {time.monotonic() - t_all:.0f}s")
     for name, out in bad:
+        lines = out.strip().splitlines()
+        fails = [ln for ln in lines[:-25] if "FAIL" in ln][:40]
+        if fails:
+            print(f"\n===== {name} (failing checks) =====")
+            print("\n".join(fails))
         print(f"\n===== {name} (last 25 lines) =====")
-        print("\n".join(out.strip().splitlines()[-25:]))
+        print("\n".join(lines[-25:]))
     return 1 if bad else 0
 
 

@@ -119,7 +119,7 @@ async def main():
            ev is not None and ev.get("nkind") == "question"
            and "hidden files" in said(app)[-1], said(app)[-1:])
     app._watch.job["last"] = time.monotonic() - tb.STUCK_QUIET_S - 5
-    app._watch.job["stuck_at"] = 0.0
+    app._watch.job["stuck_at"] = float("-inf")
     ev = app._watch.due(quiet=True, engaged_s=999, held=False)
     app._front_start("", "event", ev)
     await app._front_task

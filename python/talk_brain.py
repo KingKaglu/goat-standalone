@@ -840,7 +840,7 @@ class WorkerWatch:
                         "steps": deque(maxlen=12), "think": "", "text": "",
                         "same": 0, "errors": 0, "checkins": 0,
                         "next_checkin": now + CHECKIN_FIRST_S,
-                        "stuck_at": 0.0, "notes": [], "last_note": 0.0,
+                        "stuck_at": float("-inf"), "notes": [], "last_note": float("-inf"),
                         "added": [], "report": "", "t_end": 0.0}
             # news about an older job that never got said is stale now
             self.pending = [p for p in self.pending if p["kind"] in ("done", "failed")]
